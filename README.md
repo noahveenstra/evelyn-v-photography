@@ -13,7 +13,8 @@ A custom website project for Evelyn’s photography business. This repository is
 ## Current status
 
 - Current site reviewed: [EvelynVPhotography on Pixieset](https://evelynvphotography.mypixieset.com/), including Home, Portfolio, Pricing, and Contact.
-- Visual review of all nine supplied inspiration screenshots: [docs/visual-audit.md](docs/visual-audit.md).
+- Full reference-by-reference reviews (one file per attachment) and Evelyn’s current site: [docs/audits/](docs/audits/README.md).
+- Combined visual audit and cross-reference synthesis: [docs/visual-audit.md](docs/visual-audit.md).
 - Build requirements and open questions: [docs/project-brief.md](docs/project-brief.md).
 - No framework, hosting provider, custom domain, or final visual direction has been selected yet.
 
@@ -23,7 +24,8 @@ A custom website project for Evelyn’s photography business. This repository is
 | --- | --- |
 | README.md | Project overview and current status |
 | docs/project-brief.md | Questions and decisions required for the build |
-| docs/visual-audit.md | Competitive and visual analysis of the references and current site |
+| docs/audits/ | Separate detailed Markdown review for every supplied reference and the current site |
+| docs/visual-audit.md | Combined visual analysis and cross-reference synthesis |
 | public/images/ | Planned location for approved, optimized website images |
 
 The supplied reference screenshots are described by their filenames in the audit, but are not copied into this repository. Add Evelyn’s approved logo, photography, and brand assets after she confirms which files may be used and shared with the people building the site.
