@@ -6,11 +6,11 @@ Three complete, distinct website directions for Evelyn's photography business, b
 
 | Direction | Mood | Private preview |
 | --- | --- | --- |
-| Editorial | Elegant, quiet, fashion inspired; ivory and burgundy with oversized editorial type | [Open Editorial](https://evelyn-v-editorial.jb6q4pj6vg.chatgpt.site) |
-| Cinematic | Intimate, dramatic, atmospheric; charcoal, immersive photographs, and film-like pacing | [Open Cinematic](https://evelyn-v-cinematic.jb6q4pj6vg.chatgpt.site) |
+| Editorial | Quiet gallery wall; warm white, restrained type, and a vertical navigation rail | [Open Editorial](https://evelyn-v-editorial.jb6q4pj6vg.chatgpt.site) |
+| Cinematic | Immersive photograph sequence; charcoal, small captions, and unhurried image-led pacing | [Open Cinematic](https://evelyn-v-cinematic.jb6q4pj6vg.chatgpt.site) |
 | Scrapbook | Joyful, expressive, personal; cobalt, coral, photo-print collages, and bold playful type | [Open Scrapbook](https://evelyn-v-scrapbook.jb6q4pj6vg.chatgpt.site) |
 
-These are independent private previews. Evelyn's existing [Pixieset website](https://evelynvphotography.mypixieset.com/) remains live. Each direction has its own layout, page sequence, typography, palette, gallery composition, and service presentation.
+These are independent design previews. Scrapbook is the preferred direction and its original design remains unchanged. Editorial and Cinematic have been rebuilt to put photography first. Evelyn's existing [Pixieset website](https://evelynvphotography.mypixieset.com/) remains live. Each direction has its own layout, page sequence, typography, palette, gallery composition, and service presentation.
 
 All three contain a portfolio with working filters and a photo viewer, an introduction to Evelyn, service starting prices, client testimonial excerpts, and links to the current Pixieset inquiry and client-area workflows. Final copy, prices, service area, and photo selection remain subject to Evelyn's review.
 
