@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 execFileSync(process.execPath, ['--check', join(root, 'shared/site.js')]);
-for (const name of ['editorial', 'cinematic', 'scrapbook']) {
+for (const name of ['editorial', 'editorial-album', 'editorial-art-journal', 'cinematic', 'cinematic-analog', 'cinematic-blue-hour', 'scrapbook']) {
   const source = join(root, 'concepts', name);
   const target = join(root, 'dist', name);
   await rm(target, { recursive: true, force: true });

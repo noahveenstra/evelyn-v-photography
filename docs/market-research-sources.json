@@ -1,0 +1,131 @@
+{
+  "reviewed_at": "2026-10-07",
+  "method": "Live first-party reading with Firecrawl; desktop opening screenshots inspected for ten sites, mobile for three.",
+  "homepages": [
+    {
+      "url": "https://marissadillonphotography.com/",
+      "title": "MICHIGAN DOCUMENTARY + CANDID WEDDING PHOTOGRAPHER |",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://bronsimagery.com/",
+      "title": "Brons Imagery | Michigan Wedding Photographer – Documentary style photography in Grand Rapids, Michigan & beyond!",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://maudlinco.com/",
+      "title": "Michigan Wedding Photographer | Film & Documentary Style with an Editorial Edge",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://rosyandshaun.com/",
+      "title": "Detroit Wedding Photographer - Rosy & Shaun",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://marcicurtis.com/",
+      "title": "Detroit Wedding Photographer  |  Marci Curtis Photojournalist",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://www.stephpowellcreative.com/",
+      "title": "Steph Powell Creative | Georgia Wedding Photographer ",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://megansaul.com/",
+      "title": "Documentary Wedding Photographer - Artists & Stories",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://madiellisphotography.com/",
+      "title": "Madi Ellis Photography | Chicago Wedding Photographer",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://brittleighphotography.com/",
+      "title": "Home | Britt Leigh Photography",
+      "status": 200,
+      "desktop_opening_inspected": true
+    },
+    {
+      "url": "https://staywildphotoco.com/",
+      "title": "Home | Stay Wild Photo & Co",
+      "status": 200,
+      "desktop_opening_inspected": true
+    }
+  ],
+  "additional_pages": [
+    {
+      "url": "https://marissadillonphotography.com/pricing",
+      "title": "PRICING DETAILS | RETRO-INSPIRED WEDDING +COUPLES PHOTOGRAPHER",
+      "status": 200
+    },
+    {
+      "url": "https://marissadillonphotography.com/experience",
+      "title": "EDITORIAL MEETS EMOTIONAL | YOUR EXPERIENCE WITH MARISSA",
+      "status": 200
+    },
+    {
+      "url": "https://bronsimagery.com/investment/",
+      "title": "INVESTMENT – Brons Imagery | Michigan Wedding Photographer",
+      "status": 200
+    },
+    {
+      "url": "https://rosyandshaun.com/detroit-wedding-photography-pricing/",
+      "title": "Detroit Wedding Photography Prices | Rosy & Shaun",
+      "status": 200
+    },
+    {
+      "url": "https://www.stephpowellcreative.com/weddings",
+      "title": "North Georgia Wedding Photography |  Steph Powell Creative",
+      "status": 200
+    },
+    {
+      "url": "https://megansaul.com/experience",
+      "title": "Megan Saul | FAQs, Philosophy, and Pricing",
+      "status": 200
+    },
+    {
+      "url": "https://madiellisphotography.com/investment",
+      "title": "Chicago Wedding Photographer | Investment",
+      "status": 200
+    },
+    {
+      "url": "https://staywildphotoco.com/investment",
+      "title": "Investment | Stay Wild Photo & Co",
+      "status": 200
+    }
+  ],
+  "mobile_openings": [
+    {
+      "url": "https://marissadillonphotography.com/",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "https://bronsimagery.com/",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "https://staywildphotoco.com/",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ]
+}

@@ -1,43 +1,51 @@
-# Three website directions
+# Seven website directions
 
-Prepared October 7, 2026. These are complete private design previews, not a replacement of Evelyn's live Pixieset site.
+Updated October 7, 2026, after Noah rejected the previous Editorial/Cinematic versions and requested two additional variations of each. The brief: photography before words, clear emphasis, equal weddings/couples/portraits and genuinely distinct moods. The original Scrapbook is explicitly preserved.
 
-| Direction | Preview | Main references | Visual approach |
-| --- | --- | --- | --- |
-| Editorial | https://evelyn-v-editorial.jb6q4pj6vg.chatgpt.site | Mara Sol, Stay Wild, Eloise Studio, Britt Leigh | Warm white and charcoal; Bodoni Moda with DM Sans; restrained vertical navigation, a gallery-first opening, equally sized photo columns, and understated typography. Quiet, personal, and gallery inspired. |
-| Cinematic | https://evelyn-v-cinematic.jb6q4pj6vg.chatgpt.site | Kineo.Iris, Verona, Britt Leigh | Near-black and charcoal; Cormorant Garamond with DM Sans; a photograph-led full-screen sequence with minimal captions, a spacious two-column image collection, and compact service rows. Intimate, atmospheric, and film inspired. |
-| Scrapbook | https://evelyn-v-scrapbook.jb6q4pj6vg.chatgpt.site | J Calls, Morgan Moomins, Stories from the Heart, Stay Wild | Cobalt, pale yellow, coral, and pink; Space Grotesk with Fraunces; tilted photo prints, handwritten-feeling captions, warm direct copy, and colorful arched service panels. Personal, playful, and joyful. |
+## The six new designs
 
-Each direction has a different hierarchy, section sequence, image composition, color system, typography, and service presentation. They are independent single-page websites, not a single template with three color themes.
+| Concept | Visual thesis | Composition and sequence |
+| --- | --- | --- |
+| Editorial / The Magazine | A fashion magazine devoted to real life | Bodoni masthead; photographic triptych; asymmetric spreads; quiet personal introduction; restrained service rows; charcoal closing page. |
+| Editorial / The Album | An intimate collection worth keeping | Blue surround; linen paired pages; Cormorant typography; ordered prints with pauses; dark-blue client note; framed portrait; italic closing invitation. |
+| Editorial / Art Journal | Confident fashion meets everyday personality | Dominant fashion image and two side photographs; bold Space Grotesk with a short Bodoni italic accent; staggered image index; vermilion biography chapter; graphic charcoal ending. |
+| Cinematic / Woodland | Romantic light, held in a forest frame | Central couple portrait with narrow side frames; forest exterior; cream photo chapter; oxblood client note; arched portrait; romantic Cormorant closing. |
+| Cinematic / Golden Reel | A warm sequence with an analog rhythm | Brown photographic reel; three labeled frames; ochre contact sheet; framed personal portrait; copper testimonial pause; warm-paper service chapter. |
+| Cinematic / Blue Hour | A focused photographic cinema in ink blue | Large stage with manual portrait/wedding/couple scenes; thumbnail controls; horizontal photo sequence; pale client note; blue personal chapter; near-black closing. |
 
-## Shared content and interactions
+See the [README](../README.md) for all seven website links, including the original Scrapbook. The latter retains its cobalt, yellow, coral and pink, tilted prints, playful typography, gallery and arched service panels. It is not redesigned or redeployed in this expansion.
 
-- Evelyn's real photographs, retrieved from her current website on October 7, 2026. Source URLs and original dimensions are recorded in `public/images/source-manifest.json`.
-- Responsive navigation, portfolio filters, a keyboard-accessible photo viewer, reduced-motion support, descriptive alt text, and a skip link.
-- An introduction based on Evelyn's current biography, keeping her photography/fashion background and faith perspective.
-- Current service categories and starting prices: weddings $750, engagement/couples $250, lifestyle/editorial portraits $200.
-- Real excerpts from current client testimonials.
-- Inquiry and client-area links continue to use the live Pixieset workflows. No new form backend is implied.
+These are independent source folders and sites, sharing Evelyn's assets and existing navigation/viewer behavior. Their openings, gallery structures, image scales, type, palettes and page rhythms differ. Album, reel and cinema terminology names design moods; it does not advertise print, analog-film or video services.
 
-## Content decisions
+## Research and reference mapping
 
-The user authorized three directions using the current photos. These previews use images already publicly shown on Evelyn's existing site. New headlines and marketing wording are proposed copy. Pricing, package details, final image selection, service area, and copy still need Evelyn's review before replacing her public website.
+The [market research](market-research-2026-10-07.md) records ten live photographer comparisons and eight additional pricing/experience pages, distinguishing close multi-service comparables from premium aspirational references. Its final matrix maps each new concept to original analyses and fresh market evidence.
 
-No service area, availability claim, delivery promise, wedding coverage duration, or additional package inclusion has been invented. Public launch remains a separate decision from these private previews.
+Original references remain under [audits](audits/): Mara Sol's spacious composition, Stay Wild's framing and varied chapters, Stories from the Heart's slate/paper spreads, J Calls' expressive typography, Verona's forest/oxblood changes, Kineo.Iris's cinematic service routes and Britt Leigh's personal guided experience. Screenshot-only and template references remain identified as such.
+
+## Content discipline
+
+- Actual photographs from Evelyn's existing website. Original URLs/dimensions are in `public/images/source-manifest.json`.
+- Two wedding, two couple and two portrait images in every new work collection, plus equal service starting points.
+- Brief opening words, short supporting copy and optional expandable biography text.
+- Reva's real comfort testimonial appears once in each new design. No invented reviews, awards or experience claims.
+- Current starting prices: weddings $750, couples/engagement $250, lifestyle/editorial portraits $200.
+- Real Pixieset inquiry/client links. No simulated form submission or new backend.
+- No current service area is claimed; growing up outside Detroit does not establish where Evelyn works now.
+- No invented package duration, delivery promise, image count, rights, film/video offering or availability.
+
+New headlines are proposed copy. Evelyn should confirm rates, final photo selection and business details before replacing her existing website.
 
 ## Validation
 
-JavaScript syntax, image/font references, local anchors, unique IDs, alt text, build output, and all three private deployments were checked. Display-font measurements identified and corrected tablet-width heading overflow. Browser rendering and interaction QA were unavailable in this execution environment; a real desktop/mobile browser pass remains necessary before a public launch.
+The six new/edited pages were built and checked for JavaScript syntax, image/font references, unique IDs and internal anchors. Chromium 145's headless shell rendered desktop/mobile screenshots, including lower photographic, biography, service and footer sections.
 
-## Editing
+Browser checks at **320, 390, 768, 1024 and 1440 pixels** found no page-level horizontal overflow. Blue Hour intentionally scrolls photographs inside its own container. All image resources loaded; no JavaScript page errors were reported. Mobile menus open/close; category filters show two photos and All shows six; dialogs open, advance and close with Escape; Blue Hour's manual controls show exactly one scene.
 
-`concepts/<direction>/index.html`, `style.css`, and `favicon.svg` hold the visual direction. `shared/site.js` holds navigation, filtering, lightbox behavior, and the cinematic hero selector. Shared photos and fonts live under `public/`. Run `npm run build` to produce three independently deployable folders under `dist/`.
+Visual inspection corrected the magazine's desktop cover grid sizing. Reliable offscreen capture required explicit image decoding and scroll rendering in the QA environment.
 
+This bounded review is not a full accessibility audit or a guarantee across every device/browser. Existing site audiences are retained; four new variants start private. Scrapbook's source blobs and live deployment are preserved.
 
-## Direction update — October 7, 2026
+## History
 
-Noah strongly prefers the original Scrapbook design and explicitly asked to keep it unchanged. Scrapbook's source was restored and its live page was never replaced by the attempted refinement. The initial three-design implementation is preserved in commit `fc86ab8de4f41f6ea6dd8e2e7a259da3fafec0da`.
-
-The other two were dramatically rebuilt around his clarified priorities: mostly photography and very few words in the first viewport, fewer competing visual elements, and an equal mix of weddings, couples, and portraits. Editorial now opens directly on a quiet gallery wall with a restrained vertical navigation rail and three photo columns. Cinematic now opens as an immersive photographic sequence with minimal captions and equal category controls, followed by a spacious two-column image collection. Both portfolios have two photographs per category, concise introductions with expandable biographies, compact service rows, existing inquiry/client links, and shorter supporting sections.
-
-Scrapbook's design, copy, and layout remain the original version. Only Editorial and Cinematic receive new live versions.
+Original three-design implementation: `fc86ab8de4f41f6ea6dd8e2e7a259da3fafec0da`. Scrapbook restoration: `2c13287fc65c76fdbc5371f89e588ea50e6ba62f`. Rejected Editorial/Cinematic revision: `b2db98575c119326ceea67a6b9b30ae57e013833`. All historical states remain in Git history.
