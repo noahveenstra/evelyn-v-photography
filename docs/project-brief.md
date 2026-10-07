@@ -1,6 +1,6 @@
 # Project brief and build questionnaire
 
-**Status:** Discovery  
+**Status:** Three private design concepts built; final business decisions remain open  
 **Prepared:** October 6, 2026  
 **Project:** Custom website for Evelyn’s photography business
 
@@ -121,3 +121,4 @@ Reply with answers by section or question number. Short answers are fine. The fi
 - The current portfolio shows galleries labeled Avery & Josh, Lydia & Brandon, Kally & Chase, Naro & Mihran, and Netty & Pete.
 - The current Pricing page lists three service categories and starting prices. Confirm these details with Evelyn before they are used in a new design.
 - The current Contact form is brief. A future form may benefit from service and date fields, but its scope should match Evelyn’s workflow.
+

@@ -1,49 +1,48 @@
-# Evelyn V Photography Website
+# Evelyn V Photography
 
-A custom website project for Evelyn’s photography business. This repository is in the discovery stage: the current Pixieset site and supplied visual references have been reviewed, and the project brief lists the information needed before implementation.
+Three complete, distinct website directions for Evelyn's photography business, based on the reference analyses in this repository and using her current photography.
 
-## Project goals
+## Explore the three directions
 
-- Present Evelyn’s photography work with a clear, distinctive visual identity.
-- Help prospective clients understand the available services, experience, and investment.
-- Make it easy to view relevant galleries and send a useful inquiry.
-- Give Evelyn a practical way to update images and site content after launch.
-- Work well on mobile, load quickly, and remain accessible.
+| Direction | Mood | Private preview |
+| --- | --- | --- |
+| Editorial | Elegant, quiet, fashion inspired; ivory and burgundy with oversized editorial type | [Open Editorial](https://evelyn-v-editorial.jb6q4pj6vg.chatgpt.site) |
+| Cinematic | Intimate, dramatic, atmospheric; charcoal, immersive photographs, and film-like pacing | [Open Cinematic](https://evelyn-v-cinematic.jb6q4pj6vg.chatgpt.site) |
+| Scrapbook | Joyful, expressive, personal; cobalt, coral, photo-print collages, and bold playful type | [Open Scrapbook](https://evelyn-v-scrapbook.jb6q4pj6vg.chatgpt.site) |
 
-## Current status
+These are independent private previews. Evelyn's existing [Pixieset website](https://evelynvphotography.mypixieset.com/) remains live. Each direction has its own layout, page sequence, typography, palette, gallery composition, and service presentation.
 
-- Current site reviewed: [EvelynVPhotography on Pixieset](https://evelynvphotography.mypixieset.com/), including Home, Portfolio, Pricing, and Contact.
-- Full reference-by-reference reviews (one file per attachment) and Evelyn’s current site: [docs/audits/](docs/audits/README.md).
-- Combined visual audit and cross-reference synthesis: [docs/visual-audit.md](docs/visual-audit.md).
-- Build requirements and open questions: [docs/project-brief.md](docs/project-brief.md).
-- No framework, hosting provider, custom domain, or final visual direction has been selected yet.
+All three contain a portfolio with working filters and a photo viewer, an introduction to Evelyn, service starting prices, client testimonial excerpts, and links to the current Pixieset inquiry and client-area workflows. Final copy, prices, service area, and photo selection remain subject to Evelyn's review.
 
-## Repository layout
+## Files
 
 | Path | Purpose |
 | --- | --- |
-| README.md | Project overview and current status |
-| docs/project-brief.md | Questions and decisions required for the build |
-| docs/audits/ | Separate detailed Markdown review for every supplied reference and the current site |
-| docs/visual-audit.md | Combined visual analysis and cross-reference synthesis |
-| public/images/ | Planned location for approved, optimized website images |
+| concepts/editorial/ | Editorial website source |
+| concepts/cinematic/ | Cinematic website source |
+| concepts/scrapbook/ | Scrapbook website source |
+| shared/site.js | Accessible navigation, filtering, photo viewer, hero selector |
+| public/images/ | Optimized real photography and source manifest |
+| public/fonts/ | Local fonts, stylesheet, and licenses |
+| scripts/build.mjs | Builds three independent static output folders |
+| docs/design-directions.md | Design rationale, reference mapping, preview links, and validation |
+| docs/audits/ | Separate review of every supplied reference and the current site |
+| docs/visual-audit.md | Combined reference analysis and synthesis |
+| docs/project-brief.md | Outstanding business and public-launch decisions |
 
-The supplied reference screenshots are described by their filenames in the audit, but are not copied into this repository. Add Evelyn’s approved logo, photography, and brand assets after she confirms which files may be used and shared with the people building the site.
+## Local preview
 
-## Working principles
+There are no runtime dependencies or installation step. Use Node.js for the build and Python 3 for a local static server.
 
-- Treat the reference sites as design research, not templates to copy. Use their visual ideas to create an original site for Evelyn.
-- Make the photography the main visual content, with readable text and clear paths to inquiry.
-- Confirm all business details, service names, prices, image permissions, and public statements with Evelyn before publishing.
-- Keep mobile layouts and accessibility in scope from the first design pass.
-- Keep the project brief as the source of truth for decisions. Record major choices there before implementation.
+```sh
+npm run build
+npm run preview
+```
 
-## Decisions to make first
+Then open `http://localhost:8000/dist/editorial/`, `/dist/cinematic/`, or `/dist/scrapbook/`. The source versions also work at `/concepts/editorial/`, `/concepts/cinematic/`, and `/concepts/scrapbook/` when served from the repository root.
 
-1. Which photography services should lead the site, and where does Evelyn work?
-2. What should a visitor do first: inquire, view wedding work, see pricing, or book a session?
-3. Which visual qualities from the inspiration set should define Evelyn’s own brand?
-4. Should the new site keep using Pixieset for galleries, forms, and content updates, or move to another platform?
-5. What domain, hosting, maintenance plan, and launch date are preferred?
+Each `dist/<direction>/` folder can be hosted independently. The current previews use private Sites hosting; no public domain or final hosting arrangement has been selected.
 
-Answer the questions in [docs/project-brief.md](docs/project-brief.md). Once those are settled, choose a stack and start the implementation plan.
+## Review before public launch
+
+Use [the project brief](docs/project-brief.md) to confirm business details and use [the design notes](docs/design-directions.md) to compare directions. A real desktop/mobile browser review remains necessary before replacing the existing public website.
