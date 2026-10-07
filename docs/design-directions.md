@@ -32,3 +32,12 @@ JavaScript syntax, image/font references, local anchors, unique IDs, alt text, b
 ## Editing
 
 `concepts/<direction>/index.html`, `style.css`, and `favicon.svg` hold the visual direction. `shared/site.js` holds navigation, filtering, lightbox behavior, and the cinematic hero selector. Shared photos and fonts live under `public/`. Run `npm run build` to produce three independently deployable folders under `dist/`.
+
+
+## Scrapbook refinement — October 7, 2026
+
+Noah chose Scrapbook as the strongest direction. The other designs felt overloaded because elements competed for attention and the photos did not lead enough. His clarified priorities are mostly photography with very few words in the opening viewport, and an equal mix of weddings, couples, and portraits.
+
+The Scrapbook refinement keeps the cobalt/coral palette, tilted photo prints, and colorful arched service panels. It replaces the large text-led hero with three equally sized photo prints, moves the portfolio directly after the hero, shortens the introduction, places the longer biography in an expandable section, reduces the testimonial to one quote, and trims repeated service descriptions and decorative labels. On mobile, the opening prints scroll horizontally with equal card sizes. The six portfolio images include two from each category.
+
+The same private preview URL is updated. The original design remains available in GitHub commit `fc86ab8de4f41f6ea6dd8e2e7a259da3fafec0da` and the previous saved Site version.
