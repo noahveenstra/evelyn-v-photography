@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, cp, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, cp, rm, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -11,21 +11,26 @@ for (const name of ['editorial', 'editorial-album', 'editorial-art-journal', 'ci
   await rm(target, { recursive: true, force: true });
   await mkdir(target, { recursive: true });
   await cp(source, target, { recursive: true });
-  await cp(join(root, 'shared/site.js'), join(target, 'site.js'));
+  const files = await readdir(source);
+  if (!files.includes('site.js')) await cp(join(root, 'shared/site.js'), join(target, 'site.js'));
+  execFileSync(process.execPath, ['--check', join(target, 'site.js')]);
   await cp(join(root, 'public/images'), join(target, 'assets'), { recursive: true });
   await cp(join(root, 'public/fonts'), join(target, 'assets/fonts'), { recursive: true });
-  let html = await readFile(join(target, 'index.html'), 'utf8');
-  html = html.replaceAll('../../public/images/', 'assets/')
-    .replaceAll('../../public/fonts/', 'assets/fonts/')
-    .replaceAll('../../shared/site.js', 'site.js');
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
-  if (new Set(ids).size !== ids.length) throw new Error(`${name}: duplicate IDs`);
-  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) {
-    if (!ids.includes(id)) throw new Error(`${name}: missing anchor ${id}`);
+  for (const page of files.filter(file => file.endsWith('.html'))) {
+    let html = await readFile(join(target, page), 'utf8');
+    html = html.replaceAll('../../public/images/', 'assets/')
+      .replaceAll('../../public/fonts/', 'assets/fonts/')
+      .replaceAll('../../shared/site.js', 'site.js');
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+    if (new Set(ids).size !== ids.length) throw new Error(`${name}/${page}: duplicate IDs`);
+    for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) {
+      if (!ids.includes(id)) throw new Error(`${name}/${page}: missing anchor ${id}`);
+    }
+    for (const [, path] of html.matchAll(/(?:src|href|data-photo)="((?:assets\/|style\.css|site\.js|favicon\.svg)[^"]*)"/g)) {
+      await readFile(join(target, path));
+    }
+    for (const [, path] of html.matchAll(/href="([^"#?:]+\.html)"/g)) await readFile(join(target, path));
+    await writeFile(join(target, page), html);
   }
-  for (const [, path] of html.matchAll(/(?:src|href|data-photo)="((?:assets\/|style\.css|site\.js|favicon\.svg)[^"]*)"/g)) {
-    await readFile(join(target, path));
-  }
-  await writeFile(join(target, 'index.html'), html);
   console.log(`Built and checked dist/${name}/`);
 }

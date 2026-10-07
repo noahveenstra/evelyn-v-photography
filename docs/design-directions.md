@@ -1,51 +1,50 @@
 # Seven website directions
 
-Updated October 7, 2026, after Noah rejected the previous Editorial/Cinematic versions and requested two additional variations of each. The brief: photography before words, clear emphasis, equal weddings/couples/portraits and genuinely distinct moods. The original Scrapbook is explicitly preserved.
+Updated October 7, 2026, after Noah rejected the six variations as the same site with different colors and fonts. The correction is architectural: six ways to experience the photographs, rather than six versions of a hero/gallery/about/pricing homepage. The original Scrapbook remains unchanged.
 
-## The six new designs
+## Six different structures
 
-| Concept | Visual thesis | Composition and sequence |
-| --- | --- | --- |
-| Editorial / The Magazine | A fashion magazine devoted to real life | Bodoni masthead; photographic triptych; asymmetric spreads; quiet personal introduction; restrained service rows; charcoal closing page. |
-| Editorial / The Album | An intimate collection worth keeping | Blue surround; linen paired pages; Cormorant typography; ordered prints with pauses; dark-blue client note; framed portrait; italic closing invitation. |
-| Editorial / Art Journal | Confident fashion meets everyday personality | Dominant fashion image and two side photographs; bold Space Grotesk with a short Bodoni italic accent; staggered image index; vermilion biography chapter; graphic charcoal ending. |
-| Cinematic / Woodland | Romantic light, held in a forest frame | Central couple portrait with narrow side frames; forest exterior; cream photo chapter; oxblood client note; arched portrait; romantic Cormorant closing. |
-| Cinematic / Golden Reel | A warm sequence with an analog rhythm | Brown photographic reel; three labeled frames; ochre contact sheet; framed personal portrait; copper testimonial pause; warm-paper service chapter. |
-| Cinematic / Blue Hour | A focused photographic cinema in ink blue | Large stage with manual portrait/wedding/couple scenes; thumbnail controls; horizontal photo sequence; pale client note; blue personal chapter; near-black closing. |
+| Category / name | Source folder | Visitor experience | Where supporting details live |
+| --- | --- | --- | --- |
+| Editorial / The Magazine | `editorial` | A masthead and single cover photograph lead to separate wedding, couple and portrait gallery pages. Six real pages, with asymmetric gallery compositions. | Separate Evelyn and Sessions pages. |
+| Editorial / Folio | `editorial-album` | A complete photographic book. Page through three paired spreads with tabs, Previous/Next and a page count. No long homepage. | The fourth spread is the book's backmatter. |
+| Editorial / The Archive | `editorial-art-journal` | Arrive directly inside a six-photo index. Filter the collection and open individual photographs. No hero, introductory essay or section sequence. | An About & sessions dialog. |
+| Cinematic / The Story | `cinematic` | A full-bleed opening leads to viewport-sized photographic chapters. Each category has a two-image composition and its own short caption/inquiry route. | A final personal chapter and an optional information dialog. |
+| Cinematic / The Journey | `cinematic-analog` | Move sideways through large photographic panels with chapter jumps and Previous/Next. The next panel peeks into view. On phones the journey becomes a vertical sequence. | The fourth, personal panel. Starting rates belong to each photographic panel. |
+| Cinematic / The Theatre | `cinematic-blue-hour` | One photograph on a dark stage, with manual Next/Previous and category controls. There is no stack of homepage sections. Images retain their full composition. | The photographer & sessions dialog. |
 
-See the [README](../README.md) for all seven website links, including the original Scrapbook. The latter retains its cobalt, yellow, coral and pink, tilted prints, playful typography, gallery and arched service panels. It is not redesigned or redeployed in this expansion.
+The three Editorial designs share restraint and a print sensibility: publication, book and collection. The three Cinematic designs share intimate photography and deliberate pacing: vertical story, lateral journey and single-screen theatre. Their dominant layouts, navigation models, page counts, scroll directions and placement of information differ. Color and type support these choices.
 
-These are independent source folders and sites, sharing Evelyn's assets and existing navigation/viewer behavior. Their openings, gallery structures, image scales, type, palettes and page rhythms differ. Album, reel and cinema terminology names design moods; it does not advertise print, analog-film or video services.
+Existing site URLs and source-folder names are retained; see the [README](../README.md). Scrapbook is the seventh site and is neither edited nor republished.
 
-## Research and reference mapping
+## Research basis
 
-The [market research](market-research-2026-10-07.md) records ten live photographer comparisons and eight additional pricing/experience pages, distinguishing close multi-service comparables from premium aspirational references. Its final matrix maps each new concept to original analyses and fresh market evidence.
+The [market report](market-research-2026-10-07.md) retains the ten first-party photographer comparisons, additional experience/pricing pages and mobile observations. Its implementation matrix now describes these six architectures.
 
-Original references remain under [audits](audits/): Mara Sol's spacious composition, Stay Wild's framing and varied chapters, Stories from the Heart's slate/paper spreads, J Calls' expressive typography, Verona's forest/oxblood changes, Kineo.Iris's cinematic service routes and Britt Leigh's personal guided experience. Screenshot-only and template references remain identified as such.
+Original repository references remain under [audits](audits/): Mara Sol's spacing, Stories from the Heart's designed spreads, J Calls' confident personality, Stay Wild's authored image groupings, Verona's atmospheric framing, Kineo.Iris's photographic stage and service routes, and Britt Leigh's human connection. These are composition and audience lessons, not copied websites. Screenshot-only and template references remain identified.
 
 ## Content discipline
 
-- Actual photographs from Evelyn's existing website. Original URLs/dimensions are in `public/images/source-manifest.json`.
-- Two wedding, two couple and two portrait images in every new work collection, plus equal service starting points.
-- Brief opening words, short supporting copy and optional expandable biography text.
-- Reva's real comfort testimonial appears once in each new design. No invented reviews, awards or experience claims.
-- Current starting prices: weddings $750, couples/engagement $250, lifestyle/editorial portraits $200.
-- Real Pixieset inquiry/client links. No simulated form submission or new backend.
-- No current service area is claimed; growing up outside Detroit does not establish where Evelyn works now.
-- No invented package duration, delivery promise, image count, rights, film/video offering or availability.
+- Evelyn's existing photographs, with original URLs in `public/images/source-manifest.json`.
+- Two wedding, two couple and two portrait photographs in each core collection; equally visible category routes.
+- Few opening words. Biography, testimonial and service details sit on separate pages, backmatter, later chapters or optional dialogs.
+- Reva's real comfort testimonial appears once per design. No fabricated testimonials, awards or experience claims.
+- Existing starting prices: weddings $750, couples/engagement $250, lifestyle/editorial portraits $200.
+- Real Pixieset inquiry and client-gallery links, without a simulated submission form.
+- No invented service area, package duration, delivery promise, image quantity, availability or film/video offering.
 
-New headlines are proposed copy. Evelyn should confirm rates, final photo selection and business details before replacing her existing website.
+New headlines are proposed copy. These Sites are design previews; Evelyn's current Pixieset business website remains in place.
 
-## Validation
+## Build and validation
 
-The six new/edited pages were built and checked for JavaScript syntax, image/font references, unique IDs and internal anchors. Chromium 145's headless shell rendered desktop/mobile screenshots, including lower photographic, biography, service and footer sections.
+Every redesigned concept has its own `site.js`; the build preserves it. Scrapbook continues to use the original `shared/site.js`, which is not modified. The Magazine's additional HTML pages are all processed and checked. Each redesigned page loads its fonts from a self-contained `assets/fonts/` path, avoiding the old stylesheet import outside the deployed directory.
 
-Browser checks at **320, 390, 768, 1024 and 1440 pixels** found no page-level horizontal overflow. Blue Hour intentionally scrolls photographs inside its own container. All image resources loaded; no JavaScript page errors were reported. Mobile menus open/close; category filters show two photos and All shows six; dialogs open, advance and close with Escape; Blue Hour's manual controls show exactly one scene.
+The build checks JavaScript syntax, image/font references, unique IDs, anchors and links between local pages. Desktop and phone screenshots were rendered and inspected. Browser checks at **320, 390, 768, 1024 and 1440 pixels** found no unintended page-level horizontal overflow; The Journey's desktop scrolling is confined to its photographic container.
 
-Visual inspection corrected the magazine's desktop cover grid sizing. Reliable offscreen capture required explicit image decoding and scroll rendering in the QA environment.
+Interaction checks exercised the Magazine's separate pages and mobile menu; Folio's spreads and backmatter; Archive and Story category controls; Journey chapter jumps and Previous/Next; Theatre manual sequencing and category pools; and image dialogs with Next and Escape. All image resources loaded with no JavaScript or failed-resource errors. Short desktop windows allow vertical scrolling instead of clipping the Journey/Theatre controls. The Theatre's mobile heading preserves word spacing and its controls fit beneath the photograph.
 
-This bounded review is not a full accessibility audit or a guarantee across every device/browser. Existing site audiences are retained; four new variants start private. Scrapbook's source blobs and live deployment are preserved.
+This is a bounded visual and interaction review, not a complete accessibility audit. Existing site audiences are retained. Original Scrapbook source blobs and its publication remain intact.
 
 ## History
 
-Original three-design implementation: `fc86ab8de4f41f6ea6dd8e2e7a259da3fafec0da`. Scrapbook restoration: `2c13287fc65c76fdbc5371f89e588ea50e6ba62f`. Rejected Editorial/Cinematic revision: `b2db98575c119326ceea67a6b9b30ae57e013833`. All historical states remain in Git history.
+Original three-design implementation: `fc86ab8de4f41f6ea6dd8e2e7a259da3fafec0da`. Scrapbook restoration: `2c13287fc65c76fdbc5371f89e588ea50e6ba62f`. Rejected Editorial/Cinematic revision: `b2db98575c119326ceea67a6b9b30ae57e013833`. The rejected six-variation round is preserved in commit `6f3bc716155431d375bd3337be7edc345ad981f1`. Git history retains the earlier designs.

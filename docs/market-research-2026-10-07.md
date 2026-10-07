@@ -134,7 +134,7 @@ Sources: [home](https://brittleighphotography.com/), [investment](https://brittl
 
 **Useful for Evelyn:** Deep green can frame actual outdoor photographs effectively; the original audit's alternating photo/color chapters and offset images offer a stronger design direction than a generic dark gallery. Keep the practical experience message brief.
 
-**Avoid:** Its long narrative homepage, current availability banner and any unverified travel/service claims. The rebuilt Woodland concept uses the broad framing and chapter lesson, with Evelyn's own images and compact copy.
+**Avoid:** Its long narrative homepage, current availability banner and any unverified travel/service claims. The Story concept uses the photographic chapter lesson, with Evelyn's own images and compact copy.
 
 ### 10. Stay Wild Photo & Co — Southern Utah
 
@@ -146,7 +146,7 @@ Sources: [home](https://staywildphotoco.com/), [investment](https://staywildphot
 
 **Decision path:** Portfolio, investment and connect. The investment page separates lifestyle from wedding/elopement decisions and explains the process. Film/Super 8 are actual services for this business.
 
-**Useful for Evelyn:** Different section compositions, restrained framing, warm photography and a human voice. The Album and Golden Reel concepts draw from the idea of photographs worth keeping, without imitating the brand or claiming physical products.
+**Useful for Evelyn:** Different image compositions, restrained framing, warm photography and a human voice. Folio and The Journey draw from the idea of photographs worth keeping, without imitating the brand or claiming physical products.
 
 **Avoid:** Tiny labels, a long testimonial carousel, delivery promises and film/video claims. Evelyn's words and real work should establish the feeling.
 
@@ -168,10 +168,10 @@ The sample does not justify changing Evelyn's rates. Its useful lesson is how ph
 ## Design and positioning conclusions
 
 1. **Make the work the opening argument.** The strongest image-led openings have one dominant composition and very little text. A photo mosaic still needs a clear focal point; equal visual weight for every word, image and button recreates overload.
-2. **A mood needs a composition, not just a palette.** Magazine typography and asymmetric spreads, ordered album pages, graphic editorial framing, forest chapters, warm contact sheets and a dark photographic stage create different experiences even using the same portfolio.
+2. **A mood needs an architecture, not just a palette.** The first six variations were rejected for repeating the same homepage sequence. The replacement designs use separate gallery pages, a paginated book, a direct archive, vertical photographic chapters, a sideways journey and a single photographic stage.
 3. **Comfort is a useful factual trust theme for Evelyn.** Several businesses explain direction and personal connection. Evelyn already has a relevant client quote. Use that quote once, near the decision path, rather than writing unsupported service promises.
 4. **Equal service priority requires explicit route labels.** Many references heavily prioritize weddings. Evelyn's brief differs: weddings, couples and portraits need equal representation. Each new work collection therefore contains two images per category, and all three have visible service starting points and inquiry routes.
-5. **Reduce visible prose, retain usable detail.** About copy stays short; optional biography text is expandable. There is no long blog feed, logo wall, fabricated award strip or nine-step process. Visitors can browse images and then inquire.
+5. **Reduce visible prose, retain usable detail.** About copy stays short and lives on a separate page, in backmatter, in a later chapter or in an optional dialog. There is no long blog feed, logo wall, fabricated award strip or nine-step process. Visitors can browse images and then inquire.
 6. **Preserve the human brand.** Clinical white galleries were rejected. The quiet concepts still have an authored masthead, image pairings, color chapters or a memorable photographic stage. The more graphic options do not repeat Scrapbook's tilted prints and playful decorative system.
 7. **Treat mobile as a separate composition.** The inspected phone references simplify or reorder image groups. The new concepts keep image dominance, provide readable navigation and reflow portraits rather than hiding all service categories behind one wedding hero.
 
@@ -179,11 +179,11 @@ The sample does not justify changing Evelyn's rates. Its useful lesson is how ph
 
 | Concept | Original repository analysis used | Market evidence used | Distinct decision |
 | --- | --- | --- | --- |
-| Editorial / The Magazine | Mara Sol spacing; Stay Wild authored compositions; Evelyn's editorial branding | Steph Powell's editorial image grouping; Rosy & Shaun's restrained opening | Oversized magazine masthead, photographic triptych and uneven page spreads. |
-| Editorial / The Album | Stories from the Heart's slate/paper palette and designed spreads; Eloise's restraint | Madi Ellis's paired imagery; Stay Wild's keepsake positioning | Blue exterior, linen page pairs, gentle typography and calm spacing. |
-| Editorial / Art Journal | J Calls' confident typography and personality, used without scrapbook ornaments | Marissa's image-first personality; Steph's fashion/editorial vocabulary | Graphic white/vermilion, dominant fashion cover and staggered image index. |
-| Cinematic / Woodland | Verona's forest frame and oxblood chapter; Britt's photo/color rhythm | Britt's olive framing; Stay Wild's warmth | A central romantic photograph, quiet side frames, forest/oxblood chapters. |
-| Cinematic / Golden Reel | Stay Wild's warm image bands; Kineo.Iris's clear service routes | Brons' cinematic positioning; Maudlin's specific analog identity | Horizontal photographic reel, ochre contact sheet, copper pause and warm portraits. |
-| Cinematic / Blue Hour | Kineo.Iris's dark stage; Evelyn's existing monochrome photography | Artists & Stories' focused cinematic opening | Ink blue, one manual photographic stage, thumbnail scene controls and a horizontal photo sequence. |
+| Editorial / The Magazine | Mara Sol spacing; Stay Wild authored compositions; Evelyn's editorial branding | Steph Powell's editorial image grouping; Rosy & Shaun's restrained opening | Single cover, magazine masthead and separate gallery/information pages. |
+| Editorial / Folio | Stories from the Heart's designed spreads; Eloise's restraint | Madi Ellis's paired imagery; Stay Wild's keepsake positioning | The whole site is a book: paired photo spreads, page controls and personal backmatter. |
+| Editorial / The Archive | J Calls' concise graphic confidence; Evelyn's editorial portraits | Marissa's image-first personality; Steph's fashion/editorial vocabulary | A photographic index without a hero; filters and information on demand. |
+| Cinematic / The Story | Verona's atmosphere; Britt's photographic chapters | Britt's intimate framing; Stay Wild's human voice | Full-bleed opening and vertical, viewport-sized photographic chapters. |
+| Cinematic / The Journey | Stay Wild's warm image groupings; Kineo.Iris's clear service routes | Brons' cinematic positioning; Maudlin's authored image sequences | Sideways photographic panels with chapter navigation; vertical compositions on phones. |
+| Cinematic / The Theatre | Kineo.Iris's dark stage; Evelyn's monochrome photography | Artists & Stories' focused cinematic opening | One manually sequenced photograph in a single-screen theatre; information stays in a dialog. |
 
-The original Scrapbook remains the seventh site, unchanged. These are original implementations using Evelyn's existing Pixieset photographs. “Album,” “Reel” and “Cinema” name design moods; they do not advertise new print, film or video products.
+This matrix was revised after Noah rejected the initial six-variation round. It describes the current replacement architectures; the factual research above is retained. The original Scrapbook remains the seventh site, unchanged. These are original implementations using Evelyn's existing Pixieset photographs. Book and cinematic terminology name design experiences; they do not advertise new print, film or video products.
