@@ -1,10 +1,16 @@
 # Project brief and build questionnaire
 
-**Status:** Three private design concepts built; final business decisions remain open  
+**Status:** Seven design concepts built; final business decisions remain open  
 **Prepared:** October 6, 2026  
 **Project:** Custom website for Evelyn’s photography business
 
 This brief is meant to be filled in with Evelyn. The items marked **Open** are not confirmed requirements. The current Pixieset site is useful evidence of what exists today, but its details should not be treated as final copy or current business policy.
+
+## Design direction already established
+
+Noah has approved the original Scrapbook, requested photography with very few opening words, specified an equal wedding/couple/portrait mix, and required six genuinely distinct Editorial/Cinematic architectures. Anna Jane Media is now a major visual and experience reference. Read the [audit](audits/11-anna-jane-media.md) and [design decision guide](anna-jane-design-guidance.md) before future design work. These are confirmed project design directions; open business-owner questions below remain open.
+
+The new audit refreshed Evelyn's live Pricing and Contact pages. Portrait package inclusions are publicly listed, but should be confirmed before launch. Service area, wedding coverage, couple-tier inclusions, and other operating policies must not be inferred from Anna's business.
 
 ## 1. Goals and audience
 
@@ -121,4 +127,5 @@ Reply with answers by section or question number. Short answers are fine. The fi
 - The current portfolio shows galleries labeled Avery & Josh, Lydia & Brandon, Kally & Chase, Naro & Mihran, and Netty & Pete.
 - The current Pricing page lists three service categories and starting prices. Confirm these details with Evelyn before they are used in a new design.
 - The current Contact form is brief. A future form may benefit from service and date fields, but its scope should match Evelyn’s workflow.
+
 

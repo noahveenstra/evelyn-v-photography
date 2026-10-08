@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "reference": "Anna Jane Media",
+  "primary_url": "https://annajanemedia.com/offerings",
+  "reviewed_local_date": "2026-10-07",
+  "review_timezone": "America/Phoenix",
+  "captured_utc_date": "2026-10-08",
+  "collection": {
+    "method": "Firecrawl live map/scrape (maxAge: 0), full-page screenshots, manual screenshot review, source HTML/CSS/DOM inspection",
+    "desktop_viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "mobile_viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "interaction_attempts": 2,
+    "interaction_result": "Both timed out at 65000 ms; no interactive behavior certified; no form submitted"
+  },
+  "pages": [
+    {
+      "route": "/",
+      "key": "home",
+      "desktop_height": 6819,
+      "mobile_height": 7570,
+      "url": "https://annajanemedia.com/",
+      "http_status": 200,
+      "title": "Home | Anna Jane Media"
+    },
+    {
+      "route": "/about",
+      "key": "about",
+      "desktop_height": 6323,
+      "url": "https://annajanemedia.com/about",
+      "http_status": 200,
+      "title": "About | Anna Jane Media"
+    },
+    {
+      "route": "/offerings",
+      "key": "offerings",
+      "desktop_height": 8023,
+      "mobile_height": 10173,
+      "url": "https://annajanemedia.com/offerings",
+      "http_status": 200,
+      "title": "Offerings | Anna Jane Media"
+    },
+    {
+      "route": "/gallery",
+      "key": "gallery",
+      "desktop_height": 4526,
+      "url": "https://annajanemedia.com/gallery",
+      "http_status": 200,
+      "title": "Gallery | Anna Jane Media"
+    },
+    {
+      "route": "/inquire",
+      "key": "inquire",
+      "desktop_height": 3081,
+      "mobile_height": 3071,
+      "url": "https://annajanemedia.com/inquire",
+      "http_status": 200,
+      "title": "Inquire | Anna Jane Media"
+    },
+    {
+      "route": "/mentorships",
+      "key": "mentorships",
+      "desktop_height": 5284,
+      "url": "https://annajanemedia.com/mentorships",
+      "http_status": 200,
+      "title": "Mentorships | Anna Jane Media"
+    },
+    {
+      "route": "/links",
+      "key": "links",
+      "mobile_height": 859,
+      "url": "https://annajanemedia.com/links",
+      "http_status": 200,
+      "title": "Links | Anna Jane Media"
+    },
+    {
+      "route": "/coming-soon",
+      "key": "comingsoon",
+      "coverage": "Content/source only; no screenshot",
+      "url": "https://annajanemedia.com/coming-soon",
+      "http_status": 200,
+      "title": "Coming Soon | Anna Jane Media"
+    }
+  ],
+  "source_css": {
+    "url": "https://annajanemedia.com/offerings",
+    "measurement_type": "Declared CSS values; not browser-computed; mobile scaling and element overrides apply",
+    "colors": [
+      "#E3D9C2",
+      "#D9C494",
+      "#DDD2B1",
+      "#301C05",
+      "#2B2E05",
+      "#8C5400",
+      "#A68F3B"
+    ],
+    "selectors": {
+      ".d .st-d-heading": {
+        "font_family": "LagaroRoman",
+        "font_size": "50px",
+        "line_height": 1.1
+      },
+      ".m .st-m-heading": {
+        "font_family": "LagaroRoman",
+        "font_size": "29px",
+        "line_height": 1.1
+      },
+      ".d .st-d-title": {
+        "font_family": "WerdetScriptLight",
+        "font_size": "30px",
+        "line_height": 1.2
+      },
+      ".m .st-m-title": {
+        "font_family": "WerdetScriptLight",
+        "font_size": "21px",
+        "line_height": 1.2
+      },
+      ".d .st-d-subheading": {
+        "font_family": "OrganicHand",
+        "font_size": "10px",
+        "line_height": 1.8
+      },
+      ".m .st-m-subheading": {
+        "font_family": "OrganicHand",
+        "font_size": "8px",
+        "line_height": 1.8
+      },
+      ".d .st-d-paragraph": {
+        "font_size": "16px",
+        "line_height": 2.2
+      },
+      ".m .st-m-paragraph": {
+        "font_size": "12px",
+        "line_height": 2.2
+      },
+      ".d .sie-service-1_1-text": {
+        "font_family": "LagaroRoman",
+        "line_height": 1.8,
+        "text_align": "left"
+      },
+      ".m .sie-service-1_1-text": {
+        "font_family": "LagaroRoman",
+        "line_height": 1.8,
+        "text_align": "left"
+      }
+    }
+  },
+  "source_dom": {
+    "offerings": {
+      "language": "",
+      "heading_counts": {
+        "h1": 24,
+        "h2": 38,
+        "h3": 24
+      },
+      "desktop_canvas_width": 1200,
+      "desktop_first_service_offset_approx": 2586,
+      "mobile_first_service_offset_approx": 2860,
+      "heading_count_boundary": "Includes hidden states/navigation/responsive elements"
+    },
+    "inquiry": {
+      "field_count": 10,
+      "positive_tabindex_values": [
+        831,
+        829,
+        826,
+        823,
+        820,
+        817,
+        816,
+        812,
+        809,
+        801
+      ],
+      "boundary": "Markup inspection only; keyboard traversal, validation, delivery and runtime accessibility unverified"
+    }
+  },
+  "first_party_comparison_sources": [
+    {
+      "url": "https://evelynvphotography.mypixieset.com/pricing",
+      "coverage": "Fresh live content retrieval",
+      "advertised_starting_prices_usd": {
+        "weddings": 750,
+        "couples": 250,
+        "portraits": 200
+      }
+    },
+    {
+      "url": "https://evelynvphotography.mypixieset.com/contact",
+      "coverage": "Fresh live content/source retrieval",
+      "required_visible_fields": [
+        "Name",
+        "Email",
+        "Message"
+      ]
+    },
+    {
+      "url": "https://marissadillonphotography.com/",
+      "coverage": "Synthesis from existing repository market research reviewed 2026-10-07; not re-audited in this pass"
+    },
+    {
+      "url": "https://bronsimagery.com/",
+      "coverage": "Synthesis from existing repository market research reviewed 2026-10-07; not re-audited in this pass"
+    },
+    {
+      "url": "https://staywildphotoco.com/",
+      "coverage": "Synthesis from existing repository market research reviewed 2026-10-07; not re-audited in this pass"
+    },
+    {
+      "url": "https://www.stephpowellcreative.com/",
+      "coverage": "Synthesis from existing repository market research reviewed 2026-10-07; not re-audited in this pass"
+    },
+    {
+      "url": "https://madiellisphotography.com/",
+      "coverage": "Synthesis from existing repository market research reviewed 2026-10-07; not re-audited in this pass"
+    },
+    {
+      "url": "https://megansaul.com/",
+      "coverage": "Synthesis from existing repository market research reviewed 2026-10-07; not re-audited in this pass"
+    },
+    {
+      "url": "https://maudlinco.com/",
+      "coverage": "Synthesis from existing repository market research reviewed 2026-10-07; not re-audited in this pass"
+    }
+  ],
+  "evidence_files": [
+    "desktop-openings.jpg",
+    "mobile-openings.jpg",
+    "offerings-desktop-overview.jpg",
+    "offerings-mobile-overview.jpg",
+    "detail-comparisons.jpg"
+  ],
+  "limitations": [
+    "No measured conversion or traffic data",
+    "No demographics or market-share data",
+    "No Lighthouse or Core Web Vitals",
+    "No formal accessibility conformance test",
+    "No validated menu/process/testimonial/gallery interaction",
+    "Individual hidden gallery collections not opened",
+    "No form submission or delivery verification",
+    "Mobile visual review limited to Home, Offerings, Inquire and Links",
+    "Coming Soon content/source review only",
+    "No assumption of Evelyn's current service area",
+    "Advertised competitor prices describe different scopes; no recommendation to change Evelyn's rates"
+  ],
+  "preservation": "Reference screenshots are analytical evidence only; no competitor content/assets are used in production concepts. Temporary signed screenshot URLs and full copied site HTML/copy are excluded."
+}

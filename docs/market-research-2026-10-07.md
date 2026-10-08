@@ -2,6 +2,10 @@
 
 Reviewed October 7, 2026. This research supports six new or substantially rebuilt concepts: three Editorial and three Cinematic. The original Scrapbook is explicitly excluded from redesign.
 
+## Additional major reference
+
+Noah subsequently selected Anna Jane Media as a strong reference. The [whole-site audit and competitive analysis](audits/11-anna-jane-media.md) adds fresh desktop/mobile evidence across its public routes and refreshed Evelyn Pricing/Contact content. The [design decision guide](anna-jane-design-guidance.md) now governs how that reference informs future design work. The original ten-site research below is retained as its dated evidence base; those competitors were not re-audited in the Anna Jane pass. The new report also records that Evelyn's current portrait tiers already include duration/outfit/location/image details.
+
 ## Scope and evidence
 
 The closest audience is people booking weddings, engagements/couples and lifestyle/editorial portraits who want expressive images but also need to feel comfortable in front of the camera. Evelyn's fashion interest, faith perspective and real client comments about comfort and posing are useful differentiators. Her present site lists weddings from $750, couples from $250 and portraits from $200. Her biography mentions growing up outside Detroit; it does **not** confirm her present service area. Michigan businesses are therefore geographic reference candidates, not confirmed local competitors.
@@ -187,3 +191,4 @@ The sample does not justify changing Evelyn's rates. Its useful lesson is how ph
 | Cinematic / The Theatre | Kineo.Iris's dark stage; Evelyn's monochrome photography | Artists & Stories' focused cinematic opening | One manually sequenced photograph in a single-screen theatre; information stays in a dialog. |
 
 This matrix was revised after Noah rejected the initial six-variation round. It describes the current replacement architectures; the factual research above is retained. The original Scrapbook remains the seventh site, unchanged. These are original implementations using Evelyn's existing Pixieset photographs. Book and cinematic terminology name design experiences; they do not advertise new print, film or video products.
+

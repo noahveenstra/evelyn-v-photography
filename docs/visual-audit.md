@@ -3,6 +3,10 @@
 **Prepared:** October 6, 2026  
 **Purpose:** Capture design observations for the custom Evelyn V Photography website before the project brief and technical choices are finalized.
 
+## Current major live reference
+
+The new [Anna Jane Media whole-site audit and competitive analysis](audits/11-anna-jane-media.md) supplements this original screenshot-based report. Noah explicitly selected it to drive future design decisions. Use the [design decision guide](anna-jane-design-guidance.md) with the existing photo-first/equal-category brief and distinct concept architectures. The historical observations below remain source material; they do not override the later user direction.
+
 ## How to read this audit
 
 The nine attachments are a mixed inspiration set. Some show a photography website, some show a template preview or a designer’s portfolio, and one shows printed photography collateral. The notes below distinguish what is visible in the supplied screenshot from facts verified on a live website. They describe design ideas, not a request to copy another photographer’s site.
@@ -203,3 +207,4 @@ The project brief records the full questionnaire. These decisions particularly a
 - [Mara Sol demo site, likely match for IMG_5862](https://marasol.islanovastudio.com/)
 - [Launch Your Daydream](https://launchyourdaydream.com/) — web-design portfolio shown in IMG_5863
 - [Current EvelynVPhotography site](https://evelynvphotography.mypixieset.com/)
+

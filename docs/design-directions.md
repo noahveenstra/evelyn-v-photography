@@ -2,6 +2,10 @@
 
 Updated October 7, 2026, after Noah rejected the six variations as the same site with different colors and fonts. The correction is architectural: six ways to experience the photographs, rather than six versions of a hero/gallery/about/pricing homepage. The original Scrapbook remains unchanged.
 
+## Current reference priority
+
+Anna Jane Media is a major reference at Noah's explicit request. Read the [whole-site audit](audits/11-anna-jane-media.md) and [design decision guide](anna-jane-design-guidance.md) before future visual or UX changes. Apply its coherent photographic presentation, personal warmth, and composed service/inquiry experience within the six architectures below. Keep photography dominant, reduce visible prose, preserve equal service representation, and leave Scrapbook unchanged. This documentation update does not implement or republish changes to the sites.
+
 ## Six different structures
 
 | Category / name | Source folder | Visitor experience | Where supporting details live |
@@ -48,3 +52,4 @@ This is a bounded visual and interaction review, not a complete accessibility au
 ## History
 
 Original three-design implementation: `fc86ab8de4f41f6ea6dd8e2e7a259da3fafec0da`. Scrapbook restoration: `2c13287fc65c76fdbc5371f89e588ea50e6ba62f`. Rejected Editorial/Cinematic revision: `b2db98575c119326ceea67a6b9b30ae57e013833`. The rejected six-variation round is preserved in commit `6f3bc716155431d375bd3337be7edc345ad981f1`. Git history retains the earlier designs.
+

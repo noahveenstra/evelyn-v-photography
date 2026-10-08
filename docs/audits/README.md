@@ -1,8 +1,14 @@
 # Photography website visual audits
 
-This folder contains a separate, complete Markdown review for each supplied inspiration reference, plus a separate review of Evelyn’s current Pixieset website. The screenshot filename is recorded in every reference review.
+This folder contains a separate, complete Markdown review for each supplied inspiration reference, plus a separate review of Evelyn’s current Pixieset website and a whole-site live audit of Anna Jane Media. The screenshot filename is recorded in every reference review.
 
-## Inspiration references
+## Current major live reference
+
+- [Anna Jane Media: whole-site audit and competitive analysis](./11-anna-jane-media.md) — explicitly selected by Noah to drive future design decisions; eight public routes, desktop/mobile evidence, source CSS/DOM, and comparison with Evelyn and the existing market sample.
+- [Implementation decision guide](../anna-jane-design-guidance.md).
+- [Screenshot evidence and source register](./evidence/anna-jane-media/).
+
+## Original inspiration references
 
 1. [Britt Leigh Photography](./01-britt-leigh-photography.md)
 2. [Eloise Studio Photography](./02-eloise-studio-photography.md)
@@ -22,4 +28,5 @@ This folder contains a separate, complete Markdown review for each supplied insp
 
 The [combined visual audit](../visual-audit.md) keeps the full reviews together and adds cross-reference patterns, initial design direction, and research links.
 
-**Evidence note:** The reviews analyze the supplied screenshots. Where a screenshot does not provide a verifiable site URL, that limitation is identified in the relevant review. “Stories from the Heart” is printed collateral, not a website.
+**Evidence note:** The original nine inspiration reviews analyze the supplied screenshots. The Anna Jane audit separately identifies its live-page, visual, source, and interaction coverage. Where a screenshot does not provide a verifiable site URL, that limitation is identified in the relevant review. “Stories from the Heart” is printed collateral, not a website.
+
