@@ -2,7 +2,7 @@
   "name": "evelyn-v-photography",
   "version": "0.1.0",
   "private": true,
-  "description": "Three distinct website directions for Evelyn V Photography",
+  "description": "Twelve distinct website directions for Evelyn V Photography",
   "scripts": {
     "build": "node scripts/build.mjs",
     "preview": "python3 -m http.server 8000"

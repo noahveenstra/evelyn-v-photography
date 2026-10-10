@@ -2,6 +2,8 @@
 
 Before making visual, UX, content-structure, or navigation changes, read:
 
+- `docs/client-reference-directions-2026-10-10.md` — latest client references and five additional designs. Preserve the previous seven alongside these five.
+
 1. `docs/anna-jane-design-guidance.md` — current decision guide, based on Noah's explicit strong-reference request.
 2. `docs/audits/11-anna-jane-media.md` — full-site evidence, competitive comparison, and limitations.
 3. `docs/design-directions.md` — the six distinct Editorial/Cinematic architectures.

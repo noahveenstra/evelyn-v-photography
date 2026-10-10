@@ -1,0 +1,8 @@
+const viewer=document.querySelector('.viewer');
+document.querySelectorAll('[data-photo]').forEach(button=>button.addEventListener('click',()=>{const image=button.querySelector('img');viewer.querySelector('img').src=button.dataset.photo;viewer.querySelector('img').alt=image.alt;viewer.querySelector('.viewer-caption').textContent=image.alt;viewer.showModal();}));
+document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();}));
+const menu=document.querySelector('[data-menu]');if(menu)menu.addEventListener('click',()=>{const panel=document.querySelector('.nav-panel');const expanded=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(expanded));panel.hidden=!expanded;});
+document.querySelectorAll('.nav-panel a').forEach(a=>a.addEventListener('click',()=>{document.querySelector('.nav-panel').hidden=true;menu.setAttribute('aria-expanded','false');}));
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));document.querySelectorAll('[data-page]').forEach(p=>p.hidden=p.dataset.page!==button.dataset.tab);}));
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));document.querySelectorAll('[data-category]').forEach(card=>card.hidden=button.dataset.filter!=='all'&&card.dataset.category!==button.dataset.filter);}));

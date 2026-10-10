@@ -1,6 +1,10 @@
-# Seven website directions
+# Twelve website directions
 
 Updated October 7, 2026, after Noah rejected the six variations as the same site with different colors and fonts. The correction is architectural: six ways to experience the photographs, rather than six versions of a hero/gallery/about/pricing homepage. The original Scrapbook remains unchanged.
+
+## Five additional client-reference directions — October 10
+
+See [the latest direction record](client-reference-directions-2026-10-10.md) for Heirloom, Love Letters, Evergreen, Golden Hour and Afterglow. These add five independent sites using the client’s new supplied references. The earlier seven and their publications remain intact. Browser QA limitations for the new work are recorded separately; the checks below describe the earlier round.
 
 ## Current reference priority
 

@@ -1,8 +1,20 @@
 # Evelyn V Photography
 
-Seven photography websites using Evelyn's actual photographs: three Editorial, three Cinematic, and the original Scrapbook.
+Twelve photography website directions using Evelyn’s actual photographs: the original seven plus five additional client-reference designs.
 
-## Explore the seven sites
+## Five new client-reference sites — October 10
+
+| Site | Design direction |
+| --- | --- |
+| [Heirloom](https://evelyn-v-heirloom.jb6q4pj6vg.chatgpt.site) | Burgundy portrait gallery, gilt frames, a curated museum collection |
+| [Love Letters](https://evelyn-v-love-letters.jb6q4pj6vg.chatgpt.site) | Personal stationery desk, selectable photographic letters |
+| [Evergreen](https://evelyn-v-evergreen.jb6q4pj6vg.chatgpt.site) | Romantic framed garden imagery and photographic diptychs |
+| [Golden Hour](https://evelyn-v-golden-hour.jb6q4pj6vg.chatgpt.site) | Sunlit print collage, oversized type and colorful service chapters |
+| [Afterglow](https://evelyn-v-afterglow.jb6q4pj6vg.chatgpt.site) | Deep green luxury mosaic and a staggered photographic collection |
+
+These five are published private owner previews. Read the [client-reference analysis, architecture comparison and validation limits](docs/client-reference-directions-2026-10-10.md). The previous seven remain unchanged.
+
+## Explore the previous seven sites
 
 | Category | Site | How it works |
 | --- | --- | --- |
@@ -31,7 +43,7 @@ The six designs prioritize photographs, few opening words, and an equal wedding/
 
 ## Source and build
 
-Each `concepts/<name>/` is independent. The six redesigned concepts contain their own `index.html`, `style.css`, `site.js` and `favicon.svg`; `editorial` also contains five other HTML pages. Names: `editorial`, `editorial-album`, `editorial-art-journal`, `cinematic`, `cinematic-analog`, `cinematic-blue-hour` and `scrapbook`.
+Each `concepts/<name>/` is independent. The six redesigned concepts contain their own `index.html`, `style.css`, `site.js` and `favicon.svg`; `editorial` also contains five other HTML pages. Additional folders: `heirloom`, `love-letters`, `evergreen`, `golden-hour` and `afterglow`. Original names: `editorial`, `editorial-album`, `editorial-art-journal`, `cinematic`, `cinematic-analog`, `cinematic-blue-hour` and `scrapbook`.
 
 Scrapbook's original `shared/site.js` is preserved. `public/images/` holds Evelyn's photographs and source manifest. `public/fonts/` holds local fonts and licenses. The six redesigned sites do not load assets or fonts from outside their deployed folder.
 

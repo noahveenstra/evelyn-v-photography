@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 execFileSync(process.execPath, ['--check', join(root, 'shared/site.js')]);
-for (const name of ['editorial', 'editorial-album', 'editorial-art-journal', 'cinematic', 'cinematic-analog', 'cinematic-blue-hour', 'scrapbook']) {
+for (const name of ['editorial', 'editorial-album', 'editorial-art-journal', 'cinematic', 'cinematic-analog', 'cinematic-blue-hour', 'scrapbook', 'heirloom', 'love-letters', 'evergreen', 'golden-hour', 'afterglow']) {
   const source = join(root, 'concepts', name);
   const target = join(root, 'dist', name);
   await rm(target, { recursive: true, force: true });
@@ -32,5 +32,9 @@ for (const name of ['editorial', 'editorial-album', 'editorial-art-journal', 'ci
     for (const [, path] of html.matchAll(/href="([^"#?:]+\.html)"/g)) await readFile(join(target, path));
     await writeFile(join(target, page), html);
   }
+  // New concepts use source-relative font paths; convert them for independent deployment.
+  const cssPath = join(target, 'style.css');
+  const css = (await readFile(cssPath, 'utf8')).replaceAll('../../public/fonts/', 'assets/fonts/');
+  await writeFile(cssPath, css);
   console.log(`Built and checked dist/${name}/`);
 }
