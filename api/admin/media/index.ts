@@ -111,6 +111,14 @@ export async function handleMedia(
       id,
     )
   try {
+    const preview = /^\/approved-preview\/([a-zA-Z0-9_-]{1,64})$/.exec(path)
+    if (method === 'GET' && preview) {
+      const approval = await sql('SELECT id FROM media_approvals WHERE id=?', preview[1]).first<string>('id')
+      if (!approval) return error('not_found', 404)
+      const image = await env.DERIVATIVES.get(key(approval, 1280))
+      if (!image) return error('unavailable', 503)
+      return new Response(image.body, { headers: { ...headers, 'Content-Type': 'image/png' } })
+    }
     if (method === 'GET' && path === '/library')
       return new Response(library, {
         headers: {

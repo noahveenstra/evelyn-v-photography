@@ -151,8 +151,9 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
       await page.getByRole('button', { name: 'Choose library photo' }).click()
       const popup = await opened
       await popup.getByRole('button', { name: 'Details' }).click()
-      await popup.locator('#pick').click()
+      await popup.locator('#pick').evaluate(button => button.click())
       await page.waitForFunction(() => document.querySelector('#canvas section label:last-of-type input')?.value)
+      await page.waitForFunction(() => document.querySelector('#canvas img')?.naturalWidth === 32)
       await page.locator('#publish').click()
       await page.waitForFunction(() => document.querySelector('#status').textContent === 'Published')
       const publication = await mf.dispatchFetch(origin + '/api/v1/admin/content/pages/picker-fixture/published', { headers })
@@ -160,10 +161,47 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
       assert.ok(publishedSection.photo)
       const selected = page.getByLabel('Photo reference')
       assert.equal(await selected.inputValue(), publishedSection.photo)
+      const base=origin+'/api/v1/admin/content/pages/picker-fixture'
+      const snapshot=async()=>(await (await mf.dispatchFetch(base+'/published',{headers})).json()).data
+      const original=(await snapshot()).revision
+      const photoURL=base+'/published/slots/'+publishedSection.id+'/320'
+      const placed=await mf.dispatchFetch(photoURL,{headers})
+      assert.equal(placed.status,200)
+      assert.equal(Buffer.from(await placed.arrayBuffer()).readUInt32BE(16),32)
+      const draftPreview=root+'/approved-preview/'+publishedSection.photo
+      assert.equal((await mf.dispatchFetch(draftPreview)).status,401)
+      for(const [viewport,width,name] of [[1440,1200,'Desktop'],[820,768,'Tablet'],[390,375,'Mobile']]){
+        await page.setViewportSize({width:viewport,height:850})
+        await page.getByLabel('Preview width').selectOption(String(width))
+        await page.getByLabel('Headline').fill(name+' fixture heading')
+        await page.getByLabel('Body',{exact:true}).fill(name+' body')
+        await page.waitForFunction(()=>document.querySelector('#status').textContent==='Draft saved')
+        const metrics=await page.evaluate(()=>({viewport:innerWidth,body:document.documentElement.scrollWidth,canvas:document.querySelector('#canvas').clientWidth}))
+        assert.ok(metrics.canvas > 0 && metrics.canvas <= width)
+        await page.waitForFunction(()=>document.querySelector('#canvas img')?.naturalWidth===32)
+        assert.equal(metrics.body,viewport)
+        await page.reload()
+        await page.waitForFunction((name)=>document.querySelector('#canvas input')?.value===name+' fixture heading',name)
+        assert.equal((await snapshot()).revision,original)
+      }
+      await page.locator('#publish').click()
+      await page.waitForFunction(()=>document.querySelector('#status').textContent==='Published')
+      const latest=await snapshot()
+      assert.equal(latest.document.sections[0].headline,'Mobile fixture heading')
+      await page.locator('#versions').selectOption(String(original))
+      await page.locator('#restore').click()
+      await page.waitForFunction(()=>document.querySelector('#status').textContent==='Draft updated')
+      assert.equal(await page.getByLabel('Headline').inputValue(),'')
+      assert.equal((await snapshot()).revision,latest.revision)
+      assert.equal(await selected.inputValue(),publishedSection.photo)
+      await page.locator('#discard').click()
+      await page.waitForFunction(()=>document.querySelector('#canvas input')?.value==='Mobile fixture heading')
+
       await page.goto(root + '/library')
       await page.getByRole('button', { name: 'Details' }).click()
       await page.locator('#approve').click()
       await page.waitForFunction(() => !document.querySelector('#inspector').open)
+      assert.equal((await mf.dispatchFetch(draftPreview,{headers})).status,404)
       assert.deepEqual(errors, [])
     } finally {
       await browser.close()

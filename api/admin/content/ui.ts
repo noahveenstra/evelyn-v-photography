@@ -1,6 +1,6 @@
 const root = '/api/v1/admin/content'
 export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Content fixture</title>
-<style>body{font:1rem system-ui;margin:1rem}button,input,textarea,select{font:inherit;max-width:100%}label{display:block}textarea{width:95%;min-height:5em}section{margin:1em 0}#canvas{box-sizing:border-box;max-width:100%;border:1px solid;padding:1em;margin:auto}fieldset{min-width:0}button{margin:.2em}</style>
+<style>body{font:1rem system-ui;margin:1rem}button,input,textarea,select{font:inherit;max-width:100%}label{display:block}textarea{width:95%;min-height:5em}section{margin:1em 0}#canvas img{display:block;max-width:100%;height:auto}#canvas img[hidden]{display:none}#canvas{box-sizing:border-box;max-width:100%;border:1px solid;padding:1em;margin:auto}fieldset{min-width:0}button{margin:.2em}</style>
 <h1>Content fixture</h1><p id="status" role="status"></p><fieldset id="controls"><legend>Pages</legend>
 <label>Page <select id="pages"></select></label><label>New page ID <input id="newId" maxlength="64"></label><button id="create">Create page</button>
 <button id="reload">Reload saved draft</button><button id="publishAll">Publish all outstanding pages</button>
@@ -66,6 +66,15 @@ function render(){
   doc.sections.forEach((s,i)=>{
     const section=document.createElement('section')
     canvas.append(section)
+    const image=document.createElement('img')
+    image.alt='Selected photo preview'
+    function updatePhoto(){
+      image.hidden=!s.photo
+      if(s.photo && /^[a-zA-Z0-9_-]{1,64}$/.test(s.photo))image.src='/api/v1/admin/media/approved-preview/'+s.photo
+      else image.removeAttribute('src')
+    }
+    updatePhoto()
+    section.append(image)
     for(const [field,title] of [['headline','Headline'],['body','Body'],['photo','Photo reference']]){
       const label=document.createElement('label'), input=document.createElement(field==='body'?'textarea':'input')
       label.textContent=title
@@ -73,6 +82,7 @@ function render(){
       section.append(label)
       input.value=s[field]||''
       input.maxLength=field==='body'?8000:field==='headline'?240:64
+      if(field==='photo')input.onchange=updatePhoto
       input.oninput=()=>{remember();s[field]=field==='photo'&&!input.value?null:input.value;changed()}
     }
     const pick=document.createElement('button')

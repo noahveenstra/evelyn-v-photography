@@ -32,7 +32,7 @@ export async function contentRoute(req: Request, db: D1Database, actor: {id:stri
   if (req.method === 'GET') {
     if ((route === '' || route === 'client.js') && !id) return new Response(route ? client : harness, { headers: {...headers,
       'Content-Type': route ? 'text/javascript' : 'text/html;charset=utf-8',
-      'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" } })
+      'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" } })
     if (route !== 'pages') return fail(404,'not_found')
     if (!id) return data((await sql('SELECT id,revision,published,dirty FROM content_pages ORDER BY id').all()).results)
     if (action === 'history') return data((await sql('SELECT revision,actor,created FROM content_versions WHERE page=? ORDER BY revision DESC',id).all()).results)
