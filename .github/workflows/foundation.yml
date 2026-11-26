@@ -11,7 +11,14 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npm ci --prefix api/admin/media
       - run: npm run build
       - run: npm test
+      - name: Exercise protected media and content picker in Chromium
+        env:
+          MEDIA_CHROMIUM: /usr/bin/google-chrome
+        run: node --test api/admin/media/media.test.mjs
+      - name: Restore integrated feature fixtures
+        run: node --test api/admin/media/recovery.test.mjs
       - name: Exercise local encrypted recovery
         run: node --test ops/recovery/local.test.mjs
