@@ -1,17 +1,27 @@
 # Current visual direction — November 26, 2026
 
-## Confirmed direction
+## Design principle: editorial and deeply authentic
 
-- Start a new editorial layout. The original Scrapbook is no longer the site's base.
-- Use magazine-like layouts and typography.
-- Bring playfulness through micro-animations, copy, and handwritten elements.
-- Use [Anika B Photography](https://anikabphotography.com/) as a reference for the way the site is laid out.
-- Keep the photography prominent, the opening copy brief, and wedding, couple, and portrait work easy to find.
+Authenticity is the central test for the design. It should feel personal, well-loved, intentionally used, and lived-in. Editorial polish must not smooth away Evelyn's personality or make the site feel generic.
 
-## Still to clarify before choosing a page composition
+Use Anika B Photography's homepage as the strongest reference for how copy, photographs, and small design details layer together to create authenticity. Evelyn called out its grainy texture and typewriter-adjacent typography. Translate those qualities into Evelyn's own visual voice; do not reproduce Anika's exact site or assets.
 
-The reference gives a strong direction, but the exact page, sections, and layout patterns that resonated have not been identified yet. Confirm which arrangements Evelyn likes before turning the reference into a wireframe. Also clarify whether the site should feel like one continuous editorial feature or a set of distinct magazine-like pages/spreads, and how visible the handwritten details and motion should be.
+## Homepage and supporting pages
+
+- Build the homepage as one continuous editorial scroll, with layered copy, photographs, and small design elements.
+- Let the homepage introduce Evelyn and her work, with clear paths to deeper pages/sections for About, packages, methodology, and other confirmed content.
+- Keep wedding, couple, and portrait work easy to find.
+- Use magazine-like layouts and typography. Explore typewriter-adjacent type, grain, and well-worn/vintage-feeling details as cues for a loved, used quality.
+- Use handwritten elements and playful copy to support a personal, intentional tone.
+
+## Motion
+
+For the initial design, use quiet transitions and hover states. Save any more prominent animation moments for later design decisions.
 
 ## Implementation boundaries
 
-Treat the existing Scrapbook and other prototypes as explorations, not the selected foundation. Do not copy Anika B's text, imagery, or brand assets, and do not infer Evelyn's business policies from a reference site. Preserve the photo-first, low-copy direction and use Evelyn's confirmed content and images.
+The original Scrapbook is no longer the site's base; existing concepts are explorations. The confirmed direction is editorial and authentic, with playfulness in small details. Keep Evelyn's photography prominent and avoid overwhelming it with decoration. Use textures and worn details selectively so they support the photography and remain readable. Do not copy Anika B's text, imagery, or brand assets, and do not infer Evelyn's business policies from a reference site.
+
+## Still open
+
+The exact supporting sitemap, chosen typography, texture treatment, handwritten details, and copy voice need review as concepts are made. The reference establishes the direction; the final design should feel specific to Evelyn.
