@@ -137,6 +137,8 @@ async function recover(command, source, dir) {
 async function main() {
   const [command, from, to, ...extra] = process.argv.slice(2)
   check(['backup', 'restore', 'export'].includes(command) && from && to && !extra.length)
+  process.env.WRANGLER_WRITE_LOGS = "false"
+  process.env.WRANGLER_SEND_METRICS = "false"
   key('crm')
   const source = await realpath(from)
   const dir = join(await realpath(dirname(resolve(to))), basename(resolve(to)))
