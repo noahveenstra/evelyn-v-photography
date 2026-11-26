@@ -36,7 +36,7 @@ The six designs prioritize photographs, few opening words, and an equal wedding/
 
 ## Research and rationale
 
-**Current major reference:** Anna Jane Media. Read the [full-site audit and competitive analysis](docs/audits/11-anna-jane-media.md) and [design decision guide](docs/anna-jane-design-guidance.md) before future design work. The guide connects the reference to the photo-first, equal-category brief and the six distinct architectures.
+**Current layout reference:** [Anika B Photography](https://anikabphotography.com/). Confirm which page arrangements Evelyn likes before selecting a structure. Earlier supporting research on Anna Jane Media remains available in the [full-site audit and competitive analysis](docs/audits/11-anna-jane-media.md) and [design guide](docs/anna-jane-design-guidance.md).
 
 
 - [Deep market research](docs/market-research-2026-10-07.md): ten first-party photographer sites, eight additional pricing/experience pages, desktop opening inspection and three mobile comparisons.
