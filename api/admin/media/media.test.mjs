@@ -261,11 +261,11 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
         await page.locator('#stars').selectOption('0')
         const base64 = await page.evaluate((format) => {
           const canvas = document.createElement('canvas')
-          canvas.width = 3600
-          canvas.height = 2400
+          canvas.width = format === 'png' ? 12000 : 6000
+          canvas.height = format === 'png' ? 2000 : 4000
           const ctx = canvas.getContext('2d')
           ctx.fillStyle = '#409064'
-          ctx.fillRect(0, 0, 1800, 2400)
+          ctx.fillRect(0, 0, canvas.width / 2, canvas.height)
           return canvas.toDataURL('image/' + format).split(',')[1]
         }, format)
         let bytes = Buffer.from(base64, 'base64')
@@ -279,7 +279,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
           crc.writeUInt32BE(crc32(payload))
           const padding = Buffer.concat([
             Buffer.from('tEXtPadding\0'),
-            Buffer.alloc(9 * 1024 * 1024, 65),
+            Buffer.alloc(32 * 1024 * 1024 - bytes.length - payload.length - 16 - Buffer.byteLength('tEXtPadding\0'), 65),
           ])
           const paddingSize = Buffer.alloc(4),
             paddingCRC = Buffer.alloc(4)
@@ -297,13 +297,19 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
             bytes.subarray(-12),
           ])
         }
+        if (format === 'png') assert.equal(bytes.length, 32 * 1024 * 1024)
         const name = 'Prepared fixture.' + format,
           checksum = createHash('sha256').update(bytes).digest('hex')
+        for (const segment of ['source', 'prepared']) {
+          const signedOut = await mf.dispatchFetch(root + '/' + segment + '/' + checksum, { method: 'POST' })
+          assert.equal(signedOut.status, 401)
+          assert.match(signedOut.headers.get('Cache-Control'), /no-store/)
+        }
         const fixture = { name, mimeType: 'image/' + format, buffer: bytes }
         await page.locator('#files').setInputFiles(fixture)
         await page
           .getByText(name, { exact: true })
-          .waitFor({ timeout: 12000 })
+          .waitFor({ timeout: 30000 })
           .catch(async (e) => {
             throw Error(await page.locator('#status').innerText(), { cause: e })
           })
@@ -327,7 +333,8 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
           await (await get('/' + asset.id + '/preview/320')).arrayBuffer(),
         )
         assert.ok(!thumb.includes('Generated metadata marker'))
-        assert.ok(thumb.readUInt32BE(16) < 320)
+        assert.deepEqual([thumb.readUInt32BE(16), thumb.readUInt32BE(20)],
+          format === 'png' ? [320, 107] : [240, 320])
         await page.reload()
         await page.locator('#stars').selectOption('5')
         assert.equal(await page.getByText(name, { exact: true }).count(), 0)

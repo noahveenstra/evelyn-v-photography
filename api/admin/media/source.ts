@@ -71,6 +71,7 @@ export async function retainSource(
   request: Request,
   env: Pick<Bindings, 'ORIGINALS' | 'STAGING'>,
   hash: string,
+  existing = false,
 ) {
   const type = request.headers.get('Content-Type') ?? ''
   const size = Number(request.headers.get('Content-Length'))
@@ -82,6 +83,14 @@ export async function retainSource(
     size > sourceLimit
   )
     throw new MediaInput()
+  if (existing) {
+    const digest = new crypto.DigestStream('SHA-256')
+    await request.body.pipeTo(digest)
+    const actual = Array.from(new Uint8Array(await digest.digest), byte =>
+      byte.toString(16).padStart(2, '0')).join('')
+    if (actual !== hash) throw new MediaInput()
+    return
+  }
   const temp = 'incoming/' + crypto.randomUUID()
   try {
     // R2 validates the complete SHA-256, and the network body carries a

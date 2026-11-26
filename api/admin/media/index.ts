@@ -151,8 +151,8 @@ export async function handleMedia(
         'SELECT id FROM media_assets WHERE checksum=?',
         source[1],
       ).first<{ id: string }>()
-      if (existing) return reply({ ...existing, duplicate: true })
-      return reply(await retainSource(request, env, source[1]))
+      const dimensions = await retainSource(request, env, source[1], Boolean(existing))
+      return reply(existing ? { ...existing, duplicate: true } : dimensions)
     }
     const prepared = /^\/prepared\/([a-f0-9]{64})$/.exec(path)
     if (method === 'POST' && (path === '/upload' || prepared)) {
