@@ -1,3 +1,4 @@
+import { contentRoute } from './admin/content/routes.ts'
 import { authenticate } from './auth.ts'
 
 export interface Bindings {
@@ -44,6 +45,12 @@ export default {
         if (health) {
           if (request.method !== 'GET') return respond(405, { error: { code: 'method_not_allowed' } }, { Allow: 'GET' })
           return respond(200, { data: { status: 'ok' } })
+        }
+        const content = '/api/v1/admin/content'
+        if (url.pathname === content || url.pathname.startsWith(content + '/')) {
+          const response = await contentRoute(request, env.CMS_DB, auth.actor, requestId)
+          console.log(JSON.stringify({ requestId, status: response.status }))
+          return response
         }
         if (url.pathname !== '/api/v1/admin/session') return respond(404, { error: { code: 'not_found' } })
         if (request.method !== 'GET') return respond(405, { error: { code: 'method_not_allowed' } }, { Allow: 'GET' })

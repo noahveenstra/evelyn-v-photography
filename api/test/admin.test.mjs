@@ -44,6 +44,24 @@ test('synthetic Access sessions use separate active admins and enforce revocatio
     assert.equal(response.status, 200)
     assert.deepEqual((await response.json()).data, { actorId: id, role: 'admin', canPublish: true })
   }
+  const contentMigration = await readFile('api/migrations/cms/0010_content.sql', 'utf8')
+  for (const statement of contentMigration.split(';').map(sql => sql.trim()).filter(Boolean))
+    await db.prepare(statement).run()
+  const prefix = origin + '/api/v1/admin/content'
+  for (const path of ['', '/client.js', '/pages', '/pages/sample/published']) {
+    assert.equal((await worker.fetch(new Request(prefix + path), env)).status, 401)
+  }
+  const authenticated = { 'Cf-Access-Jwt-Assertion': token }
+  const pages = await worker.fetch(new Request(prefix + '/pages', { headers: authenticated }), env)
+  assert.equal(pages.status, 200)
+  assert.match(pages.headers.get('Cache-Control'), /no-store/)
+  const body = await pages.json()
+  assert.deepEqual(body.data, [])
+  assert.equal(body.requestId, pages.headers.get('X-Request-Id'))
+  assert.equal((await worker.fetch(new Request(prefix + '/pages/sample', {
+    method: 'POST', headers: authenticated
+  }), env)).status, 403)
+  assert.equal((await worker.fetch(new Request(prefix + '-other', { headers: authenticated }), env)).status, 404)
   const separateSigner = await generateKeyPair('RS256')
   assert.equal((await session(await issue('fixture-a', { signingKey: separateSigner.privateKey }))).status, 401)
   assert.equal((await session(await issue('fixture-a', { issuer: origin }))).status, 401)
