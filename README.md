@@ -2,6 +2,10 @@
 
 Twelve photography website directions using Evelyn’s actual photographs: the original seven plus five additional client-reference designs.
 
+## Current design direction — November 26, 2026
+
+The current brief is a new editorial layout; the original Scrapbook is no longer the base. The layout and typography should feel magazine-like, with playfulness in micro-animations, copy, and handwritten elements. [Anika B Photography](https://anikabphotography.com/) is a reference for the way the site is laid out; the specific page arrangements Evelyn likes still need to be identified before a structure is selected. Keep photography prominent, opening copy brief, and wedding, couple, and portrait work easy to find. See [the current visual-direction brief](docs/visual-direction-2026-11-26.md). The concepts below are prior explorations, not the selected foundation.
+
 ## Five new client-reference sites — October 10
 
 | Site | Design direction |
