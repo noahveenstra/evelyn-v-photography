@@ -12,6 +12,7 @@ Use Anika B Photography's homepage as the strongest reference for how copy, phot
 - Let the homepage introduce Evelyn and her work, with clear paths to deeper pages/sections for About, packages, methodology, and other confirmed content.
 - Keep wedding, couple, and portrait work easy to find.
 - Use magazine-like layouts and typography. Explore typewriter-adjacent type, grain, and well-worn/vintage-feeling details as cues for a loved, used quality.
+- Keep added grain and wear on paper and background textures. Preserve each photograph's original texture; do not apply grain or vintage overlays to photos unless Evelyn specifically requests it.
 - Use handwritten elements and playful copy to support a personal, intentional tone.
 
 ## Motion
