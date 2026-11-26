@@ -1,5 +1,7 @@
 # Design decision guide — Anna Jane Media reference
 
+> **Direction update — November 26, 2026:** This guide records earlier reference analysis and remains supporting research. The current site direction is a new editorial layout with magazine-like layouts and typography, playful micro-animations, copy, and handwritten elements. The original Scrapbook is no longer the base. See [the current visual-direction brief](visual-direction-2026-11-26.md); it takes precedence where this older guide conflicts.
+
 **Adopted:** October 7, 2026, at Noah's explicit request.  
 **Evidence:** [Whole-site audit and competitive analysis](audits/11-anna-jane-media.md).  
 **Scope:** Future design decisions for Evelyn V Photography. No website code or publication changes are made by this research update.
