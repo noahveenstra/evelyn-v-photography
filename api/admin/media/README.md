@@ -4,7 +4,7 @@ From the repository root, run `npm ci`, `npm ci --prefix api/admin/media`, then 
 
 ## Foundation integration
 
-After Phase B authenticates the request, dispatch the exact path /api/v1/admin/media and its slash-delimited descendants to handleMedia(request, env, auth.actor, requestId). The organizer is GET /api/v1/admin/media/library. Include the scoped npm install and media test in the shared build. fixture-worker.ts is an isolated test adapter using the real Phase B guard. No production router or configuration change is included here.
+The shared Worker authenticates requests before dispatching /api/v1/admin/media and its descendants. The organizer is GET /api/v1/admin/media/library. The browser test exercises the integrated Worker and content picker. The older fixture-worker.ts is a standalone test adapter.
 
 ## Publication contract with C
 
@@ -14,8 +14,10 @@ In the same CMS_DB transaction as each snapshot promotion, replace that page's m
 
 ## Storage and input limits
 
-The shared resource manifest is api/wrangler.json. ORIGINALS contains exact source bytes keyed by SHA-256. STAGING contains private generated PNGs by render ID. DERIVATIVES contains immutable approved copies keyed by approval ID. All three stay private in every environment. Original checksums and storage keys are never delivery URLs. No raw-source or standalone approved-object serving route exists. Approval freezes crop, caption, alt text and focal point until explicitly withdrawn and reapproved.
+The shared resource manifest is api/wrangler.json. ORIGINALS contains exact source bytes keyed by SHA-256. STAGING contains private generated PNGs by render ID. DERIVATIVES contains immutable approved copies keyed by approval ID. All three stay private in every environment. Original checksums and storage keys are never delivery URLs. Authenticated editing previews can retrieve an approved derivative. Original bytes have no serving route. Approval freezes crop, caption, alt text and focal point until explicitly withdrawn and reapproved.
 
-The prototype accepts JPEGs up to 8 MiB and 5 megapixels. It normalizes EXIF orientation and re-encodes RGB pixels without embedded metadata at 320 and 1280 pixels on the long edge without enlargement. Crops use normalized x, y, width and height. Profiled/CMYK inputs require conversion to standard RGB before import. Full-resolution camera files, broader color management, size/quality benchmarks and hosted CPU budgets require further work. Deduplication uses exact content only.
+Small JPEGs continue through the existing 8 MiB, 5 MP Worker decoder. For camera preparation the organizer also accepts 8-bit RGB/RGBA static PNGs and grayscale/RGB JPEGs up to 32 MiB, 24 MP and 12,000 pixels per edge. It processes one file at a time. R2 verifies SHA-256 during a streamed private upload. Before browser decoding, the Worker inspects at most 256 KiB of headers. Unrecognized formats, animated PNGs and sources outside the envelope require conversion before import.
+
+The browser applies embedded orientation and draws to an sRGB canvas, compositing transparency onto white. It prepares up to 1600 pixels on the long edge. STAGING retains those working pixels for subsequent non-destructive crops. The Worker checks the expected dimensions and exact payload length and emits metadata-free 320- and 1280-pixel PNG variants. It never decodes a camera-sized original on the prepared path. The authenticated browser supplies the visual interpretation of the source. Deep crops are limited to working-copy resolution. Tested browser coverage uses generated RGB JPEG and RGBA PNG in Chromium. RAW/HEIC, color fidelity across browser engines, peak device memory and hosted CPU budgets have not been validated.
 
 Immutable writes precede D1 references. A storage interruption or losing concurrent edit can leave unreferenced private objects. Backups and future garbage collection must distinguish referenced data from abandoned writes. The implementation issues no public URL or cacheable response. R2 entitlement, Evelyn-owned access, hosted Access verification and broad portfolio performance remain unverified.

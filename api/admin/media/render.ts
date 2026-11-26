@@ -58,7 +58,25 @@ function chunk(type: string, data: Uint8Array) {
   return out
 }
 
-export async function render(bytes: Uint8Array, crop: number[]) {
+export async function render(
+  bytes: Uint8Array,
+  crop: number[],
+  prepared = false,
+) {
+  if (prepared) {
+    if (bytes.byteLength < 8) throw new MediaInput()
+    const header = new DataView(bytes.buffer, bytes.byteOffset, 8)
+    const width = header.getUint32(0),
+      height = header.getUint32(4)
+    if (
+      !width ||
+      !height ||
+      Math.max(width, height) > 1600 ||
+      bytes.length !== 8 + width * height * 4
+    )
+      throw new MediaInput()
+    return renderPixels(width, height, bytes.subarray(8), 1, crop)
+  }
   let pixels, direction
   try {
     direction = orientation(bytes)
@@ -71,7 +89,15 @@ export async function render(bytes: Uint8Array, crop: number[]) {
   } catch {
     throw new MediaInput()
   }
-  const { width: w, height: h, data } = pixels
+  return renderPixels(pixels.width, pixels.height, pixels.data, direction, crop)
+}
+async function renderPixels(
+  w: number,
+  h: number,
+  data: Uint8Array,
+  direction: number,
+  crop: number[],
+) {
   const swapped = direction >= 5,
     width = swapped ? h : w,
     height = swapped ? w : h

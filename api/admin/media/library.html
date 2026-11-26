@@ -87,10 +87,10 @@
     <h1>Photo library</h1>
     <section id="drop">
       <label
-        >Upload JPEG files or drop them here
-        <input type="file" id="files" accept="image/jpeg" multiple /></label
+        >Upload JPEG or RGB PNG files, or drop them here
+        <input type="file" id="files" accept="image/jpeg,image/png" multiple /></label
       ><button id="retry" hidden>Retry failed uploads</button
-      ><output id="progress" aria-live="polite"></output>
+      ><small>Up to 32 MiB and 24 megapixels per original. Transparent PNG areas use white in website copies.</small><output id="progress" aria-live="polite"></output>
     </section>
     <label>Search <input id="query" type="search" /></label
     ><label
@@ -110,7 +110,7 @@
       >Thumbnail size
       <input type="range" id="zoom" min="110" max="320" value="165"
     /></label>
-    <form id="newGroup">
+    <label>Minimum stars <select id="stars"><option value="0">Any rating</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><form id="newGroup">
       <label>Name <input required maxlength="100" id="groupName" /></label
       ><select aria-label="Group type" id="kind">
         <option>collection</option>
@@ -223,6 +223,7 @@
       for (const a of assets) {
         if (
           !(a.name + ' ' + a.caption + ' ' + a.alt).toLowerCase().includes(q) ||
+          (a.rating ?? 0) < Number($('stars').value) ||
           (f === 'Favorites' && !a.favorite) ||
           (f === 'Approved' && !a.approval_id) ||
           (f === 'Unapproved' && a.approval_id)
@@ -377,17 +378,86 @@
           await load()
         }
       }
+    $('stars').onchange = draw
+    async function importPhoto(file) {
+      if (!file.size || file.size > 32 * 1024 * 1024)
+        throw Error('Original exceeds the 32 MiB input limit or is empty')
+      const name = '?name=' + encodeURIComponent(file.name)
+      if (file.type === 'image/jpeg' && file.size <= 8 * 1024 * 1024) {
+        try {
+          return await api('/upload' + name, {
+            method: 'POST',
+            headers: { 'Content-Type': file.type },
+            body: file,
+          })
+        } catch (e) {
+          if (e.message !== 'invalid_input') throw e
+        }
+      }
+      const hash = Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest('SHA-256', await file.arrayBuffer()),
+        ),
+        (n) => n.toString(16).padStart(2, '0'),
+      ).join('')
+      let source
+      try {
+        source = await api('/source/' + hash, {
+          method: 'POST',
+          headers: { 'Content-Type': file.type },
+          body: file,
+        })
+      } catch (e) {
+        if (e.message === 'invalid_input')
+          throw Error(
+            'Use a static 8-bit RGB PNG or RGB JPEG within 24 megapixels and 12,000 pixels per edge',
+          )
+        throw e
+      }
+      if (source.duplicate) return source
+      // Server checks source dimensions before invoking the browser's native decoder.
+      const bitmap = await createImageBitmap(file, {
+        imageOrientation: 'from-image',
+        colorSpaceConversion: 'default',
+      })
+      const canvas = document.createElement('canvas')
+      try {
+        const { width, height } = bitmap
+        if (width * height !== source.width * source.height)
+          throw Error('Unexpected decoded dimensions')
+        const scale = Math.min(1, 1600 / Math.max(width, height))
+        canvas.width = Math.max(1, Math.round(width * scale))
+        canvas.height = Math.max(1, Math.round(height * scale))
+        const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' })
+        if (!ctx) throw Error('Image preparation unavailable')
+        ctx.fillStyle = 'white'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+        const header = new DataView(new ArrayBuffer(8))
+        header.setUint32(0, canvas.width)
+        header.setUint32(4, canvas.height)
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+        const working = new Blob([header.buffer, pixels], {
+          type: 'application/octet-stream',
+        })
+        return await api('/prepared/' + hash + name, {
+          method: 'POST',
+          headers: { 'Content-Type': working.type },
+          body: working,
+        })
+      } finally {
+        bitmap.close()
+        canvas.width = canvas.height = 0
+      }
+    }
     async function upload(files) {
       failed = []
       let i = 0
       for (const file of files) {
         $('progress').textContent = 'Uploading ' + ++i + ' of ' + files.length
         try {
-          await api('/upload?name=' + encodeURIComponent(file.name), {
-            method: 'POST',
-            headers: { 'Content-Type': 'image/jpeg' },
-            body: file,
-          })
+          await importPhoto(file)
         } catch (e) {
           failed.push(file)
           note(e)
@@ -398,12 +468,16 @@
       $('retry').hidden = !failed.length
       await load()
     }
-    $('retry').onclick = () => upload(failed).catch(note)
-    $('files').onchange = (e) => upload([...e.target.files]).catch(note)
+    let imports = Promise.resolve()
+    function enqueue(files) {
+      imports = imports.then(() => upload(files)).catch(note)
+    }
+    $('retry').onclick = () => enqueue(failed)
+    $('files').onchange = (e) => enqueue([...e.target.files])
     $('drop').ondragover = (e) => e.preventDefault()
     $('drop').ondrop = (e) => {
       e.preventDefault()
-      upload([...e.dataTransfer.files]).catch(note)
+      enqueue([...e.dataTransfer.files])
     }
     load().catch(note)
   </script>
