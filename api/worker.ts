@@ -1,3 +1,4 @@
+import crm from './admin/crm/entry.ts'
 import { contentRoute } from './admin/content/routes.ts'
 import { authenticate } from './auth.ts'
 
@@ -24,9 +25,19 @@ export interface Providers {
 type Reply = { data: { status: 'ok' } | { actorId: string, role: 'admin', canPublish: true } } | { error: { code: 'unauthorized' | 'forbidden' | 'unavailable' | 'not_found' | 'method_not_allowed' } }
 
 export default {
-  async fetch(request: Request, env: Bindings): Promise<Response> {
-    const requestId = crypto.randomUUID()
+  scheduled: crm.scheduled,
+  async fetch(request: Request, env: Bindings, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
+    const crmAdmin = '/api/v1/admin/crm'
+    if (url.pathname === crmAdmin || url.pathname.startsWith(crmAdmin + '/') ||
+        ['/admin/crm', '/crm/inquiry', '/crm/questionnaire', '/api/v1/crm/inquiry',
+          '/api/v1/crm/questionnaire'].includes(url.pathname)) {
+      // The CRM entry enforces local loopback and authenticates every admin operation.
+      const response = await crm.fetch(request, env, ctx)
+      console.log(JSON.stringify({ requestId: response.headers.get('X-Request-Id'), status: response.status }))
+      return response
+    }
+    const requestId = crypto.randomUUID()
     const respond = (status: number, body: Reply, headers = {}) => {
       console.log(JSON.stringify({ requestId, status }))
       return Response.json({ ...body, requestId }, {

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { Script } from 'node:vm'
 import { SignJWT, generateKeyPair, exportJWK } from 'jose'
 import { getPlatformProxy } from 'wrangler'
-import crm from '../admin/crm/entry.ts'
+import crm from '../worker.ts'
 import { drain, localProviders } from '../admin/crm/fixtures.ts'
 
 test('Phase E local entry exercises private intake, CRM and scoped responses', async (t) => {
