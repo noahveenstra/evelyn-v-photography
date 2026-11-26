@@ -14,7 +14,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
   const { privateKey, publicKey } = await generateKeyPair('RS256')
   const jwk = { ...(await exportJWK(publicKey)), kid: 'test' }
   const bundle = await build({
-    entryPoints: ['api/admin/media/fixture-worker.ts'],
+    entryPoints: ['api/worker.ts'],
     bundle: true,
     loader: { '.html': 'text' },
     write: false,
@@ -51,7 +51,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
     stores = {}
   for (const name of ['ORIGINALS', 'STAGING', 'DERIVATIVES'])
     stores[name] = await mf.getR2Bucket(name)
-  for (const migration of ['0001_foundation', '0002_admin', '0020_media']) {
+  for (const migration of ['0001_foundation', '0002_admin', '0010_content', '0020_media']) {
     for (const statement of (
       await readFile('api/migrations/cms/' + migration + '.sql', 'utf8')
     )
@@ -209,10 +209,19 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
     placed = () =>
       readPlacedVariant(env, 'fixture-page', 'hero', approval, 1280)
   assert.equal(await placed(), null)
-  await db
-    .prepare('INSERT INTO media_published_usage VALUES (?,?,?)')
-    .bind('fixture-page', 'hero', approval)
-    .run()
+  const pageUrl = origin + '/api/v1/admin/content/pages/fixture-page'
+  const contentPost = (url, body) => mf.dispatchFetch(url, {
+    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  })
+  await data(contentPost(pageUrl, { revision: 0, document: { schema: 1, sections: [
+    { type: 'copy', id: 'hero', photo: approval, headline: 'Fixture', body: '' }
+  ] } }))
+  await data(contentPost(pageUrl + '/publish', { revision: 1 }))
+  const imageUrl = pageUrl + '/published/slots/hero/320'
+  assert.equal((await mf.dispatchFetch(imageUrl)).status, 401)
+  const publishedImage = await mf.dispatchFetch(imageUrl, { headers })
+  assert.equal(publishedImage.status, 200)
+  assert.match(publishedImage.headers.get('Cache-Control'), /no-store/)
   const snapshot = await placed()
   assert.equal(snapshot.alt, 'Gray rectangle')
   assert.equal(
@@ -234,6 +243,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
   )
   assert.equal((await placed()).alt, 'Gray rectangle')
   await change('withdraw')
+  assert.equal((await mf.dispatchFetch(imageUrl, { headers })).status, 404)
   assert.equal(await placed(), null)
   assert.equal((await stores.DERIVATIVES.list()).objects.length, 0)
   assert.equal((await data(get(''))).usage.length, 0)

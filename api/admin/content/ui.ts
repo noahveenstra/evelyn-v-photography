@@ -12,6 +12,21 @@ export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><me
 
 export const client = String.raw`
 const root='/api/v1/admin/content'
+let picker, selectPhoto
+window.addEventListener('evp:choose-photo', event => {
+  const popup = window.open('/api/v1/admin/media/library', 'evp-media-picker', 'popup')
+  if (!popup) return
+  event.preventDefault()
+  picker = popup
+  selectPhoto = event.detail.select
+})
+window.addEventListener('message', event => {
+  if (!picker || event.origin !== location.origin || event.source !== picker ||
+      event.data?.type !== 'evp.media.selected' || typeof event.data.approvalId !== 'string') return
+  const select = selectPhoto
+  picker = selectPhoto = null
+  select(event.data.approvalId)
+})
 const el=id=>document.getElementById(id)
 let page='', rev=0, doc, before=[], after=[], timer, pending=false, saving, blocked=false, list=[]
 const status=text=>el('status').textContent=text
