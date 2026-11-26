@@ -1,3 +1,4 @@
+import { checkEditorKeyboard } from '../content/keyboard-check.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -202,6 +203,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
       await page.locator('#approve').click()
       await page.waitForFunction(() => !document.querySelector('#inspector').open)
       assert.equal((await mf.dispatchFetch(draftPreview,{headers})).status,404)
+      await checkEditorKeyboard(page, origin)
       assert.deepEqual(errors, [])
     } finally {
       await browser.close()
