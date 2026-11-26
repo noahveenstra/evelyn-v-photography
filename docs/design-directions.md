@@ -1,5 +1,9 @@
 # Twelve website directions
 
+## Current direction — November 26, 2026
+
+This file documents earlier site explorations. The current brief is a new editorial layout with magazine-like layouts and typography, plus playful micro-animations, copy, and handwritten details. The original Scrapbook is no longer the base. Anika B Photography is a layout reference; identify the specific arrangements that resonated before selecting a page structure. See [the current visual-direction brief](visual-direction-2026-11-26.md). The explorations below remain useful context, not an approved implementation.
+
 Updated October 7, 2026, after Noah rejected the six variations as the same site with different colors and fonts. The correction is architectural: six ways to experience the photographs, rather than six versions of a hero/gallery/about/pricing homepage. The original Scrapbook remains unchanged.
 
 ## Five additional client-reference directions — October 10
