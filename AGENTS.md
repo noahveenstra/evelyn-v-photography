@@ -2,7 +2,8 @@
 
 Before making visual, UX, content-structure, or navigation changes, read:
 
-- `docs/client-reference-directions-2026-10-10.md` — latest client references and five additional designs. Preserve the previous seven alongside these five.
+- `docs/visual-direction-2026-11-26.md` — current editorial direction and open layout decisions.
+- `docs/client-reference-directions-2026-10-10.md` — five earlier client-reference explorations and their validation limits. These are historical explorations, not the selected base.
 
 1. `docs/anna-jane-design-guidance.md` — current decision guide, based on Noah's explicit strong-reference request.
 2. `docs/audits/11-anna-jane-media.md` — full-site evidence, competitive comparison, and limitations.
@@ -10,6 +11,6 @@ Before making visual, UX, content-structure, or navigation changes, read:
 
 Use the guide to explain design decisions and review the result. Anna Jane Media is a major reference for image hierarchy, cohesive visual language, personal warmth, and service/inquiry presentation. Do not reduce the reference to a palette/font swap or copy its assets, text, prices, or business claims.
 
-Preserve the approved original Scrapbook unless the user explicitly changes that scope. Prioritize photography with very few opening words, equally visible wedding/couple/portrait work, and six genuinely distinct Editorial/Cinematic experiences. Keep useful information available without displaying it all at once.
+The user explicitly changed the visual scope on November 26, 2026: do not use the original Scrapbook as the site's base. Start from a new editorial layout with magazine-like layouts and typography; add playfulness through micro-animations, copy, and handwritten elements. Anika B Photography is a layout reference, but confirm the specific page arrangements that resonated before choosing a structure. Existing concepts are explorations. Keep photography prominent, opening copy brief, and wedding/couple/portrait work easy to find.
 
 The user's latest instructions take precedence. Business details still marked open in `docs/project-brief.md` remain unconfirmed; competitor details are not Evelyn's policies. For production copy, confirm rates, package scope, service area, and workflow rather than inferring them from references.
