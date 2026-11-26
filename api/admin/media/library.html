@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width" />
+  <title>Photo library</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 2rem auto;
+      padding: 0 1rem;
+      max-width: 90rem;
+      font: 1rem system-ui;
+      color: #292928;
+      background: #fafaf8;
+    }
+    section,
+    fieldset,
+    article {
+      border: 1px solid #aaa;
+      padding: 1rem;
+      margin: 0.6rem 0;
+    }
+    label,
+    button {
+      display: inline-block;
+      margin: 0.3rem;
+    }
+    input,
+    select,
+    button,
+    textarea {
+      font: inherit;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(
+        auto-fill,
+        minmax(var(--thumb, 165px), 1fr)
+      );
+      gap: 0.7rem;
+    }
+    article {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    article img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: contain;
+      background: #eee;
+    }
+    dialog {
+      max-width: 95vw;
+      max-height: 95vh;
+    }
+    dialog img {
+      max-width: 88vw;
+      max-height: 80vh;
+      display: block;
+    }
+    output {
+      display: block;
+    }
+    button {
+      cursor: pointer;
+    }
+    #viewer[open] {
+      inset: 0;
+      margin: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      border: 0;
+      background: #161616;
+    }
+    #viewer img {
+      width: 100%;
+      height: calc(100% - 3rem);
+      max-width: none;
+      max-height: none;
+      object-fit: contain;
+    }
+  </style>
+  <main>
+    <h1>Photo library</h1>
+    <section id="drop">
+      <label
+        >Upload JPEG files or drop them here
+        <input type="file" id="files" accept="image/jpeg" multiple /></label
+      ><button id="retry" hidden>Retry failed uploads</button
+      ><output id="progress" aria-live="polite"></output>
+    </section>
+    <label>Search <input id="query" type="search" /></label
+    ><label
+      >Group
+      <select id="group"></select
+    ></label>
+    <label
+      >Filter
+      <select id="filter">
+        <option>All</option>
+        <option>Favorites</option>
+        <option>Approved</option>
+        <option>Unapproved</option>
+      </select></label
+    >
+    <label
+      >Thumbnail size
+      <input type="range" id="zoom" min="110" max="320" value="165"
+    /></label>
+    <form id="newGroup">
+      <label>Name <input required maxlength="100" id="groupName" /></label
+      ><select aria-label="Group type" id="kind">
+        <option>collection</option>
+        <option>category</option></select
+      ><button>Create group</button>
+    </form>
+    <fieldset>
+      <legend>Selected photos</legend>
+      <button data-bulk="favorite">Favorite</button
+      ><button data-bulk="unfavorite">Remove favorite</button
+      ><button data-bulk="add">Add to current group</button
+      ><button data-bulk="remove">Remove from current group</button>
+    </fieldset>
+    <output id="status" aria-live="polite"></output>
+    <div id="grid"></div>
+    <dialog id="viewer">
+      <button id="close">Close viewer</button><img id="large" alt="" />
+    </dialog>
+    <dialog id="inspector">
+      <form id="edit">
+        <h2>Photo details</h2>
+        <label>Caption <textarea id="caption"></textarea></label
+        ><label>Alt text <input id="alt" /></label
+        ><label
+          >Rating
+          <select id="rating">
+            <option value="">Unrated</option>
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option>5</option>
+          </select></label
+        >
+        <fieldset>
+          <legend>Normalized crop and focal point</legend>
+          <label>Crop x, y, width, height <input id="crop" required /></label
+          ><label>Focal x, y <input id="focal" required /></label>
+        </fieldset>
+        <p id="usage"></p>
+        <button>Save edits</button><button type="button" id="approve"></button
+        ><button type="button" id="pick">Select approved photo</button
+        ><button type="button" id="dismiss">Close</button>
+      </form>
+    </dialog>
+  </main>
+  <script>
+    const root = '/api/v1/admin/media',
+      $ = (id) => document.getElementById(id),
+      selected = new Set()
+    let state,
+      active,
+      failed = [],
+      dragged
+    async function api(path, options) {
+      const r = await fetch(root + path, options),
+        b = await r.json()
+      if (!r.ok) throw Error(b.error.code)
+      return b.data
+    }
+    function post(path, data) {
+      return api(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+    }
+    function note(e) {
+      $('status').textContent = e.message || String(e)
+    }
+    function btn(text, fn) {
+      const b = document.createElement('button')
+      b.textContent = text
+      b.onclick = () => Promise.resolve(fn()).catch(note)
+      return b
+    }
+    async function load() {
+      state = await api('')
+      const prev = $('group').value
+      $('group').replaceChildren(
+        new Option('All groups', ''),
+        ...state.groups.map(
+          (g) => new Option(g.name + ' (' + g.kind + ')', g.id),
+        ),
+      )
+      $('group').value = prev
+      draw()
+    }
+    function members() {
+      return state.members.filter((m) => m.group_id === $('group').value)
+    }
+    async function reorder(from, to) {
+      const ids = members().map((m) => m.asset_id),
+        order = [...ids]
+      order.splice(order.indexOf(from), 1)
+      order.splice(ids.indexOf(to), 0, from)
+      await post('/reorder', { group: $('group').value, before: ids, order })
+      await load()
+    }
+    function draw() {
+      const grid = $('grid'),
+        group = $('group').value,
+        order = members().map((m) => m.asset_id),
+        q = $('query').value.toLowerCase(),
+        f = $('filter').value
+      grid.replaceChildren()
+      const assets = group
+        ? order.map((id) => state.assets.find((a) => a.id === id))
+        : state.assets
+      for (const a of assets) {
+        if (
+          !(a.name + ' ' + a.caption + ' ' + a.alt).toLowerCase().includes(q) ||
+          (f === 'Favorites' && !a.favorite) ||
+          (f === 'Approved' && !a.approval_id) ||
+          (f === 'Unapproved' && a.approval_id)
+        )
+          continue
+        const card = document.createElement('article'),
+          img = document.createElement('img'),
+          label = document.createElement('label'),
+          check = document.createElement('input')
+        img.src = root + '/' + a.id + '/preview/320'
+        img.alt = a.alt
+        img.loading = 'lazy'
+        check.type = 'checkbox'
+        check.checked = selected.has(a.id)
+        check.onchange = () =>
+          check.checked ? selected.add(a.id) : selected.delete(a.id)
+        label.append(check, document.createTextNode(a.name))
+        card.append(
+          img,
+          label,
+          btn('View', () => {
+            $('large').src = root + '/' + a.id + '/preview/1280'
+            $('large').alt = a.alt
+            $('viewer').showModal()
+          }),
+          btn('Details', () => inspect(a)),
+        )
+        if (group) {
+          card.draggable = true
+          card.ondragstart = () => (dragged = a.id)
+          card.ondragover = (e) => e.preventDefault()
+          card.ondrop = (e) => {
+            e.preventDefault()
+            if (dragged && dragged !== a.id) reorder(dragged, a.id).catch(note)
+            dragged = null
+          }
+          for (const [name, offset] of [
+            ['Earlier', -1],
+            ['Later', 1],
+          ]) {
+            const other = order[order.indexOf(a.id) + offset]
+            if (other) card.append(btn(name, () => reorder(a.id, other)))
+          }
+        }
+        grid.append(card)
+      }
+    }
+    function inspect(a) {
+      active = a
+      for (const k of ['caption', 'alt', 'rating']) $(k).value = a[k] ?? ''
+      for (const k of ['crop', 'focal']) $(k).value = JSON.parse(a[k]).join(',')
+      $('usage').textContent =
+        'Published placements: ' +
+        (state.usage
+          .filter((u) => u.asset_id === a.id)
+          .map((u) => u.page_id + ' / ' + u.slot_id)
+          .join(', ') || 'None')
+      $('approve').textContent = a.approval_id
+        ? 'Withdraw approval'
+        : 'Approve for website use'
+      $('pick').disabled = !a.approval_id
+      $('inspector').showModal()
+    }
+    async function mutate(a, op, body) {
+      return post('/' + a.id + '/' + op, { ...body, revision: a.revision })
+    }
+    $('edit').onsubmit = async (e) => {
+      e.preventDefault()
+      try {
+        await mutate(active, 'edit', {
+          caption: $('caption').value,
+          alt: $('alt').value,
+          rating: $('rating').value ? Number($('rating').value) : null,
+          crop: $('crop').value.split(',').map(Number),
+          focal: $('focal').value.split(',').map(Number),
+        })
+        $('inspector').close()
+        await load()
+      } catch (e) {
+        alert(e.message)
+      }
+    }
+    $('approve').onclick = async () => {
+      try {
+        await mutate(active, active.approval_id ? 'withdraw' : 'approve', {})
+        $('inspector').close()
+        await load()
+      } catch (e) {
+        alert(e.message)
+      }
+    }
+    $('pick').onclick = async () => {
+      try {
+        if (window.opener) {
+          window.opener.postMessage(
+            {
+              type: 'evp.media.selected',
+              assetId: active.id,
+              approvalId: active.approval_id,
+            },
+            location.origin,
+          )
+          window.close()
+        } else {
+          await navigator.clipboard.writeText(active.approval_id)
+          $('inspector').close()
+          note('Approved reference copied')
+        }
+      } catch (e) {
+        alert(e.message)
+      }
+    }
+    $('dismiss').onclick = () => $('inspector').close()
+    $('close').onclick = () => $('viewer').close()
+    $('query').oninput = $('filter').onchange = $('group').onchange = draw
+    $('zoom').oninput = () =>
+      document.body.style.setProperty('--thumb', $('zoom').value + 'px')
+    $('newGroup').onsubmit = async (e) => {
+      e.preventDefault()
+      try {
+        await post('/groups', {
+          name: $('groupName').value,
+          kind: $('kind').value,
+        })
+        $('groupName').value = ''
+        await load()
+      } catch (e) {
+        note(e)
+      }
+    }
+    for (const b of document.querySelectorAll('[data-bulk]'))
+      b.onclick = async () => {
+        try {
+          const op = b.dataset.bulk,
+            g = $('group').value
+          let position = Math.max(0, ...members().map((m) => m.position))
+          for (const id of selected) {
+            const a = state.assets.find((a) => a.id === id)
+            if (op === 'favorite' || op === 'unfavorite')
+              await mutate(a, 'edit', { favorite: op === 'favorite' })
+            else if (g)
+              await mutate(a, 'membership', {
+                group: g,
+                position: op === 'remove' ? null : ++position,
+              })
+            else throw Error('Select a group first')
+          }
+          note('Selection updated')
+        } catch (e) {
+          note(e)
+        } finally {
+          await load()
+        }
+      }
+    async function upload(files) {
+      failed = []
+      let i = 0
+      for (const file of files) {
+        $('progress').textContent = 'Uploading ' + ++i + ' of ' + files.length
+        try {
+          await api('/upload?name=' + encodeURIComponent(file.name), {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/jpeg' },
+            body: file,
+          })
+        } catch (e) {
+          failed.push(file)
+          note(e)
+        }
+      }
+      $('progress').textContent =
+        i - failed.length + ' completed, ' + failed.length + ' failed'
+      $('retry').hidden = !failed.length
+      await load()
+    }
+    $('retry').onclick = () => upload(failed).catch(note)
+    $('files').onchange = (e) => upload([...e.target.files]).catch(note)
+    $('drop').ondragover = (e) => e.preventDefault()
+    $('drop').ondrop = (e) => {
+      e.preventDefault()
+      upload([...e.dataTransfer.files]).catch(note)
+    }
+    load().catch(note)
+  </script>
+</html>
