@@ -97,9 +97,9 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
       const page = await browser.newPage()
       const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
-      await page.route('**/*', async (route) => {
+      await page.context().route('**/*', async (route) => {
         const req = route.request()
-        if (!req.url().startsWith(root)) return route.abort()
+        if (new URL(req.url()).origin !== origin) return route.abort()
         const response = await mf.dispatchFetch(req.url(), {
           method: req.method(),
           headers: { ...req.headers(), 'Cf-Access-Jwt-Assertion': token },
@@ -141,6 +141,29 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
         await page.locator('#alt').inputValue(),
         'Generated UI rectangle',
       )
+      await page.locator('#approve').click()
+      await page.goto(origin + '/api/v1/admin/content')
+      await page.locator('#newId').fill('picker-fixture')
+      await page.locator('#create').click()
+      await page.waitForFunction(() => document.querySelector('#pages').value === 'picker-fixture')
+      await page.locator('#add').click()
+      const opened = page.waitForEvent('popup')
+      await page.getByRole('button', { name: 'Choose library photo' }).click()
+      const popup = await opened
+      await popup.getByRole('button', { name: 'Details' }).click()
+      await popup.locator('#pick').click()
+      await page.waitForFunction(() => document.querySelector('#canvas section label:last-of-type input')?.value)
+      await page.locator('#publish').click()
+      await page.waitForFunction(() => document.querySelector('#status').textContent === 'Published')
+      const publication = await mf.dispatchFetch(origin + '/api/v1/admin/content/pages/picker-fixture/published', { headers })
+      const publishedSection = (await publication.json()).data.document.sections[0]
+      assert.ok(publishedSection.photo)
+      const selected = page.getByLabel('Photo reference')
+      assert.equal(await selected.inputValue(), publishedSection.photo)
+      await page.goto(root + '/library')
+      await page.getByRole('button', { name: 'Details' }).click()
+      await page.locator('#approve').click()
+      await page.waitForFunction(() => !document.querySelector('#inspector').open)
       assert.deepEqual(errors, [])
     } finally {
       await browser.close()
