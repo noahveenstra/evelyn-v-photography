@@ -13,3 +13,5 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - name: Exercise local encrypted recovery
+        run: node --test ops/recovery/local.test.mjs
