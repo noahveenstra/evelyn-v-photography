@@ -5,11 +5,11 @@ import { drain, intake, localProviders, questionnaire } from './fixtures.ts'
 import { Failure, payload, requireValue } from './common.ts'
 import { page, inquiryPage } from './ui.ts'
 
-export default {
-  async fetch(
+export async function crmRoute(
     request: Request,
     env: Bindings,
     ctx?: Pick<ExecutionContext, 'waitUntil'>,
+    verified?: Extract<Awaited<ReturnType<typeof authenticate>>, { status: 200 }>,
   ) {
     const requestId = crypto.randomUUID(),
       nonce = crypto.randomUUID()
@@ -46,7 +46,7 @@ export default {
         pathname === base ||
         pathname.startsWith(base + '/')
       ) {
-        const auth = await authenticate(request, env)
+        const auth = verified ?? await authenticate(request, env)
         requireValue(
           auth.status === 200,
           auth.status,
@@ -114,7 +114,10 @@ export default {
         { status: fail.status, headers },
       )
     }
-  },
+  }
+
+export default {
+  fetch: crmRoute,
   async scheduled(_event: ScheduledController, env: Bindings) {
     if (env.APP_ENV === 'local')
       await drain(env.CRM_DB, localProviders(env.CRM_DB))

@@ -1,4 +1,4 @@
-import crm from './admin/crm/entry.ts'
+import crm, { crmRoute } from './admin/crm/entry.ts'
 import { contentRoute } from './admin/content/routes.ts'
 import { authenticate } from './auth.ts'
 
@@ -29,10 +29,10 @@ export default {
   async fetch(request: Request, env: Bindings, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     const crmAdmin = '/api/v1/admin/crm'
-    if (url.pathname === crmAdmin || url.pathname.startsWith(crmAdmin + '/') ||
-        ['/admin/crm', '/crm/inquiry', '/crm/questionnaire', '/api/v1/crm/inquiry',
-          '/api/v1/crm/questionnaire'].includes(url.pathname)) {
-      // The CRM entry enforces local loopback and authenticates every admin operation.
+    const privateCRM = url.pathname === '/admin/crm' || url.pathname === crmAdmin ||
+      url.pathname.startsWith(crmAdmin + '/')
+    if (['/crm/inquiry', '/crm/questionnaire', '/api/v1/crm/inquiry',
+      '/api/v1/crm/questionnaire'].includes(url.pathname)) {
       const response = await crm.fetch(request, env, ctx)
       console.log(JSON.stringify({ requestId: response.headers.get('X-Request-Id'), status: response.status }))
       return response
@@ -47,12 +47,18 @@ export default {
     }
     const localHealth = env.APP_ENV === 'local' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
     const health = url.pathname === '/api/v1/health'
-    if (url.pathname.startsWith('/api/v1/admin/') || (health && !localHealth)) {
+    if (privateCRM && !localHealth) return respond(404, { error: { code: 'not_found' } })
+    if (privateCRM || url.pathname.startsWith('/api/v1/admin/') || (health && !localHealth)) {
       try {
         const auth = await authenticate(request, env)
         if (auth.status === 401) return respond(401, { error: { code: 'unauthorized' } })
         if (auth.status === 403) return respond(403, { error: { code: 'forbidden' } })
         if (auth.status !== 200) return respond(503, { error: { code: 'unavailable' } })
+        if (privateCRM) {
+          const response = await crmRoute(request, env, ctx, auth)
+          console.log(JSON.stringify({ requestId: response.headers.get('X-Request-Id'), status: response.status }))
+          return response
+        }
         if (health) {
           if (request.method !== 'GET') return respond(405, { error: { code: 'method_not_allowed' } }, { Allow: 'GET' })
           return respond(200, { data: { status: 'ok' } })
