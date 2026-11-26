@@ -58,6 +58,11 @@ async function flush(){
   if(pending) await flush()
 }
 function remember(){before.push(structuredClone(doc));after=[]}
+function focusHeadline(index){
+  const headline=el('canvas').children[index]?.querySelector('input')
+  const target=headline || el('add')
+  target.focus()
+}
 function render(){
   const canvas=el('canvas')
   canvas.replaceChildren()
@@ -102,7 +107,14 @@ function render(){
       const button=document.createElement('button')
       button.textContent=label
       button.disabled=i+offset<0||i+offset>=doc.sections.length
-      button.onclick=()=>{remember();doc.sections.splice(i,1);if(offset)doc.sections.splice(i+offset,0,s);render();changed()}
+      button.onclick=()=>{
+        remember()
+        doc.sections.splice(i,1)
+        if(offset)doc.sections.splice(i+offset,0,s)
+        render()
+        focusHeadline(Math.min(i+offset,doc.sections.length-1))
+        changed()
+      }
       section.append(button)
     }
   })
@@ -122,16 +134,20 @@ async function load(id){
 }
 function command(id,fn,skip=false,event='onclick'){
   el(id)[event]=async()=>{
+    const trigger=document.activeElement
     el('controls').disabled=true
     clearTimeout(timer)
-    try{if(!skip)await flush();await fn()}catch(e){status(e.message)}finally{el('controls').disabled=false}
+    try{if(!skip)await flush();await fn()}catch(e){status(e.message)}finally{
+      el('controls').disabled=false
+      if(trigger===el(id) && document.activeElement===document.body)trigger.focus()
+    }
   }
 }
 command('reload',async()=>{if(saving)await saving.catch(()=>{});await load(page)},true)
 command('pages',()=>load(el('pages').value),false,'onchange')
 command('create',async()=>{const id=el('newId').value;if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id))throw Error('Use letters, digits, underscores or hyphens');await api('/pages/'+id,{revision:0,document:{schema:1,sections:[]}});await load(id)})
 el('width').onchange=render
-el('add').onclick=()=>{if(doc){remember();doc.sections.push({id:crypto.randomUUID(),type:'copy',headline:'',body:'',photo:null});render();changed()}}
+el('add').onclick=()=>{if(doc){remember();doc.sections.push({id:crypto.randomUUID(),type:'copy',headline:'',body:'',photo:null});render();focusHeadline(doc.sections.length-1);changed()}}
 for(const direction of ['undo','redo'])el(direction).onclick=()=>{
   const from=direction==='undo'?before:after,to=direction==='undo'?after:before
   if(from.length){to.push(doc);doc=from.pop();render();changed()}
