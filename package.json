@@ -5,6 +5,14 @@
   "description": "Twelve distinct website directions for Evelyn V Photography",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "preview": "python3 -m http.server 8000"
+    "preview": "python3 -m http.server 8000",
+    "test": "tsc -p api && node --test api/test/*.test.mjs",
+    "api:dev": "wrangler dev --local --ip 127.0.0.1 --config api/wrangler.json",
+    "api:migrate": "wrangler d1 migrations apply CMS_DB --local --config api/wrangler.json && wrangler d1 migrations apply CRM_DB --local --config api/wrangler.json"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261125.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.168.0"
   }
 }

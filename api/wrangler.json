@@ -1,0 +1,108 @@
+{
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-23",
+  "workers_dev": false,
+  "preview_urls": false,
+  "name": "evp-api-local",
+  "vars": {
+    "APP_ENV": "local"
+  },
+  "d1_databases": [
+    {
+      "binding": "CMS_DB",
+      "database_name": "evp-local-cms",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations/cms"
+    },
+    {
+      "binding": "CRM_DB",
+      "database_name": "evp-local-crm",
+      "database_id": "00000000-0000-4000-8000-000000000002",
+      "migrations_dir": "migrations/crm"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "ORIGINALS",
+      "bucket_name": "evp-local-originals"
+    },
+    {
+      "binding": "STAGING",
+      "bucket_name": "evp-local-staging"
+    },
+    {
+      "binding": "DERIVATIVES",
+      "bucket_name": "evp-local-derivatives"
+    }
+  ],
+  "env": {
+    "preview": {
+      "name": "evp-api-preview",
+      "vars": {
+        "APP_ENV": "preview"
+      },
+      "d1_databases": [
+        {
+          "binding": "CMS_DB",
+          "database_name": "evp-preview-cms",
+          "database_id": "REPLACE_WITH_PREVIEW_CMS_ID",
+          "migrations_dir": "migrations/cms"
+        },
+        {
+          "binding": "CRM_DB",
+          "database_name": "evp-preview-crm",
+          "database_id": "REPLACE_WITH_PREVIEW_CRM_ID",
+          "migrations_dir": "migrations/crm"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "ORIGINALS",
+          "bucket_name": "evp-preview-originals"
+        },
+        {
+          "binding": "STAGING",
+          "bucket_name": "evp-preview-staging"
+        },
+        {
+          "binding": "DERIVATIVES",
+          "bucket_name": "evp-preview-derivatives"
+        }
+      ]
+    },
+    "production": {
+      "name": "evp-api-production",
+      "vars": {
+        "APP_ENV": "production"
+      },
+      "d1_databases": [
+        {
+          "binding": "CMS_DB",
+          "database_name": "evp-production-cms",
+          "database_id": "REPLACE_WITH_PRODUCTION_CMS_ID",
+          "migrations_dir": "migrations/cms"
+        },
+        {
+          "binding": "CRM_DB",
+          "database_name": "evp-production-crm",
+          "database_id": "REPLACE_WITH_PRODUCTION_CRM_ID",
+          "migrations_dir": "migrations/crm"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "ORIGINALS",
+          "bucket_name": "evp-production-originals"
+        },
+        {
+          "binding": "STAGING",
+          "bucket_name": "evp-production-staging"
+        },
+        {
+          "binding": "DERIVATIVES",
+          "bucket_name": "evp-production-derivatives"
+        }
+      ]
+    }
+  }
+}
