@@ -15,29 +15,41 @@ const controls=[
  ['outbox','Process one notification',['']]
 ];
 function element(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function updateOptions(input,source){
+ const selected=input.value, rows=state[source.replace('?','')];
+ input.replaceChildren();
+ if(source.endsWith('?'))input.append(new Option('Create or leave unlinked',''));
+ for(const row of rows)input.append(new Option([row.name||row.id,row.version].filter(Boolean).join(' v'),row.id));
+ if([...input.options].some(option=>option.value===selected))input.value=selected;
+}
 async function refresh(){
  const r=await fetch(base);if(!r.ok)throw Error('Dashboard unavailable');
- state=(await r.json()).data; forms.replaceChildren();records.replaceChildren();
+ state=(await r.json()).data;
+ const expanded=new Set([...records.querySelectorAll('details[open]')].map(d=>d.dataset.group));
+ records.replaceChildren();
  for(const [group,rows] of Object.entries(state)){
-  const d=element('details','');d.append(element('summary',group+' ('+rows.length+')'));
+  const d=element('details','');d.dataset.group=group;d.open=expanded.has(group);d.append(element('summary',group+' ('+rows.length+')'));
   for(const row of rows)d.append(element('pre',Object.entries(row).map(([k,v])=>k+'  '+(v??'')).join('\n')));
   records.append(d)
+ }
+ if(forms.children.length){
+  for(const input of forms.querySelectorAll('select[data-source]'))updateOptions(input,input.dataset.source);
+  return
  }
  for(const [action,title,keys] of controls){
   const form=element('form','');form.append(element('h2',title));
   for(const spec of keys.filter(Boolean)){
    const [key,source]=spec.split(':');const label=element('label',key==='fields'?'Field labels, one per line':key+' ');
    const input=document.createElement(source?'select':key==='fields'||key==='body'?'textarea':'input');
-   if(source){if(source.endsWith('?'))input.append(new Option('Create or leave unlinked',''));
-    for(const row of state[source.replace('?','')])input.append(new Option([row.name||row.id,row.version].filter(Boolean).join(' v'),row.id))}
+   if(source){input.dataset.source=source;updateOptions(input,source)}
    input.name=key;input.required=!source?.endsWith('?');
-   if(key==='version'){input.type='number';input.value=action==='templates'?'0':'1'}
-   if(key==='seconds'){input.type='number';input.value=3600}
+   if(key==='version'){input.type='number';input.defaultValue=action==='templates'?'0':'1'}
+   if(key==='seconds'){input.type='number';input.defaultValue='3600'}
    if(key==='eventDate')input.type='date';
    label.append(input);form.append(label,element('br',''));
   }
   form.append(element('button',title));forms.append(form);
-  form.onsubmit=async event=>{event.preventDefault();const button=form.querySelector('button');button.disabled=true;
+  form.onsubmit=async event=>{event.preventDefault();const button=form.querySelector('button');if(button.getAttribute('aria-disabled')==='true')return;button.setAttribute('aria-disabled','true');
    try{const data=Object.fromEntries(new FormData(form));
     if('version' in data)data.version=Number(data.version);
     if('seconds' in data)data.seconds=Number(data.seconds);
@@ -45,8 +57,8 @@ async function refresh(){
     const r=await fetch(base+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     const body=await r.json();if(!r.ok)throw Error(body.error.code);
     output.textContent=body.data.link?new URL(body.data.link,location.origin).href:'Saved';
-    await refresh()
-   }catch(e){output.textContent=e.message}finally{button.disabled=false}
+    form.reset();await refresh()
+   }catch(e){output.textContent=e.message}finally{button.removeAttribute('aria-disabled')}
   };
  }
 }
@@ -84,7 +96,7 @@ export function page(admin: boolean, nonce: string) {
   return (
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
     (admin ? 'Fixture CRM' : 'Fixture questionnaire') +
-    '</title><main><h1>' +
+    '</title><style nonce="' + nonce + '">main{overflow-wrap:anywhere}pre{white-space:pre-wrap}select,input,textarea{box-sizing:border-box;max-width:100%}</style><main><h1>' +
     (admin ? 'Fixture CRM' : 'Fixture questionnaire') +
     '</h1><output aria-live="polite"></output>' +
     (admin
