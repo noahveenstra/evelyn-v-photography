@@ -21,6 +21,7 @@ export async function crmRoute(
       'Content-Security-Policy':
         "default-src 'none'; script-src 'nonce-" +
         nonce +
+        "'; style-src 'nonce-" + nonce +
         "'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
     })
     const json = (data: unknown) =>
