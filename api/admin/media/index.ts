@@ -1,11 +1,13 @@
 import type { Bindings } from '../../worker.ts'
 import { MediaInput, render, sizes } from './render.ts'
+import { retainSource } from './source.ts'
 import library from './library.html'
 
 const prefix = '/api/v1/admin/media'
 type Env = Pick<Bindings, 'CMS_DB' | 'ORIGINALS' | 'STAGING' | 'DERIVATIVES'>
 type Asset = {
   id: string
+  working_key?: string
   checksum: string
   width: number
   height: number
@@ -74,8 +76,8 @@ async function input(request: Request): Promise<Input> {
     throw new MediaInput()
   }
 }
-async function stage(env: Env, bytes: Uint8Array, crop: number[], id: string) {
-  const result = await render(bytes, crop)
+async function stage(env: Env, bytes: Uint8Array, crop: number[], id: string, prepared=false) {
+  const result = await render(bytes, crop, prepared)
   for (const output of result.outputs)
     await env.STAGING.put(key(id, output.size), output.bytes)
   return result
@@ -143,14 +145,32 @@ export async function handleMedia(
         usage: usage.results,
       })
     }
-    if (method === 'POST' && path === '/upload') {
-      if (request.headers.get('Content-Type') !== 'image/jpeg')
+    const source = /^\/source\/([a-f0-9]{64})$/.exec(path)
+    if (method === 'POST' && source) {
+      const existing = await sql(
+        'SELECT id FROM media_assets WHERE checksum=?',
+        source[1],
+      ).first<{ id: string }>()
+      const dimensions = await retainSource(request, env, source[1], Boolean(existing))
+      return reply(existing ? { ...existing, duplicate: true } : dimensions)
+    }
+    const prepared = /^\/prepared\/([a-f0-9]{64})$/.exec(path)
+    if (method === 'POST' && (path === '/upload' || prepared)) {
+      if (
+        request.headers.get('Content-Type') !==
+        (prepared ? 'application/octet-stream' : 'image/jpeg')
+      )
         return error('unsupported_type', 415)
-      const bytes = await bounded(request, 8 * 1024 * 1024)
-      const hash = Array.from(
-        new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
-        (n) => n.toString(16).padStart(2, '0'),
-      ).join('')
+      const bytes = await bounded(
+        request,
+        prepared ? 8 + 1600 * 1600 * 4 : 8 * 1024 * 1024,
+      )
+      const hash =
+        prepared?.[1] ??
+        Array.from(
+          new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+          (n) => n.toString(16).padStart(2, '0'),
+        ).join('')
       const existing = () =>
         sql('SELECT id FROM media_assets WHERE checksum=?', hash).first<{
           id: string
@@ -159,19 +179,45 @@ export async function handleMedia(
       if (found) return reply({ ...found, duplicate: true })
       const id = crypto.randomUUID(),
         name = clean(url.searchParams.get('name') ?? 'Photo', 180)
-      // The original and initial staging keys are content-addressed for concurrent retries.
-      const result = await stage(env, bytes, [0, 0, 1, 1], hash)
-      await env.ORIGINALS.put(hash, bytes)
+      const renderId = prepared ? id : hash
+      if (prepared) {
+        const metadata = (await env.ORIGINALS.head(hash))?.customMetadata
+        if (metadata?.prepared !== '1') return error('missing_source', 409)
+        const width = Number(metadata.width),
+          height = Number(metadata.height)
+        const scale = Math.min(1, 1600 / Math.max(width, height))
+        const expected = [width, height]
+          .map((n) => Math.max(1, Math.round(n * scale)))
+          .sort((a, b) => a - b)
+        if (bytes.length < 8) throw new MediaInput()
+        const header = new DataView(bytes.buffer, bytes.byteOffset, 8)
+        const actual = [header.getUint32(0), header.getUint32(4)].sort(
+          (a, b) => a - b,
+        )
+        if (actual[0] !== expected[0] || actual[1] !== expected[1])
+          throw new MediaInput()
+      }
+      const result = await stage(
+        env,
+        bytes,
+        [0, 0, 1, 1],
+        renderId,
+        Boolean(prepared),
+      )
+      const workingKey = 'working/' + id + '.rgba'
+      if (prepared) await env.STAGING.put(workingKey, bytes)
+      else await env.ORIGINALS.put(hash, bytes)
       try {
         await db.batch([
           sql(
-            'INSERT INTO media_assets(id,checksum,name,width,height,render_id) VALUES(?,?,?,?,?,?)',
+            'INSERT INTO media_assets(id,checksum,name,width,height,render_id,working_key) VALUES(?,?,?,?,?,?,?)',
             id,
             hash,
             name,
             result.width,
             result.height,
-            hash,
+            renderId,
+            prepared ? workingKey : null,
           ),
           audit('upload', id),
         ])
@@ -296,7 +342,7 @@ export async function handleMedia(
         throw new MediaInput()
       let renderId = asset.render_id
       if (JSON.stringify(crop) !== asset.crop) {
-        const original = await env.ORIGINALS.get(asset.checksum)
+        const original = asset.working_key ? await env.STAGING.get(asset.working_key) : await env.ORIGINALS.get(asset.checksum)
         if (!original) return error('unavailable', 503)
         renderId = crypto.randomUUID()
         await stage(
@@ -304,6 +350,7 @@ export async function handleMedia(
           new Uint8Array(await original.arrayBuffer()),
           crop,
           renderId,
+          Boolean(asset.working_key),
         )
       }
       // Published approvals retain their immutable snapshot until deliberately withdrawn.

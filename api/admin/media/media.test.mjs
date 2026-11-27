@@ -2,6 +2,7 @@ import { checkEditorKeyboard } from '../content/keyboard-check.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { crc32 } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
@@ -52,7 +53,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
     stores = {}
   for (const name of ['ORIGINALS', 'STAGING', 'DERIVATIVES'])
     stores[name] = await mf.getR2Bucket(name)
-  for (const migration of ['0001_foundation', '0002_admin', '0010_content', '0020_media']) {
+  for (const migration of ['0001_foundation', '0002_admin', '0010_content', '0020_media', '0021_media_preparation']) {
     for (const statement of (
       await readFile('api/migrations/cms/' + migration + '.sql', 'utf8')
     )
@@ -146,63 +147,232 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
       await page.goto(origin + '/api/v1/admin/content')
       await page.locator('#newId').fill('picker-fixture')
       await page.locator('#create').click()
-      await page.waitForFunction(() => document.querySelector('#pages').value === 'picker-fixture')
+      await page.waitForFunction(
+        () => document.querySelector('#pages').value === 'picker-fixture',
+      )
       await page.locator('#add').click()
       const opened = page.waitForEvent('popup')
       await page.getByRole('button', { name: 'Choose library photo' }).click()
       const popup = await opened
       await popup.getByRole('button', { name: 'Details' }).click()
-      await popup.locator('#pick').evaluate(button => button.click())
-      await page.waitForFunction(() => document.querySelector('#canvas section label:last-of-type input')?.value)
-      await page.waitForFunction(() => document.querySelector('#canvas img')?.naturalWidth === 32)
+      await popup.locator('#pick').evaluate((button) => button.click())
+      await page.waitForFunction(
+        () =>
+          document.querySelector('#canvas section label:last-of-type input')
+            ?.value,
+      )
+      await page.waitForFunction(
+        () => document.querySelector('#canvas img')?.naturalWidth === 32,
+      )
       await page.locator('#publish').click()
-      await page.waitForFunction(() => document.querySelector('#status').textContent === 'Published')
-      const publication = await mf.dispatchFetch(origin + '/api/v1/admin/content/pages/picker-fixture/published', { headers })
-      const publishedSection = (await publication.json()).data.document.sections[0]
+      await page.waitForFunction(
+        () => document.querySelector('#status').textContent === 'Published',
+      )
+      const publication = await mf.dispatchFetch(
+        origin + '/api/v1/admin/content/pages/picker-fixture/published',
+        { headers },
+      )
+      const publishedSection = (await publication.json()).data.document
+        .sections[0]
       assert.ok(publishedSection.photo)
       const selected = page.getByLabel('Photo reference')
       assert.equal(await selected.inputValue(), publishedSection.photo)
-      const base=origin+'/api/v1/admin/content/pages/picker-fixture'
-      const snapshot=async()=>(await (await mf.dispatchFetch(base+'/published',{headers})).json()).data
-      const original=(await snapshot()).revision
-      const photoURL=base+'/published/slots/'+publishedSection.id+'/320'
-      const placed=await mf.dispatchFetch(photoURL,{headers})
-      assert.equal(placed.status,200)
-      assert.equal(Buffer.from(await placed.arrayBuffer()).readUInt32BE(16),32)
-      const draftPreview=root+'/approved-preview/'+publishedSection.photo
-      assert.equal((await mf.dispatchFetch(draftPreview)).status,401)
-      for(const [viewport,width,name] of [[1440,1200,'Desktop'],[820,768,'Tablet'],[390,375,'Mobile']]){
-        await page.setViewportSize({width:viewport,height:850})
+      const base = origin + '/api/v1/admin/content/pages/picker-fixture'
+      const snapshot = async () =>
+        (
+          await (
+            await mf.dispatchFetch(base + '/published', { headers })
+          ).json()
+        ).data
+      const original = (await snapshot()).revision
+      const photoURL = base + '/published/slots/' + publishedSection.id + '/320'
+      const placed = await mf.dispatchFetch(photoURL, { headers })
+      assert.equal(placed.status, 200)
+      assert.equal(Buffer.from(await placed.arrayBuffer()).readUInt32BE(16), 32)
+      const draftPreview = root + '/approved-preview/' + publishedSection.photo
+      assert.equal((await mf.dispatchFetch(draftPreview)).status, 401)
+      for (const [viewport, width, name] of [
+        [1440, 1200, 'Desktop'],
+        [820, 768, 'Tablet'],
+        [390, 375, 'Mobile'],
+      ]) {
+        await page.setViewportSize({ width: viewport, height: 850 })
         await page.getByLabel('Preview width').selectOption(String(width))
-        await page.getByLabel('Headline').fill(name+' fixture heading')
-        await page.getByLabel('Body',{exact:true}).fill(name+' body')
-        await page.waitForFunction(()=>document.querySelector('#status').textContent==='Draft saved')
-        const metrics=await page.evaluate(()=>({viewport:innerWidth,body:document.documentElement.scrollWidth,canvas:document.querySelector('#canvas').clientWidth}))
+        await page.getByLabel('Headline').fill(name + ' fixture heading')
+        await page.getByLabel('Body', { exact: true }).fill(name + ' body')
+        await page.waitForFunction(
+          () => document.querySelector('#status').textContent === 'Draft saved',
+        )
+        const metrics = await page.evaluate(() => ({
+          viewport: innerWidth,
+          body: document.documentElement.scrollWidth,
+          canvas: document.querySelector('#canvas').clientWidth,
+        }))
         assert.ok(metrics.canvas > 0 && metrics.canvas <= width)
-        await page.waitForFunction(()=>document.querySelector('#canvas img')?.naturalWidth===32)
-        assert.equal(metrics.body,viewport)
+        await page.waitForFunction(
+          () => document.querySelector('#canvas img')?.naturalWidth === 32,
+        )
+        assert.equal(metrics.body, viewport)
         await page.reload()
-        await page.waitForFunction((name)=>document.querySelector('#canvas input')?.value===name+' fixture heading',name)
-        assert.equal((await snapshot()).revision,original)
+        await page.waitForFunction(
+          (name) =>
+            document.querySelector('#canvas input')?.value ===
+            name + ' fixture heading',
+          name,
+        )
+        assert.equal((await snapshot()).revision, original)
       }
       await page.locator('#publish').click()
-      await page.waitForFunction(()=>document.querySelector('#status').textContent==='Published')
-      const latest=await snapshot()
-      assert.equal(latest.document.sections[0].headline,'Mobile fixture heading')
+      await page.waitForFunction(
+        () => document.querySelector('#status').textContent === 'Published',
+      )
+      const latest = await snapshot()
+      assert.equal(
+        latest.document.sections[0].headline,
+        'Mobile fixture heading',
+      )
       await page.locator('#versions').selectOption(String(original))
       await page.locator('#restore').click()
-      await page.waitForFunction(()=>document.querySelector('#status').textContent==='Draft updated')
-      assert.equal(await page.getByLabel('Headline').inputValue(),'')
-      assert.equal((await snapshot()).revision,latest.revision)
-      assert.equal(await selected.inputValue(),publishedSection.photo)
+      await page.waitForFunction(
+        () => document.querySelector('#status').textContent === 'Draft updated',
+      )
+      assert.equal(await page.getByLabel('Headline').inputValue(), '')
+      assert.equal((await snapshot()).revision, latest.revision)
+      assert.equal(await selected.inputValue(), publishedSection.photo)
       await page.locator('#discard').click()
-      await page.waitForFunction(()=>document.querySelector('#canvas input')?.value==='Mobile fixture heading')
+      await page.waitForFunction(
+        () =>
+          document.querySelector('#canvas input')?.value ===
+          'Mobile fixture heading',
+      )
 
       await page.goto(root + '/library')
       await page.getByRole('button', { name: 'Details' }).click()
       await page.locator('#approve').click()
-      await page.waitForFunction(() => !document.querySelector('#inspector').open)
-      assert.equal((await mf.dispatchFetch(draftPreview,{headers})).status,404)
+      await page.waitForFunction(
+        () => !document.querySelector('#inspector').open,
+      )
+      assert.equal(
+        (await mf.dispatchFetch(draftPreview, { headers })).status,
+        404,
+      )
+      // Native canvas generates the only camera-sized inputs used in this suite.
+      for (const format of ['png', 'jpeg']) {
+        await page.locator('#stars').selectOption('0')
+        const base64 = await page.evaluate((format) => {
+          const canvas = document.createElement('canvas')
+          canvas.width = format === 'png' ? 12000 : 6000
+          canvas.height = format === 'png' ? 2000 : 4000
+          const ctx = canvas.getContext('2d')
+          ctx.fillStyle = '#409064'
+          ctx.fillRect(0, 0, canvas.width / 2, canvas.height)
+          return canvas.toDataURL('image/' + format).split(',')[1]
+        }, format)
+        let bytes = Buffer.from(base64, 'base64')
+        if (format === 'png') {
+          const payload = Buffer.from(
+            'tEXtDescription\0Generated metadata marker',
+          )
+          const size = Buffer.alloc(4),
+            crc = Buffer.alloc(4)
+          size.writeUInt32BE(payload.length - 4)
+          crc.writeUInt32BE(crc32(payload))
+          const padding = Buffer.concat([
+            Buffer.from('tEXtPadding\0'),
+            Buffer.alloc(32 * 1024 * 1024 - bytes.length - payload.length - 16 - Buffer.byteLength('tEXtPadding\0'), 65),
+          ])
+          const paddingSize = Buffer.alloc(4),
+            paddingCRC = Buffer.alloc(4)
+          paddingSize.writeUInt32BE(padding.length - 4)
+          paddingCRC.writeUInt32BE(crc32(padding))
+          bytes = Buffer.concat([
+            bytes.subarray(0, 33),
+            size,
+            payload,
+            crc,
+            bytes.subarray(33, -12),
+            paddingSize,
+            padding,
+            paddingCRC,
+            bytes.subarray(-12),
+          ])
+        }
+        if (format === 'png') assert.equal(bytes.length, 32 * 1024 * 1024)
+        const name = 'Prepared fixture.' + format,
+          checksum = createHash('sha256').update(bytes).digest('hex')
+        for (const segment of ['source', 'prepared']) {
+          const signedOut = await mf.dispatchFetch(root + '/' + segment + '/' + checksum, { method: 'POST' })
+          assert.equal(signedOut.status, 401)
+          assert.match(signedOut.headers.get('Cache-Control'), /no-store/)
+        }
+        const fixture = { name, mimeType: 'image/' + format, buffer: bytes }
+        await page.locator('#files').setInputFiles(fixture)
+        await page
+          .getByText(name, { exact: true })
+          .waitFor({ timeout: 30000 })
+          .catch(async (e) => {
+            throw Error(await page.locator('#status').innerText(), { cause: e })
+          })
+        const asset = (await data(get(''))).assets.find((a) => a.name === name)
+        assert.ok(asset.working_key)
+        assert.equal(asset.width, 1600)
+        assert.deepEqual(
+          Buffer.from(
+            await (await stores.ORIGINALS.get(checksum)).arrayBuffer(),
+          ),
+          bytes,
+        )
+        await data(
+          post('/' + asset.id + '/edit', {
+            revision: asset.revision,
+            crop: [0, 0, 0.5, 1],
+            rating: 4,
+          }),
+        )
+        const thumb = Buffer.from(
+          await (await get('/' + asset.id + '/preview/320')).arrayBuffer(),
+        )
+        assert.ok(!thumb.includes('Generated metadata marker'))
+        assert.deepEqual([thumb.readUInt32BE(16), thumb.readUInt32BE(20)],
+          format === 'png' ? [320, 107] : [240, 320])
+        await page.reload()
+        await page.locator('#stars').selectOption('5')
+        assert.equal(await page.getByText(name, { exact: true }).count(), 0)
+        await page.locator('#stars').selectOption('4')
+        await page.getByText(name, { exact: true }).waitFor()
+        await page.locator('#files').setInputFiles(fixture)
+        await page.waitForFunction(() =>
+          document
+            .querySelector('#progress')
+            .textContent.startsWith('1 completed'),
+        )
+        assert.equal(
+          (await data(get(''))).assets.filter((a) => a.checksum === checksum)
+            .length,
+          1,
+        )
+      }
+      const oversize = Buffer.from(
+        await page.evaluate(() => {
+          const c = document.createElement('canvas')
+          c.width = 5000
+          c.height = 5000
+          return c.toDataURL('image/png').split(',')[1]
+        }),
+        'base64',
+      )
+      const oversizeHash = createHash('sha256').update(oversize).digest('hex')
+      const denied = await mf.dispatchFetch(root + '/source/' + oversizeHash, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'image/png' },
+        body: oversize,
+      })
+      assert.equal(denied.status, 400)
+      assert.equal(await stores.ORIGINALS.head(oversizeHash), null)
+      assert.equal(
+        (await stores.STAGING.list({ prefix: 'incoming/' })).objects.length,
+        0,
+      )
       await checkEditorKeyboard(page, origin)
       assert.deepEqual(errors, [])
     } finally {
