@@ -3,15 +3,18 @@ import path from "node:path";
 
 const root = process.cwd();
 const out = path.join(root, "dist", "editorial-starter");
-const imageNames = ["photo-01.webp", "photo-05.webp", "photo-07.webp", "photo-15.webp", "photo-16.webp"];
+const source = path.join(root, "concepts", "editorial-starter");
+const imageNames = ["photo-01.webp", "photo-04.webp", "photo-05.webp", "photo-07.webp", "photo-15.webp", "photo-16.webp"];
 
 await rm(out, { recursive: true, force: true });
 await mkdir(path.join(out, "images"), { recursive: true });
 await mkdir(path.join(out, "fonts"), { recursive: true });
 
-let html = await readFile(path.join(root, "concepts/editorial-starter/index.html"), "utf8");
+let html = await readFile(path.join(source, "index.html"), "utf8");
 html = html.replaceAll("../../public/images/", "/images/");
 await writeFile(path.join(out, "index.html"), html);
+await cp(path.join(source, "about"), path.join(out, "about"), { recursive: true });
+await cp(path.join(source, "site.css"), path.join(out, "site.css"));
 
 for (const name of imageNames) {
   await cp(path.join(root, "public/images", name), path.join(out, "images", name));
