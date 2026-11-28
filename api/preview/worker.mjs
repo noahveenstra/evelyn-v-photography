@@ -1,0 +1,197 @@
+const COOKIE = '__Host-evp-preview'
+const SESSION_SECONDS = 12 * 60 * 60
+const LOGIN_WINDOW = 15 * 60
+const MAX_ATTEMPTS = 10
+const MAX_FORM_BYTES = 4096
+const ITERATIONS = 100_000
+const DUMMY_HASH = 'AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+const encoder = new TextEncoder()
+
+const cookieOptions = 'Path=/; HttpOnly; Secure; SameSite=Lax'
+
+function base64(bytes) {
+  return btoa(String.fromCharCode(...bytes))
+}
+
+function fromBase64(value) {
+  return Uint8Array.from(atob(value), char => char.charCodeAt(0))
+}
+
+async function digest(value) {
+  const hash = await crypto.subtle.digest('SHA-256', encoder.encode(value))
+  return base64(new Uint8Array(hash))
+}
+
+async function derive(password, salt) {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITERATIONS }, key, 256
+  )
+  return new Uint8Array(bits)
+}
+
+export async function hashPreviewPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  return base64(salt) + '$' + base64(await derive(password, salt))
+}
+
+async function verifyPassword(password, stored) {
+  const [salt, expected] = stored.split('$')
+  const actual = await derive(password, fromBase64(salt))
+  const bytes = fromBase64(expected)
+  let difference = actual.length ^ bytes.length
+  for (let i = 0; i < actual.length; i++) difference |= actual[i] ^ (bytes[i] ?? 0)
+  return difference === 0
+}
+
+function secureResponse(body, status, headers) {
+  const result = new Headers(headers)
+  result.set('Cache-Control', 'private, no-store')
+  result.set('X-Robots-Tag', 'noindex, nofollow')
+  result.set('X-Content-Type-Options', 'nosniff')
+  result.set('Referrer-Policy', 'same-origin')
+  return new Response(body, { status, headers: result })
+}
+
+function redirect(location, cookie) {
+  const headers = new Headers({ Location: location })
+  if (cookie) headers.set('Set-Cookie', cookie)
+  return secureResponse(null, 303, headers)
+}
+
+function targetUrl(origin, next) {
+  try {
+    const url = new URL(next ?? '/', origin)
+    if (url.origin === origin && !['/sign-in', '/sign-out'].includes(url.pathname)) {
+      return origin + url.pathname + url.search
+    }
+  } catch {}
+  return new URL('/', origin).href
+}
+
+function sessionToken(request) {
+  const cookie = request.headers.get('Cookie') ?? ''
+  return /(?:^|;\s*)__Host-evp-preview=([\w-]{43})(?:;|$)/.exec(cookie)?.[1]
+}
+
+async function readForm(request) {
+  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/x-www-form-urlencoded') return null
+  const reader = request.body?.getReader()
+  if (!reader) return null
+  const decoder = new TextDecoder()
+  let size = 0
+  let body = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return new URLSearchParams(body + decoder.decode())
+    size += value.byteLength
+    if (size > MAX_FORM_BYTES) {
+      await reader.cancel()
+      return null
+    }
+    body += decoder.decode(value, { stream: true })
+  }
+}
+
+function signInPage(status = 200, error = '', head = false) {
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | Evelyn V Photography</title>
+<style>
+  * { box-sizing: border-box; }
+  body { display: grid; place-items: center; min-height: 100svh; margin: 0; padding: 1.5rem; background: #f2efe8; color: #25251f; font: 1rem/1.5 system-ui, sans-serif; }
+  main { width: min(100%, 26rem); border: 1px solid #bdb7a9; padding: clamp(1.25rem, 5vw, 2.5rem); }
+  h1 { margin: 0 0 1.5rem; font: 2.25rem/1.1 Georgia, serif; }
+  label { display: block; margin-top: 1rem; }
+  input, button { min-height: 2.75rem; width: 100%; padding: .5rem .65rem; border: 1px solid #25251f; border-radius: 0; font: inherit; }
+  input { background: #fffdf8; color: #25251f; }
+  button { margin-top: 1.5rem; background: #25251f; color: #fffdf8; cursor: pointer; }
+  :focus-visible { outline: 2px solid #9a3c32; outline-offset: 3px; }
+  [role="alert"] { color: #8c3027; }
+</style></head><body><main>
+<p>Evelyn V Photography</p><h1>Sign in to the preview</h1>
+${error ? `<p role="alert">${error}</p>` : ''}
+<form method="post">
+  <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
+  <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+  <button type="submit">Sign in</button>
+</form></main></body></html>`
+  return secureResponse(head ? null : html, status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    'Referrer-Policy': 'no-referrer',
+  })
+}
+
+async function signIn(request, url, db, now) {
+  const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'unknown')
+  const [, limit] = await db.batch([
+    db.prepare('DELETE FROM preview_login_limits WHERE reset_at <= ?').bind(now),
+    db.prepare(`INSERT INTO preview_login_limits (client_hash, attempts, reset_at) VALUES (?, 1, ?)
+      ON CONFLICT(client_hash) DO UPDATE SET attempts = attempts + 1 WHERE attempts < ? RETURNING attempts`)
+      .bind(client, now + LOGIN_WINDOW, MAX_ATTEMPTS),
+  ])
+  if (!limit.results.length) return signInPage(429, 'Too many attempts. Try again in a few minutes.')
+  const form = await readForm(request)
+  const email = form?.get('email')?.trim().toLowerCase() ?? ''
+  const password = form?.get('password') ?? ''
+  if (!email || email.length > 254 || !password || password.length > 256) {
+    return signInPage(400, 'Enter your email and password.')
+  }
+
+  const account = await db.prepare('SELECT password_hash FROM preview_accounts WHERE email = ?').bind(email).first()
+  const valid = await verifyPassword(password, account?.password_hash ?? DUMMY_HASH)
+  if (!account || !valid) return signInPage(401, 'That email or password isn’t right.')
+
+  const token = base64(crypto.getRandomValues(new Uint8Array(32))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+  const [, session] = await db.batch([
+    db.prepare('DELETE FROM preview_sessions WHERE expires_at <= ?').bind(now),
+    db.prepare(`INSERT INTO preview_sessions (token_hash, email, expires_at)
+      SELECT ?, email, ? FROM preview_accounts WHERE email = ? AND password_hash = ?`)
+      .bind(await digest(token), now + SESSION_SECONDS, email, account.password_hash),
+  ])
+  if (!session.meta.changes) return signInPage(401, 'That email or password isn’t right.')
+  return redirect(targetUrl(url.origin, url.searchParams.get('next')), `${COOKIE}=${token}; Max-Age=${SESSION_SECONDS}; ${cookieOptions}`)
+}
+
+async function handle(request, { PREVIEW_DB: db, ASSETS: assets }) {
+  if (!db || !assets) return secureResponse('The preview is unavailable.', 503)
+  const url = new URL(request.url)
+  const { method } = request
+  const now = Math.floor(Date.now() / 1000)
+  const token = sessionToken(request)
+  const safeMethod = method === 'GET' || method === 'HEAD'
+  const sameOrigin = request.headers.get('Origin') === url.origin
+
+  if (url.pathname === '/sign-in') {
+    if (safeMethod) return signInPage(200, '', method === 'HEAD')
+    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now)
+    return secureResponse('Sign-in must come from this preview.', 403)
+  }
+  if (url.pathname === '/sign-out' && method === 'POST' && sameOrigin) {
+    if (token) await db.prepare('DELETE FROM preview_sessions WHERE token_hash = ?').bind(await digest(token)).run()
+    return redirect('/sign-in', `${COOKIE}=; Max-Age=0; ${cookieOptions}`)
+  }
+
+  if (!safeMethod) return secureResponse('This action is unavailable.', 405, { Allow: 'GET, HEAD' })
+  const session = token && await db.prepare('SELECT 1 FROM preview_sessions WHERE token_hash = ? AND expires_at > ?')
+    .bind(await digest(token), now).first()
+  if (!session) {
+    const login = new URL('/sign-in', url.origin)
+    login.searchParams.set('next', url.pathname + url.search)
+    return redirect(login.href)
+  }
+  if (url.pathname === '/_worker.js') return secureResponse(null, 404)
+  const result = await assets.fetch(request)
+  return secureResponse(result.body, result.status, result.headers)
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      return await handle(request, env)
+    } catch {
+      return secureResponse('The preview is unavailable.', 503)
+    }
+  }
+}

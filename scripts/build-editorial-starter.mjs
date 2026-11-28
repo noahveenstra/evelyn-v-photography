@@ -15,6 +15,7 @@ html = html.replaceAll("../../public/images/", "/images/");
 await writeFile(path.join(out, "index.html"), html);
 await cp(path.join(source, "about"), path.join(out, "about"), { recursive: true });
 await cp(path.join(source, "site.css"), path.join(out, "site.css"));
+await cp(path.join(root, "api", "preview", "worker.mjs"), path.join(out, "_worker.js"));
 
 for (const name of imageNames) {
   await cp(path.join(root, "public/images", name), path.join(out, "images", name));
