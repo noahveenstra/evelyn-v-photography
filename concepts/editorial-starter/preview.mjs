@@ -74,7 +74,9 @@ async function render() {
 }
 
 signIn.addEventListener('click', () => {
-  popup = window.open(new URL('/sign-in?client=github-pages', api), 'evp-preview-sign-in', 'popup,width=460,height=600')
+  const login = new URL('/sign-in?client=github-pages', api)
+  login.searchParams.set('origin', location.origin)
+  popup = window.open(login, 'evp-preview-sign-in', 'popup,width=460,height=600')
   status.textContent = popup ? 'Continue in the sign-in window.' : 'Allow pop-ups and try signing in again.'
 })
 

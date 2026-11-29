@@ -142,7 +142,7 @@ function handoffPage(token, origin, cookie) {
   })
 }
 
-async function signIn(request, url, db, now, frontendOrigin) {
+async function signIn(request, url, db, now, handoffOrigin) {
   const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'unknown')
   const [, limit] = await db.batch([
     db.prepare('DELETE FROM preview_login_limits WHERE reset_at <= ?').bind(now),
@@ -171,13 +171,11 @@ async function signIn(request, url, db, now, frontendOrigin) {
   ])
   if (!session.meta.changes) return signInPage(401, 'That email or password isn’t right.')
   const cookie = `${COOKIE}=${token}; Max-Age=${SESSION_SECONDS}; ${cookieOptions}`
-  if (frontendOrigin && url.searchParams.get('client') === 'github-pages') {
-    return handoffPage(token, frontendOrigin, cookie)
-  }
+  if (handoffOrigin) return handoffPage(token, handoffOrigin, cookie)
   return redirect(targetUrl(url.origin, url.searchParams.get('next')), cookie)
 }
 
-async function handle(request, { PREVIEW_DB: db, ASSETS: assets, FRONTEND_ORIGIN: frontendOrigin }, fromFrontend) {
+async function handle(request, { PREVIEW_DB: db, ASSETS: assets }, frontendOrigins, fromFrontend) {
   if (!db || !assets) return secureResponse('The preview is unavailable.', 503)
   const url = new URL(request.url)
   const { method } = request
@@ -194,8 +192,13 @@ async function handle(request, { PREVIEW_DB: db, ASSETS: assets, FRONTEND_ORIGIN
   })
 
   if (url.pathname === '/sign-in') {
+    let handoffOrigin
+    if (url.searchParams.get('client') === 'github-pages' && frontendOrigins.length) {
+      handoffOrigin = url.searchParams.get('origin') ?? frontendOrigins[0]
+      if (!frontendOrigins.includes(handoffOrigin)) return secureResponse('This preview URL is unavailable.', 403)
+    }
     if (safeMethod) return signInPage(200, '', method === 'HEAD')
-    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now, frontendOrigin)
+    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now, handoffOrigin)
     return secureResponse('Sign-in must come from this preview.', 403)
   }
   if (url.pathname === '/sign-out' && method === 'POST' && (sameOrigin || fromFrontend)) {
@@ -220,11 +223,13 @@ async function handle(request, { PREVIEW_DB: db, ASSETS: assets, FRONTEND_ORIGIN
 
 export default {
   async fetch(request, env) {
-    const fromFrontend = !!env.FRONTEND_ORIGIN && request.headers.get('Origin') === env.FRONTEND_ORIGIN
+    const frontendOrigins = [env.FRONTEND_ORIGIN, env.CUSTOM_FRONTEND_ORIGIN].filter(Boolean)
+    const origin = request.headers.get('Origin')
+    const fromFrontend = frontendOrigins.includes(origin)
     try {
-      const result = await handle(request, env, fromFrontend)
+      const result = await handle(request, env, frontendOrigins, fromFrontend)
       result.headers.append('Vary', 'Origin')
-      if (fromFrontend) result.headers.set('Access-Control-Allow-Origin', env.FRONTEND_ORIGIN)
+      if (fromFrontend) result.headers.set('Access-Control-Allow-Origin', origin)
       return result
     } catch {
       return secureResponse('The preview is unavailable.', 503)

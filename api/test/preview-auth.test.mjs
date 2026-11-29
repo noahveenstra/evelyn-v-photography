@@ -6,6 +6,7 @@ import preview, { hashPreviewPassword } from '../preview/worker.mjs'
 
 const origin = 'https://preview.example.test'
 const frontend = 'https://pages.example.test'
+const customFrontend = 'https://site.example.test'
 const account = 'owner@example.test'
 const password = 'local-only test credential'
 const assetPaths = ['/', '/about/', '/about/index.html', '/site.css', '/fonts/font-1.ttf', '/images/photo-04.webp', '/_worker.js']
@@ -27,7 +28,7 @@ test('preview login protects pages and assets, limits attempts and revokes sessi
       scriptPath: 'api/preview/worker.mjs',
       compatibilityDate: '2026-11-23',
       d1Databases: ['PREVIEW_DB'],
-      bindings: { FRONTEND_ORIGIN: frontend },
+      bindings: { FRONTEND_ORIGIN: frontend, CUSTOM_FRONTEND_ORIGIN: customFrontend },
       serviceBindings: {
         ASSETS(request) {
           const path = new URL(request.url).pathname
@@ -134,6 +135,21 @@ test('preview login protects pages and assets, limits attempts and revokes sessi
   assert.equal((await request('/images/photo-04.webp', { headers: { Origin: frontend } })).status, 401)
   assert.equal((await request('/about/', { headers: { Origin: 'https://foreign.example' } }))
     .headers.get('Access-Control-Allow-Origin'), null)
+  const rejectedOrigin = await request('/sign-in?client=github-pages&origin=https://foreign.example')
+  assert.equal(rejectedOrigin.status, 403)
+  const customHandoff = await submit(
+    '/sign-in?client=github-pages&origin=' + encodeURIComponent(customFrontend),
+    account,
+    'another local-only test credential',
+  )
+  assert.equal(customHandoff.status, 200)
+  const customHtml = await customHandoff.text()
+  assert.ok(customHtml.includes(JSON.stringify(customFrontend)))
+  const customToken = /"token":"([\w-]{43})"/.exec(customHtml)?.[1]
+  assert.ok(customToken)
+  const customView = await request('/about/', { headers: { Origin: customFrontend, Authorization: `Bearer ${customToken}` } })
+  assert.equal(customView.status, 200)
+  assert.equal(customView.headers.get('Access-Control-Allow-Origin'), customFrontend)
 
   const handoff = await submit('/sign-in?client=github-pages', account, 'another local-only test credential')
   assert.equal(handoff.status, 200)
