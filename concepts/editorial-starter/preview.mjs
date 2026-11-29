@@ -4,15 +4,24 @@ const preview = document.querySelector('#preview')
 const cover = preview.firstElementChild
 const status = document.querySelector('#preview-status')
 const signIn = document.querySelector('#preview-sign-in')
+const secureLink = document.querySelector('#preview-secure-link')
 const paths = new Set(['/', '/about/'])
 
-let popup
 let session
 let pending
 let imageUrls = []
 
 function releaseImages(urls) {
   urls.forEach(url => URL.revokeObjectURL(url))
+}
+
+function loadSignIn() {
+  if (location.protocol !== 'https:') return
+  const login = new URL('/sign-in?client=github-pages&embed=1', api)
+  login.searchParams.set('origin', location.origin)
+  signIn.src = login
+  signIn.hidden = false
+  secureLink.hidden = true
 }
 
 function showCover(message) {
@@ -23,6 +32,7 @@ function showCover(message) {
   status.textContent = message
   preview.replaceChildren(cover)
   document.title = 'Private preview | Evelyn V Photography'
+  loadSignIn()
   signIn.focus()
 }
 
@@ -73,17 +83,9 @@ async function render() {
   }
 }
 
-signIn.addEventListener('click', () => {
-  const login = new URL('/sign-in?client=github-pages', api)
-  login.searchParams.set('origin', location.origin)
-  popup = window.open(login, 'evp-preview-sign-in', 'popup,width=460,height=600')
-  status.textContent = popup ? 'Continue in the sign-in window.' : 'Allow pop-ups and try signing in again.'
-})
-
 window.addEventListener('message', event => {
-  if (event.origin !== api.origin || event.source !== popup || event.data?.type !== 'evp-preview-session' ||
+  if (session || event.origin !== api.origin || event.source !== signIn.contentWindow || event.data?.type !== 'evp-preview-session' ||
       !/^[\w-]{43}$/.test(event.data.token)) return
-  popup = undefined
   session = event.data.token
   status.textContent = 'Loading the preview…'
   void render()
@@ -116,3 +118,5 @@ preview.addEventListener('submit', async event => {
 window.addEventListener('popstate', () => {
   if (session) void render()
 })
+
+loadSignIn()

@@ -93,13 +93,13 @@ async function readForm(request) {
   }
 }
 
-function signInPage(status = 200, error = '', head = false) {
+function signInPage(status = 200, error = '', head = false, frameOrigin) {
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in | Evelyn V Photography</title>
 <style>
   * { box-sizing: border-box; }
-  body { display: grid; place-items: center; min-height: 100svh; margin: 0; padding: 1.5rem; background: #f2efe8; color: #25251f; font: 1rem/1.5 system-ui, sans-serif; }
+  body { display: grid; place-items: center; min-height: 100svh; margin: 0; padding: ${frameOrigin ? '0' : '1.5rem'}; background: #f2efe8; color: #25251f; font: 1rem/1.5 system-ui, sans-serif; }
   main { width: min(100%, 26rem); border: 1px solid #bdb7a9; padding: clamp(1.25rem, 5vw, 2.5rem); }
   h1 { margin: 0 0 1.5rem; font: 2.25rem/1.1 Georgia, serif; }
   label { display: block; margin-top: 1rem; }
@@ -118,31 +118,33 @@ ${error ? `<p role="alert">${error}</p>` : ''}
 </form></main></body></html>`
   return secureResponse(head ? null : html, status, {
     'Content-Type': 'text/html; charset=utf-8',
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors ${frameOrigin ?? "'none'"}`,
     'Referrer-Policy': 'no-referrer',
   })
 }
 
-function handoffPage(token, origin, cookie) {
+function handoffPage(token, origin, cookie, embedded) {
   const nonce = base64(crypto.getRandomValues(new Uint8Array(18)))
   const message = JSON.stringify({ type: 'evp-preview-session', token })
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Evelyn V Photography</title><p>You’re signed in. Return to the preview tab.</p>
+<title>Evelyn V Photography</title><p>${embedded ? 'Loading the preview…' : 'You’re signed in. Return to the preview tab.'}</p>
 <script nonce="${nonce}">
-  if (window.opener) {
-    window.opener.postMessage(${message}, ${JSON.stringify(origin)});
-    window.close();
+  const target = ${embedded ? 'window.parent !== window && window.parent' : 'window.opener'};
+  if (target) {
+    target.postMessage(${message}, ${JSON.stringify(origin)});
+    ${embedded ? '' : 'window.close();'}
   }
 </script></html>`
   return secureResponse(html, 200, {
     'Content-Type': 'text/html; charset=utf-8',
-    'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'`,
+    'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; frame-ancestors ${embedded ? origin : "'none'"}; base-uri 'none'`,
     'Referrer-Policy': 'no-referrer',
-    'Set-Cookie': cookie,
+    ...(embedded ? {} : { 'Set-Cookie': cookie }),
   })
 }
 
-async function signIn(request, url, db, now, handoffOrigin) {
+async function signIn(request, url, db, now, handoffOrigin, embedded) {
+  const problem = (status, error) => signInPage(status, error, false, embedded ? handoffOrigin : undefined)
   const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'unknown')
   const [, limit] = await db.batch([
     db.prepare('DELETE FROM preview_login_limits WHERE reset_at <= ?').bind(now),
@@ -150,17 +152,17 @@ async function signIn(request, url, db, now, handoffOrigin) {
       ON CONFLICT(client_hash) DO UPDATE SET attempts = attempts + 1 WHERE attempts < ? RETURNING attempts`)
       .bind(client, now + LOGIN_WINDOW, MAX_ATTEMPTS),
   ])
-  if (!limit.results.length) return signInPage(429, 'Too many attempts. Try again in a few minutes.')
+  if (!limit.results.length) return problem(429, 'Too many attempts. Try again in a few minutes.')
   const form = await readForm(request)
   const email = form?.get('email')?.trim().toLowerCase() ?? ''
   const password = form?.get('password') ?? ''
   if (!email || email.length > 254 || !password || password.length > 256) {
-    return signInPage(400, 'Enter your email and password.')
+    return problem(400, 'Enter your email and password.')
   }
 
   const account = await db.prepare('SELECT password_hash FROM preview_accounts WHERE email = ?').bind(email).first()
   const valid = await verifyPassword(password, account?.password_hash ?? DUMMY_HASH)
-  if (!account || !valid) return signInPage(401, 'That email or password isn’t right.')
+  if (!account || !valid) return problem(401, 'That email or password isn’t right.')
 
   const token = base64(crypto.getRandomValues(new Uint8Array(32))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
   const [, session] = await db.batch([
@@ -169,9 +171,9 @@ async function signIn(request, url, db, now, handoffOrigin) {
       SELECT ?, email, ? FROM preview_accounts WHERE email = ? AND password_hash = ?`)
       .bind(await digest(token), now + SESSION_SECONDS, email, account.password_hash),
   ])
-  if (!session.meta.changes) return signInPage(401, 'That email or password isn’t right.')
+  if (!session.meta.changes) return problem(401, 'That email or password isn’t right.')
   const cookie = `${COOKIE}=${token}; Max-Age=${SESSION_SECONDS}; ${cookieOptions}`
-  if (handoffOrigin) return handoffPage(token, handoffOrigin, cookie)
+  if (handoffOrigin) return handoffPage(token, handoffOrigin, cookie, embedded)
   return redirect(targetUrl(url.origin, url.searchParams.get('next')), cookie)
 }
 
@@ -197,8 +199,9 @@ async function handle(request, { PREVIEW_DB: db, ASSETS: assets }, frontendOrigi
       handoffOrigin = url.searchParams.get('origin') ?? frontendOrigins[0]
       if (!frontendOrigins.includes(handoffOrigin)) return secureResponse('This preview URL is unavailable.', 403)
     }
-    if (safeMethod) return signInPage(200, '', method === 'HEAD')
-    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now, handoffOrigin)
+    const embedded = !!handoffOrigin && url.searchParams.get('embed') === '1'
+    if (safeMethod) return signInPage(200, '', method === 'HEAD', embedded ? handoffOrigin : undefined)
+    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now, handoffOrigin, embedded)
     return secureResponse('Sign-in must come from this preview.', 403)
   }
   if (url.pathname === '/sign-out' && method === 'POST' && (sameOrigin || fromFrontend)) {

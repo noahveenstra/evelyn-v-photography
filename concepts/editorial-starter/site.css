@@ -58,17 +58,21 @@
 
 .preview-cover {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   align-content: center;
-  gap: 1.25rem;
+  gap: .75rem;
   min-height: 100svh;
-  padding: 2rem 8vw;
+  padding: 1rem;
 }
 
-.preview-cover .button {
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
+.preview-cover [role="status"]:empty {
+  display: none;
+}
+
+.preview-cover iframe {
+  width: min(100%, 26rem);
+  height: 28rem;
+  border: 0;
 }
 
 .top a[aria-current="page"],

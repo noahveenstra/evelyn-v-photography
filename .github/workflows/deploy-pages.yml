@@ -1,6 +1,15 @@
 name: Deploy Evelyn’s private preview
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-pages.yml'
+      - 'api/preview/worker.mjs'
+      - 'api/preview/wrangler.jsonc'
+      - 'concepts/editorial-starter/**'
+      - 'scripts/build-editorial-starter.mjs'
+      - 'scripts/build-github-preview.mjs'
   workflow_dispatch:
     inputs:
       provision_accounts:
@@ -41,7 +50,7 @@ jobs:
       - run: node scripts/build-github-preview.mjs
 
       - name: Provision preview accounts
-        if: inputs.provision_accounts
+        if: github.event_name == 'workflow_dispatch' && inputs.provision_accounts
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ea28a18adc5411888d07d9271ef0765b
