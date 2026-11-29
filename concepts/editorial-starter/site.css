@@ -44,6 +44,18 @@
   margin-top: 1.5rem;
 }
 
+.preview-signout {
+  padding: .25em 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-underline-offset: .32em;
+  cursor: pointer;
+}
+
 .top a[aria-current="page"],
 .top a:hover,
 .top a:focus-visible {
