@@ -68,6 +68,7 @@ test('preview login protects pages and assets, limits attempts and revokes sessi
   const login = await request('/sign-in?next=/about/')
   assert.equal(login.status, 200)
   assert.match(await login.text(), /Sign in to the preview/)
+  assert.match(login.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/)
   assert.equal((await submit('/sign-in', account, password, { Origin: 'https://foreign.example' })).status, 403)
   assert.equal((await submit('/sign-in', account, 'x'.repeat(4200))).status, 400)
 
@@ -137,6 +138,27 @@ test('preview login protects pages and assets, limits attempts and revokes sessi
     .headers.get('Access-Control-Allow-Origin'), null)
   const rejectedOrigin = await request('/sign-in?client=github-pages&origin=https://foreign.example')
   assert.equal(rejectedOrigin.status, 403)
+  const embeddedPath = '/sign-in?client=github-pages&embed=1&origin=' + encodeURIComponent(customFrontend)
+  const embeddedForm = await request(embeddedPath)
+  assert.equal(embeddedForm.status, 200)
+  assert.ok(embeddedForm.headers.get('Content-Security-Policy').includes('frame-ancestors ' + customFrontend))
+  assert.equal((await request('/sign-in?client=github-pages&embed=1&origin=https://foreign.example')).status, 403)
+  const wrongEmbedded = await submit(embeddedPath, account, 'wrong')
+  assert.equal(wrongEmbedded.status, 401)
+  assert.ok(wrongEmbedded.headers.get('Content-Security-Policy').includes('frame-ancestors ' + customFrontend))
+  assert.match(await wrongEmbedded.text(), /email or password isn’t right/)
+  const embedded = await submit(embeddedPath, account, 'another local-only test credential')
+  assert.equal(embedded.status, 200)
+  assert.equal(embedded.headers.get('Set-Cookie'), null)
+  assert.ok(embedded.headers.get('Content-Security-Policy').includes('frame-ancestors ' + customFrontend))
+  const embeddedHtml = await embedded.text()
+  assert.match(embeddedHtml, /window.parent !== window/)
+  const embeddedToken = /"token":"([\w-]{43})"/.exec(embeddedHtml)?.[1]
+  assert.ok(embeddedToken)
+  const embeddedHeaders = { Origin: customFrontend, Authorization: `Bearer ${embeddedToken}` }
+  assert.equal((await request('/about/', { headers: embeddedHeaders })).status, 200)
+  assert.equal((await request('/sign-out', { method: 'POST', headers: embeddedHeaders })).status, 204)
+  assert.equal((await request('/about/', { headers: embeddedHeaders })).status, 401)
   const customHandoff = await submit(
     '/sign-in?client=github-pages&origin=' + encodeURIComponent(customFrontend),
     account,

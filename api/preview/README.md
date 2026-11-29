@@ -14,7 +14,7 @@ Set **Settings → Pages → Build and deployment → Source** to **GitHub Actio
 | `ADMIN_PASSWORD` | Noah’s unique preview password, at least 8 characters |
 | `EVELYN_PASSWORD` | Evelyn’s unique preview password, at least 8 characters |
 
-Open **Actions → Deploy Evelyn’s private preview → Run workflow**. Select `main`, check **Create or rotate both preview accounts before deploying**, and enter the two email addresses for the first run. Subsequent deploys can use the existing accounts. GitHub’s default entry is `https://noahveenstra.github.io/evelyn-v-photography/`, with `https://evelynvphotography.com` as the custom domain after setup. Sign-in opens a Cloudflare window and returns to the preview tab. Verify signed-out requests to the Worker’s About and photo URLs are blocked. The original Cloudflare Pages preview and its older deployment aliases continue to use Cloudflare Access.
+Open **Actions → Deploy Evelyn’s private preview → Run workflow**. Select `main`, check **Create or rotate both preview accounts before deploying**, and enter the two email addresses for the first run. Changes to the preview deployment files on `main` redeploy using the existing accounts. GitHub’s default entry is `https://noahveenstra.github.io/evelyn-v-photography/`, with `https://evelynvphotography.com` as the custom domain after setup. The HTTPS preview embeds the Cloudflare sign-in form on the page. Verify signed-out requests to the Worker’s About and photo URLs are blocked. The original Cloudflare Pages preview and its older deployment aliases continue to use Cloudflare Access.
 
 ## Configure evelynvphotography.com
 
