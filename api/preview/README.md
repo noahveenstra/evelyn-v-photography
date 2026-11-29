@@ -4,6 +4,18 @@ The Pages build packages `api/preview/worker.mjs` as `_worker.js`. The Worker ha
 
 Preview accounts have access to the editorial site. CMS and CRM administrator authorization stays in the separate API Worker. Use individual account emails and unique passwords for Evelyn and Noah. Passwords are salted and hashed. Sessions expire after 12 hours and end immediately on sign-out, password rotation, or account removal.
 
+## Deploy from GitHub
+
+The live project has the `PREVIEW_DB` binding and schema. Add these repository secrets in **Settings → Secrets and variables → Actions**.
+
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | An account-scoped API token with Pages Write and D1 Write for the account that owns `evelyn-v-photography-site` |
+| `PREVIEW_NOAH_PASSWORD` | Noah’s unique preview password, at least 16 characters |
+| `PREVIEW_EVELYN_PASSWORD` | Evelyn’s unique preview password, at least 16 characters |
+
+Open **Actions → Deploy Evelyn’s preview to Cloudflare Pages → Run workflow**. Select `main`, check **Create or rotate both preview accounts before deploying**, and enter the two email addresses for the first run. Subsequent deploys can use the existing accounts. Keep Cloudflare Access enabled through the first deployment and verification. Older deployment aliases continue to depend on Access.
+
 ## Provision and deploy
 
 1. In the Cloudflare account that owns `evelyn-v-photography-site`, create a dedicated preview D1 database and apply `api/preview/schema.sql`. Add its `PREVIEW_DB` binding to the intended Pages environment.

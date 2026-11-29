@@ -1,0 +1,80 @@
+name: Deploy Evelyn’s preview to Cloudflare Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      provision_accounts:
+        description: Create or rotate both preview accounts before deploying
+        type: boolean
+        default: false
+      noah_email:
+        description: Noah’s preview email (required when provisioning accounts)
+        type: string
+      evelyn_email:
+        description: Evelyn’s preview email (required when provisioning accounts)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evelyn-preview-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --test api/test/preview-auth.test.mjs
+      - run: node scripts/build-editorial-starter.mjs
+
+      - name: Provision preview accounts
+        if: inputs.provision_accounts
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ea28a18adc5411888d07d9271ef0765b
+          NOAH_EMAIL: ${{ inputs.noah_email }}
+          EVELYN_EMAIL: ${{ inputs.evelyn_email }}
+          NOAH_PASSWORD: ${{ secrets.PREVIEW_NOAH_PASSWORD }}
+          EVELYN_PASSWORD: ${{ secrets.PREVIEW_EVELYN_PASSWORD }}
+        run: |
+          node --input-type=module <<'JS'
+          const { NOAH_EMAIL, EVELYN_EMAIL, NOAH_PASSWORD, EVELYN_PASSWORD } = process.env
+          const noah = NOAH_EMAIL.trim().toLowerCase()
+          const evelyn = EVELYN_EMAIL.trim().toLowerCase()
+          if (!noah || !evelyn || noah === evelyn) throw new Error('Provide two distinct preview email addresses.')
+          if (!NOAH_PASSWORD || !EVELYN_PASSWORD || NOAH_PASSWORD === EVELYN_PASSWORD) {
+            throw new Error('Set two distinct preview password secrets.')
+          }
+          JS
+          account_sql=$(mktemp)
+          trap 'rm -- "$account_sql"' EXIT
+          printf '%s' "$NOAH_PASSWORD" | node scripts/create-preview-account.mjs "$NOAH_EMAIL" > "$account_sql"
+          printf '%s' "$EVELYN_PASSWORD" | node scripts/create-preview-account.mjs "$EVELYN_EMAIL" >> "$account_sql"
+          npx --no-install wrangler d1 execute evp-preview-auth --remote --file "$account_sql"
+
+      - name: Check preview accounts and deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ea28a18adc5411888d07d9271ef0765b
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN repository secret."
+            exit 1
+          fi
+          npx --no-install wrangler d1 execute evp-preview-auth --remote --json \
+            --command 'SELECT count(*) AS accounts FROM preview_accounts' |
+            jq -e '.[0].results[0].accounts >= 2' > /dev/null || {
+              echo "::error::Verify D1 access and provision both preview accounts before deploying."
+              exit 1
+            }
+          npx --no-install wrangler pages deploy dist/editorial-starter \
+            --project-name=evelyn-v-photography-site --branch=main --commit-hash="$GITHUB_SHA"
+          echo '[Open the protected preview](https://evelyn-v-photography-site.pages.dev/)' >> "$GITHUB_STEP_SUMMARY"
