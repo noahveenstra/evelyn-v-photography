@@ -42,21 +42,21 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ea28a18adc5411888d07d9271ef0765b
           NOAH_EMAIL: ${{ inputs.noah_email }}
           EVELYN_EMAIL: ${{ inputs.evelyn_email }}
-          NOAH_PASSWORD: ${{ secrets.PREVIEW_NOAH_PASSWORD }}
-          EVELYN_PASSWORD: ${{ secrets.PREVIEW_EVELYN_PASSWORD }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          EVELYN_PASSWORD: ${{ secrets.EVELYN_PASSWORD }}
         run: |
           node --input-type=module <<'JS'
-          const { NOAH_EMAIL, EVELYN_EMAIL, NOAH_PASSWORD, EVELYN_PASSWORD } = process.env
+          const { NOAH_EMAIL, EVELYN_EMAIL, ADMIN_PASSWORD, EVELYN_PASSWORD } = process.env
           const noah = NOAH_EMAIL.trim().toLowerCase()
           const evelyn = EVELYN_EMAIL.trim().toLowerCase()
           if (!noah || !evelyn || noah === evelyn) throw new Error('Provide two distinct preview email addresses.')
-          if (!NOAH_PASSWORD || !EVELYN_PASSWORD || NOAH_PASSWORD === EVELYN_PASSWORD) {
-            throw new Error('Set two distinct preview password secrets.')
+          if (!ADMIN_PASSWORD || !EVELYN_PASSWORD || ADMIN_PASSWORD === EVELYN_PASSWORD) {
+            throw new Error('Set distinct values for the ADMIN_PASSWORD and EVELYN_PASSWORD secrets.')
           }
           JS
           account_sql=$(mktemp)
           trap 'rm -- "$account_sql"' EXIT
-          printf '%s' "$NOAH_PASSWORD" | node scripts/create-preview-account.mjs "$NOAH_EMAIL" > "$account_sql"
+          printf '%s' "$ADMIN_PASSWORD" | node scripts/create-preview-account.mjs "$NOAH_EMAIL" > "$account_sql"
           printf '%s' "$EVELYN_PASSWORD" | node scripts/create-preview-account.mjs "$EVELYN_EMAIL" >> "$account_sql"
           npx --no-install wrangler d1 execute evp-preview-auth --remote --file "$account_sql"
 
