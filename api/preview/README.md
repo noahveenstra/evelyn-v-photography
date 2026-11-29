@@ -11,8 +11,8 @@ The live project has the `PREVIEW_DB` binding and schema. Add these repository s
 | Secret | Value |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | An account-scoped API token with Pages Write and D1 Write for the account that owns `evelyn-v-photography-site` |
-| `PREVIEW_NOAH_PASSWORD` | Noah’s unique preview password, at least 16 characters |
-| `PREVIEW_EVELYN_PASSWORD` | Evelyn’s unique preview password, at least 16 characters |
+| `ADMIN_PASSWORD` | Noah’s unique preview password, at least 8 characters |
+| `EVELYN_PASSWORD` | Evelyn’s unique preview password, at least 8 characters |
 
 Open **Actions → Deploy Evelyn’s preview to Cloudflare Pages → Run workflow**. Select `main`, check **Create or rotate both preview accounts before deploying**, and enter the two email addresses for the first run. Subsequent deploys can use the existing accounts. Keep Cloudflare Access enabled through the first deployment and verification. Older deployment aliases continue to depend on Access.
 
