@@ -14,7 +14,16 @@ Set **Settings → Pages → Build and deployment → Source** to **GitHub Actio
 | `ADMIN_PASSWORD` | Noah’s unique preview password, at least 8 characters |
 | `EVELYN_PASSWORD` | Evelyn’s unique preview password, at least 8 characters |
 
-Open **Actions → Deploy Evelyn’s private preview → Run workflow**. Select `main`, check **Create or rotate both preview accounts before deploying**, and enter the two email addresses for the first run. Subsequent deploys can use the existing accounts. The expected public entry is `https://noahveenstra.github.io/evelyn-v-photography/`. Sign-in opens a Cloudflare window and returns to the GitHub Pages tab. Verify signed-out requests to the Worker’s About and photo URLs are blocked. The original Cloudflare Pages preview and its older deployment aliases continue to use Cloudflare Access.
+Open **Actions → Deploy Evelyn’s private preview → Run workflow**. Select `main`, check **Create or rotate both preview accounts before deploying**, and enter the two email addresses for the first run. Subsequent deploys can use the existing accounts. GitHub’s default entry is `https://noahveenstra.github.io/evelyn-v-photography/`, with `https://evelynvphotography.com` as the custom domain after setup. Sign-in opens a Cloudflare window and returns to the preview tab. Verify signed-out requests to the Worker’s About and photo URLs are blocked. The original Cloudflare Pages preview and its older deployment aliases continue to use Cloudflare Access.
+
+## Configure evelynvphotography.com
+
+1. Start domain verification under the GitHub account’s **Settings → Pages**. Add the TXT record GitHub provides in Cloudflare and complete verification.
+2. Set `evelynvphotography.com` as the custom domain under the repository’s **Settings → Pages**.
+3. Point the apex at GitHub Pages with DNS-only A records at `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, and `185.199.111.153`. If using `www`, add a DNS-only CNAME to `noahveenstra.github.io` so GitHub Pages can redirect it to the apex.
+4. Enable **Enforce HTTPS** when GitHub issues the certificate. Verify sign-in and protection of direct photo URLs from the custom domain.
+
+[GitHub Pages domain verification](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) · [GitHub Pages DNS setup](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
 
 ## Original Cloudflare Pages preview
 
