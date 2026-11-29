@@ -1,4 +1,4 @@
-name: Deploy Evelyn’s preview to Cloudflare Pages
+name: Deploy Evelyn’s private preview
 
 on:
   workflow_dispatch:
@@ -25,15 +25,20 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - uses: actions/configure-pages@v5
       - run: npm ci
       - run: node --test api/test/preview-auth.test.mjs
-      - run: node scripts/build-editorial-starter.mjs
+      - run: node scripts/build-editorial-starter.mjs --worker-assets
+      - run: node scripts/build-github-preview.mjs
 
       - name: Provision preview accounts
         if: inputs.provision_accounts
@@ -60,7 +65,7 @@ jobs:
           printf '%s' "$EVELYN_PASSWORD" | node scripts/create-preview-account.mjs "$EVELYN_EMAIL" >> "$account_sql"
           npx --no-install wrangler d1 execute evp-preview-auth --remote --file "$account_sql"
 
-      - name: Check preview accounts and deploy
+      - name: Check preview accounts and deploy the Cloudflare Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ea28a18adc5411888d07d9271ef0765b
@@ -75,6 +80,21 @@ jobs:
               echo "::error::Verify D1 access and provision both preview accounts before deploying."
               exit 1
             }
-          npx --no-install wrangler pages deploy dist/editorial-starter \
-            --project-name=evelyn-v-photography-site --branch=main --commit-hash="$GITHUB_SHA"
-          echo '[Open the protected preview](https://evelyn-v-photography-site.pages.dev/)' >> "$GITHUB_STEP_SUMMARY"
+          npx --no-install wrangler deploy --config api/preview/wrangler.jsonc
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/github-preview
+
+  publish:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

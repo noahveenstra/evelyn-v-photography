@@ -1,22 +1,22 @@
 # Editorial preview sign-in
 
-The Pages build packages `api/preview/worker.mjs` as `_worker.js`. The Worker handles every page and asset request and forwards it to Pages only after checking an active preview session. Its single binding, `PREVIEW_DB`, is a dedicated D1 database for preview accounts, sessions, and login limits.
+GitHub Pages publishes the preview’s interface, styles, and fonts. A Cloudflare Worker presents the sign-in form and supplies the About page, portfolio, and photos after it verifies a session. Its `PREVIEW_DB` binding stores preview accounts, sessions, and login limits. The protected files are uploaded only to the Worker, with Worker-first routing on every path.
 
 Preview accounts have access to the editorial site. CMS and CRM administrator authorization stays in the separate API Worker. Use individual account emails and unique passwords for Evelyn and Noah. Passwords are salted and hashed. Sessions expire after 12 hours and end immediately on sign-out, password rotation, or account removal.
 
 ## Deploy from GitHub
 
-The live project has the `PREVIEW_DB` binding and schema. Add these repository secrets in **Settings → Secrets and variables → Actions**.
+Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The existing `evp-preview-auth` database already has the schema. Set these repository secrets in **Settings → Secrets and variables → Actions**.
 
 | Secret | Value |
 | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | An account-scoped API token with Pages Write and D1 Write for the account that owns `evelyn-v-photography-site` |
+| `CLOUDFLARE_API_TOKEN` | An account-scoped API token with Workers Scripts Write and D1 Write |
 | `ADMIN_PASSWORD` | Noah’s unique preview password, at least 8 characters |
 | `EVELYN_PASSWORD` | Evelyn’s unique preview password, at least 8 characters |
 
-Open **Actions → Deploy Evelyn’s preview to Cloudflare Pages → Run workflow**. Select `main`, check **Create or rotate both preview accounts before deploying**, and enter the two email addresses for the first run. Subsequent deploys can use the existing accounts. Keep Cloudflare Access enabled through the first deployment and verification. Older deployment aliases continue to depend on Access.
+Open **Actions → Deploy Evelyn’s private preview → Run workflow**. Select `main`, check **Create or rotate both preview accounts before deploying**, and enter the two email addresses for the first run. Subsequent deploys can use the existing accounts. The expected public entry is `https://noahveenstra.github.io/evelyn-v-photography/`. Sign-in opens a Cloudflare window and returns to the GitHub Pages tab. Verify signed-out requests to the Worker’s About and photo URLs are blocked. The original Cloudflare Pages preview and its older deployment aliases continue to use Cloudflare Access.
 
-## Provision and deploy
+## Original Cloudflare Pages preview
 
 1. In the Cloudflare account that owns `evelyn-v-photography-site`, create a dedicated preview D1 database and apply `api/preview/schema.sql`. Add its `PREVIEW_DB` binding to the intended Pages environment.
 2. Run the following from the repository root once per account using Bash. Repeat it to rotate a password and revoke its sessions. Share the new password through an approved password manager.

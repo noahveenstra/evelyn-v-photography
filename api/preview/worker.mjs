@@ -123,7 +123,26 @@ ${error ? `<p role="alert">${error}</p>` : ''}
   })
 }
 
-async function signIn(request, url, db, now) {
+function handoffPage(token, origin, cookie) {
+  const nonce = base64(crypto.getRandomValues(new Uint8Array(18)))
+  const message = JSON.stringify({ type: 'evp-preview-session', token })
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Evelyn V Photography</title><p>You’re signed in. Return to the preview tab.</p>
+<script nonce="${nonce}">
+  if (window.opener) {
+    window.opener.postMessage(${message}, ${JSON.stringify(origin)});
+    window.close();
+  }
+</script></html>`
+  return secureResponse(html, 200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'`,
+    'Referrer-Policy': 'no-referrer',
+    'Set-Cookie': cookie,
+  })
+}
+
+async function signIn(request, url, db, now, frontendOrigin) {
   const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'unknown')
   const [, limit] = await db.batch([
     db.prepare('DELETE FROM preview_login_limits WHERE reset_at <= ?').bind(now),
@@ -151,25 +170,37 @@ async function signIn(request, url, db, now) {
       .bind(await digest(token), now + SESSION_SECONDS, email, account.password_hash),
   ])
   if (!session.meta.changes) return signInPage(401, 'That email or password isn’t right.')
-  return redirect(targetUrl(url.origin, url.searchParams.get('next')), `${COOKIE}=${token}; Max-Age=${SESSION_SECONDS}; ${cookieOptions}`)
+  const cookie = `${COOKIE}=${token}; Max-Age=${SESSION_SECONDS}; ${cookieOptions}`
+  if (frontendOrigin && url.searchParams.get('client') === 'github-pages') {
+    return handoffPage(token, frontendOrigin, cookie)
+  }
+  return redirect(targetUrl(url.origin, url.searchParams.get('next')), cookie)
 }
 
-async function handle(request, { PREVIEW_DB: db, ASSETS: assets }) {
+async function handle(request, { PREVIEW_DB: db, ASSETS: assets, FRONTEND_ORIGIN: frontendOrigin }, fromFrontend) {
   if (!db || !assets) return secureResponse('The preview is unavailable.', 503)
   const url = new URL(request.url)
   const { method } = request
   const now = Math.floor(Date.now() / 1000)
-  const token = sessionToken(request)
+  const token = fromFrontend
+    ? /^Bearer ([\w-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1]
+    : sessionToken(request)
   const safeMethod = method === 'GET' || method === 'HEAD'
   const sameOrigin = request.headers.get('Origin') === url.origin
 
+  if (fromFrontend && method === 'OPTIONS') return secureResponse(null, 204, {
+    'Access-Control-Allow-Methods': 'GET, HEAD, POST',
+    'Access-Control-Allow-Headers': 'Authorization',
+  })
+
   if (url.pathname === '/sign-in') {
     if (safeMethod) return signInPage(200, '', method === 'HEAD')
-    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now)
+    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now, frontendOrigin)
     return secureResponse('Sign-in must come from this preview.', 403)
   }
-  if (url.pathname === '/sign-out' && method === 'POST' && sameOrigin) {
+  if (url.pathname === '/sign-out' && method === 'POST' && (sameOrigin || fromFrontend)) {
     if (token) await db.prepare('DELETE FROM preview_sessions WHERE token_hash = ?').bind(await digest(token)).run()
+    if (fromFrontend) return secureResponse(null, 204)
     return redirect('/sign-in', `${COOKIE}=; Max-Age=0; ${cookieOptions}`)
   }
 
@@ -177,6 +208,7 @@ async function handle(request, { PREVIEW_DB: db, ASSETS: assets }) {
   const session = token && await db.prepare('SELECT 1 FROM preview_sessions WHERE token_hash = ? AND expires_at > ?')
     .bind(await digest(token), now).first()
   if (!session) {
+    if (fromFrontend) return secureResponse('Sign in to view the preview.', 401)
     const login = new URL('/sign-in', url.origin)
     login.searchParams.set('next', url.pathname + url.search)
     return redirect(login.href)
@@ -188,8 +220,12 @@ async function handle(request, { PREVIEW_DB: db, ASSETS: assets }) {
 
 export default {
   async fetch(request, env) {
+    const fromFrontend = !!env.FRONTEND_ORIGIN && request.headers.get('Origin') === env.FRONTEND_ORIGIN
     try {
-      return await handle(request, env)
+      const result = await handle(request, env, fromFrontend)
+      result.headers.append('Vary', 'Origin')
+      if (fromFrontend) result.headers.set('Access-Control-Allow-Origin', env.FRONTEND_ORIGIN)
+      return result
     } catch {
       return secureResponse('The preview is unavailable.', 503)
     }

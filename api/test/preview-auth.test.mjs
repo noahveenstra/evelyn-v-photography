@@ -5,6 +5,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import preview, { hashPreviewPassword } from '../preview/worker.mjs'
 
 const origin = 'https://preview.example.test'
+const frontend = 'https://pages.example.test'
 const account = 'owner@example.test'
 const password = 'local-only test credential'
 const assetPaths = ['/', '/about/', '/about/index.html', '/site.css', '/fonts/font-1.ttf', '/images/photo-04.webp', '/_worker.js']
@@ -26,6 +27,7 @@ test('preview login protects pages and assets, limits attempts and revokes sessi
       scriptPath: 'api/preview/worker.mjs',
       compatibilityDate: '2026-11-23',
       d1Databases: ['PREVIEW_DB'],
+      bindings: { FRONTEND_ORIGIN: frontend },
       serviceBindings: {
         ASSETS(request) {
           const path = new URL(request.url).pathname
@@ -124,4 +126,28 @@ test('preview login protects pages and assets, limits attempts and revokes sessi
   const freshCookie = fresh.headers.get('Set-Cookie').split(';')[0]
   await db.prepare('UPDATE preview_sessions SET expires_at = 0').run()
   assert.equal((await request('/about/', { headers: { Cookie: freshCookie } })).status, 303)
+
+  const preflight = await request('/about/', { method: 'OPTIONS', headers: { Origin: frontend } })
+  assert.equal(preflight.status, 204)
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), frontend)
+  assert.equal(preflight.headers.get('Access-Control-Allow-Headers'), 'Authorization')
+  assert.equal((await request('/images/photo-04.webp', { headers: { Origin: frontend } })).status, 401)
+  assert.equal((await request('/about/', { headers: { Origin: 'https://foreign.example' } }))
+    .headers.get('Access-Control-Allow-Origin'), null)
+
+  const handoff = await submit('/sign-in?client=github-pages', account, 'another local-only test credential')
+  assert.equal(handoff.status, 200)
+  assert.match(handoff.headers.get('Content-Security-Policy'), /script-src 'nonce-/)
+  const html = await handoff.text()
+  const bearer = /"token":"([\w-]{43})"/.exec(html)?.[1]
+  assert.ok(bearer)
+  assert.ok(html.includes(JSON.stringify(frontend)))
+  const headers = { Origin: frontend, Authorization: `Bearer ${bearer}` }
+  const view = await request('/about/', { headers })
+  assert.equal(view.status, 200)
+  assert.equal(view.headers.get('Access-Control-Allow-Origin'), frontend)
+  assert.equal(view.headers.get('Cache-Control'), 'private, no-store')
+  assert.equal((await request('/about/', { headers: { ...headers, Origin: 'https://foreign.example' } })).status, 303)
+  assert.equal((await request('/sign-out', { method: 'POST', headers })).status, 204)
+  assert.equal((await request('/about/', { headers })).status, 401)
 })
