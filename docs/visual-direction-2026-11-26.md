@@ -6,6 +6,12 @@ Authenticity is the central test for the design. It should feel personal, well-l
 
 Use Anika B Photography's homepage as the strongest reference for how copy, photographs, and small design details layer together to create authenticity. Evelyn called out its grainy texture and typewriter-adjacent typography. Translate those qualities into Evelyn's own visual voice; do not reproduce Anika's exact site or assets.
 
+## Homepage reference checked November 30, 2026
+
+The shared link resolves to Anika B Photography’s homepage. The 1440px desktop capture showed prints staggered around a centered headline. At 390px, one portrait led the page, with the headline and location below. The next section used yellow-green paper texture and a stamp-like portrait frame. [Shared reference](https://share.google/V0lKdp0FTFuAdWPRm) · [Anika B Photography](https://anikabphotography.com/)
+
+Evelyn’s homepage uses her own photographs around her tagline on wide screens and opens with a single photograph on narrow screens. A marigold paper section introduces Evelyn just below the opening. The display type is Averia Serif Libre, with Instrument Sans for navigation and body copy and a small typewriter-style location line.
+
 ## Homepage and supporting pages
 
 - Build the homepage as one continuous editorial scroll, with layered copy, photographs, and small design elements.

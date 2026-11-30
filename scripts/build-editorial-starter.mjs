@@ -5,7 +5,7 @@ const root = process.cwd();
 const out = path.join(root, "dist", "editorial-starter");
 const source = path.join(root, "concepts", "editorial-starter");
 const imageNames = [
-  "photo-03.webp", "photo-04.webp", "photo-05.webp", "photo-12.webp",
+  "photo-03.webp", "photo-04.webp", "photo-05.webp", "photo-08.webp", "photo-12.webp",
   "photo-15.webp", "photo-16.webp", "photo-19.webp", "photo-20.webp", "photo-21.webp",
 ];
 
