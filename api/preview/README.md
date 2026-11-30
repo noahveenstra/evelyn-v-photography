@@ -2,7 +2,7 @@
 
 GitHub Pages publishes the preview’s interface, styles, and fonts. A Cloudflare Worker presents the sign-in form and supplies the About page, portfolio, and photos after it verifies a session. Its `PREVIEW_DB` binding stores preview accounts, sessions, and login limits. The protected files are uploaded only to the Worker, with Worker-first routing on every path.
 
-Preview accounts have access to the editorial site. CMS and CRM administrator authorization stays in the separate API Worker. Use individual account emails and unique passwords for Evelyn and Noah. Passwords are salted and hashed. Sessions expire after 12 hours and end immediately on sign-out, password rotation, or account removal.
+Preview accounts have access to the editorial site. CMS and CRM administrator authorization stays in the separate API Worker. Use individual account emails and unique passwords for Evelyn and Noah. Passwords are salted and hashed. At `evelynvphotography.com`, the preview remembers sign-in in the same browser for up to 30 days using a secure, HttpOnly cookie on `preview-auth.evelynvphotography.com`. Sessions end immediately on sign-out, password rotation, or account removal. The original Worker hostname still supports the 12-hour session and the GitHub Pages fallback.
 
 ## Deploy from GitHub
 
@@ -22,6 +22,7 @@ Open **Actions → Deploy Evelyn’s private preview → Run workflow**. Select 
 2. Set `evelynvphotography.com` as the custom domain under the repository’s **Settings → Pages**.
 3. Point the apex at GitHub Pages with DNS-only A records at `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, and `185.199.111.153`. If using `www`, add a DNS-only CNAME to `noahveenstra.github.io` so GitHub Pages can redirect it to the apex.
 4. Enable **Enforce HTTPS** when GitHub issues the certificate. Verify sign-in and protection of direct photo URLs from the custom domain.
+5. Attach `preview-auth.evelynvphotography.com` as a Cloudflare Workers custom domain on `evp-editorial-preview`. Cloudflare manages the DNS record and TLS certificate. Verify the GitHub Pages preview restores a signed-in session after reload and a new browser tab, and that sign-out ends it.
 
 [GitHub Pages domain verification](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) · [GitHub Pages DNS setup](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
 
