@@ -9,6 +9,7 @@ const paths = new Set(['/', '/about/'])
 
 let session
 let pending
+let requestedPath
 let imageUrls = []
 
 function releaseImages(urls) {
@@ -50,9 +51,21 @@ async function render() {
   pending?.abort()
   const request = new AbortController()
   pending = request
+  requestedPath = location.pathname
   const staged = []
+  const deferred = new Map()
+  const loadPhoto = async (photo, source) => {
+    const image = await workerRequest(source, 'GET', request.signal)
+    if (image.status === 401 && !request.signal.aborted) showCover('Your session expired. Sign in to continue.')
+    if (!image.ok) throw new Error('Preview image unavailable')
+    const blob = await image.blob()
+    if (request.signal.aborted) return
+    photo.removeAttribute('loading')
+    photo.src = URL.createObjectURL(blob)
+    staged.push(photo.src)
+  }
   try {
-    const current = '/' + location.pathname.slice(root.pathname.length).replace(/index\.html$/, '')
+    const current = '/' + requestedPath.slice(root.pathname.length).replace(/index\.html$/, '')
     const response = await workerRequest(paths.has(current) ? current : '/', 'GET', request.signal)
     if (response.status === 401) return showCover('Your session expired. Sign in to continue.')
     if (!response.ok) throw new Error('Preview page unavailable')
@@ -62,25 +75,42 @@ async function render() {
     for (const link of content.querySelectorAll('a[href^="/"]:not([href^="//"])')) {
       link.href = new URL(link.getAttribute('href').slice(1), root).href
     }
-    const photos = await Promise.allSettled([...content.querySelectorAll('img')].map(async photo => {
+    const eager = []
+    for (const photo of content.querySelectorAll('img')) {
       const source = photo.getAttribute('src')
-      const image = await workerRequest(source, 'GET', request.signal)
-      if (!image.ok) throw new Error('Preview image unavailable')
-      photo.src = URL.createObjectURL(await image.blob())
-      staged.push(photo.src)
-    }))
+      photo.removeAttribute('src')
+      if (photo.loading === 'lazy') deferred.set(photo, source)
+      else eager.push(loadPhoto(photo, source))
+    }
+    const photos = await Promise.allSettled(eager)
     if (photos.some(photo => photo.status === 'rejected')) throw new Error('Preview images unavailable')
     if (request.signal.aborted) return
     preview.replaceChildren(...content.querySelectorAll('header, main, footer'))
     releaseImages(imageUrls)
-    imageUrls = staged.splice(0)
+    imageUrls = staged
     document.title = current === '/about/' ? 'About Evelyn | Evelyn V Photography' : 'Evelyn V Photography'
-    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()
+    const anchor = document.getElementById(location.hash.slice(1))
+    const focusTarget = anchor ?? preview.querySelector('main')
+    focusTarget?.focus({ preventScroll: true })
+    if (anchor) anchor.scrollIntoView()
     else window.scrollTo(0, 0)
+
+    if (deferred.size) {
+      const observer = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue
+          observer.unobserve(target)
+          void loadPhoto(target, deferred.get(target)).catch(() => {})
+          deferred.delete(target)
+        }
+      }, { rootMargin: '450px 0px' })
+      request.signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+      for (const photo of deferred.keys()) observer.observe(photo)
+    }
   } catch {
     if (!request.signal.aborted) showCover('The preview couldn’t load. Sign in to try again.')
   } finally {
-    releaseImages(staged)
+    if (staged !== imageUrls) releaseImages(staged)
   }
 }
 
@@ -117,7 +147,7 @@ preview.addEventListener('submit', async event => {
 })
 
 window.addEventListener('popstate', () => {
-  if (session) void render()
+  if (session && location.pathname !== requestedPath) void render()
 })
 
 loadSignIn()

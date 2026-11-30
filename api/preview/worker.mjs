@@ -99,20 +99,24 @@ function signInPage(status = 200, error = '', head = false, frameOrigin) {
 <title>Sign in | Evelyn V Photography</title>
 <style>
   * { box-sizing: border-box; }
-  body { display: grid; place-items: center; min-height: 100svh; margin: 0; padding: ${frameOrigin ? '0' : '1.5rem'}; background: #f2efe8; color: #25251f; font: 1rem/1.5 system-ui, sans-serif; }
-  main { width: min(100%, 26rem); border: 1px solid #bdb7a9; padding: clamp(1.25rem, 5vw, 2.5rem); }
-  h1 { margin: 0 0 1.5rem; font: 2.25rem/1.1 Georgia, serif; }
-  label { display: block; margin-top: 1rem; }
-  input, button { min-height: 2.75rem; width: 100%; padding: .5rem .65rem; border: 1px solid #25251f; border-radius: 0; font: inherit; }
-  input { background: #fffdf8; color: #25251f; }
-  button { margin-top: 1.5rem; background: #25251f; color: #fffdf8; cursor: pointer; }
-  :focus-visible { outline: 2px solid #9a3c32; outline-offset: 3px; }
-  [role="alert"] { color: #8c3027; }
+  body { display: grid; place-items: center; min-height: 100svh; margin: 0; padding: ${frameOrigin ? '.375rem' : '1.5rem'}; background: #f7f2e7; color: #312e24; font: 1rem/1.5 system-ui, sans-serif; }
+  main { width: min(100%, 27rem); padding: clamp(1rem, 5vw, 2.25rem); border-block: 1px solid #cbbda6; }
+  h1 { margin: .35rem 0 .7rem; font: clamp(1.75rem, 7vw, 2.35rem)/1.1 Georgia, serif; }
+  p { margin: 0; }
+  .brand { color: #893e2d; font-size: .8rem; font-weight: 600; }
+  label { display: block; margin: 1rem 0 .2rem; }
+  input, button { min-height: 2.75rem; width: 100%; padding: .5rem .65rem; border: 1px solid #625a4b; border-radius: 0; font: inherit; }
+  input { background: #fffaf0; color: #312e24; }
+  button { margin-top: 1.35rem; background: #384131; color: #f7f2e7; cursor: pointer; }
+  button:hover { background: #312e24; }
+  :focus-visible { outline: 2px solid #893e2d; outline-offset: 3px; }
+  [role="alert"] { margin-top: .85rem; color: #893e2d; }
 </style></head><body><main>
-<p>Evelyn V Photography</p><h1>Sign in to the preview</h1>
+<p class="brand">Evelyn V Photography</p><h1>Sign in to the preview</h1>
+<p>Use the email and password for your preview account.</p>
 ${error ? `<p role="alert">${error}</p>` : ''}
 <form method="post">
-  <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
+  <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" spellcheck="false" maxlength="254" required>
   <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
   <button type="submit">Sign in</button>
 </form></main></body></html>`
