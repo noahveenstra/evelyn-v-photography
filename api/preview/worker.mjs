@@ -1,5 +1,6 @@
 const COOKIE = '__Host-evp-preview'
 const SESSION_SECONDS = 12 * 60 * 60
+const REMEMBERED_SESSION_SECONDS = 30 * 24 * 60 * 60
 const LOGIN_WINDOW = 15 * 60
 const MAX_ATTEMPTS = 10
 const MAX_FORM_BYTES = 4096
@@ -8,6 +9,7 @@ const DUMMY_HASH = 'AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 const encoder = new TextEncoder()
 
 const cookieOptions = 'Path=/; HttpOnly; Secure; SameSite=Lax'
+const clearCookie = `${COOKIE}=; Max-Age=0; ${cookieOptions}`
 
 function base64(bytes) {
   return btoa(String.fromCharCode(...bytes))
@@ -93,7 +95,7 @@ async function readForm(request) {
   }
 }
 
-function signInPage(status = 200, error = '', head = false, frameOrigin) {
+function signInPage(status = 200, error = '', head = false, frameOrigin, remember = false) {
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in | Evelyn V Photography</title>
@@ -109,6 +111,7 @@ function signInPage(status = 200, error = '', head = false, frameOrigin) {
   input { background: #fffaf0; color: #312e24; }
   button { margin-top: 1.35rem; background: #384131; color: #f7f2e7; cursor: pointer; }
   button:hover { background: #312e24; }
+  .session-note { margin-top: .75rem; color: #625a4b; font-size: .875rem; }
   :focus-visible { outline: 2px solid #893e2d; outline-offset: 3px; }
   [role="alert"] { margin-top: .85rem; color: #893e2d; }
 </style></head><body><main>
@@ -119,6 +122,7 @@ ${error ? `<p role="alert">${error}</p>` : ''}
   <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" spellcheck="false" maxlength="254" required>
   <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
   <button type="submit">Sign in</button>
+  ${remember ? '<p class="session-note">This browser stays signed in for up to 30 days.</p>' : ''}
 </form></main></body></html>`
   return secureResponse(head ? null : html, status, {
     'Content-Type': 'text/html; charset=utf-8',
@@ -127,9 +131,9 @@ ${error ? `<p role="alert">${error}</p>` : ''}
   })
 }
 
-function handoffPage(token, origin, cookie, embedded) {
+function handoffPage(token, origin, cookie, embedded, remember) {
   const nonce = base64(crypto.getRandomValues(new Uint8Array(18)))
-  const message = JSON.stringify({ type: 'evp-preview-session', token })
+  const message = JSON.stringify(remember ? { type: 'evp-preview-ready' } : { type: 'evp-preview-session', token })
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Evelyn V Photography</title><p>${embedded ? 'Loading the preview…' : 'You’re signed in. Return to the preview tab.'}</p>
 <script nonce="${nonce}">
@@ -143,12 +147,12 @@ function handoffPage(token, origin, cookie, embedded) {
     'Content-Type': 'text/html; charset=utf-8',
     'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; frame-ancestors ${embedded ? origin : "'none'"}; base-uri 'none'`,
     'Referrer-Policy': 'no-referrer',
-    ...(embedded ? {} : { 'Set-Cookie': cookie }),
+    ...(!embedded || remember ? { 'Set-Cookie': cookie } : {}),
   })
 }
 
-async function signIn(request, url, db, now, handoffOrigin, embedded) {
-  const problem = (status, error) => signInPage(status, error, false, embedded ? handoffOrigin : undefined)
+async function signIn(request, url, db, now, handoffOrigin, embedded, remember) {
+  const problem = (status, error) => signInPage(status, error, false, embedded ? handoffOrigin : undefined, remember)
   const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'unknown')
   const [, limit] = await db.batch([
     db.prepare('DELETE FROM preview_login_limits WHERE reset_at <= ?').bind(now),
@@ -169,24 +173,27 @@ async function signIn(request, url, db, now, handoffOrigin, embedded) {
   if (!account || !valid) return problem(401, 'That email or password isn’t right.')
 
   const token = base64(crypto.getRandomValues(new Uint8Array(32))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+  const lifetime = remember ? REMEMBERED_SESSION_SECONDS : SESSION_SECONDS
   const [, session] = await db.batch([
     db.prepare('DELETE FROM preview_sessions WHERE expires_at <= ?').bind(now),
     db.prepare(`INSERT INTO preview_sessions (token_hash, email, expires_at)
       SELECT ?, email, ? FROM preview_accounts WHERE email = ? AND password_hash = ?`)
-      .bind(await digest(token), now + SESSION_SECONDS, email, account.password_hash),
+      .bind(await digest(token), now + lifetime, email, account.password_hash),
   ])
   if (!session.meta.changes) return problem(401, 'That email or password isn’t right.')
-  const cookie = `${COOKIE}=${token}; Max-Age=${SESSION_SECONDS}; ${cookieOptions}`
-  if (handoffOrigin) return handoffPage(token, handoffOrigin, cookie, embedded)
+  const cookie = `${COOKIE}=${token}; Max-Age=${lifetime}; ${cookieOptions}`
+  if (handoffOrigin) return handoffPage(token, handoffOrigin, cookie, embedded, remember)
   return redirect(targetUrl(url.origin, url.searchParams.get('next')), cookie)
 }
 
-async function handle(request, { PREVIEW_DB: db, ASSETS: assets }, frontendOrigins, fromFrontend) {
+async function handle(request, env, frontendOrigins, fromFrontend, cookieSite) {
+  const { PREVIEW_DB: db, ASSETS: assets } = env
   if (!db || !assets) return secureResponse('The preview is unavailable.', 503)
   const url = new URL(request.url)
   const { method } = request
   const now = Math.floor(Date.now() / 1000)
-  const token = fromFrontend
+  const useCookie = cookieSite && request.headers.get('Origin') === cookieSite
+  const token = fromFrontend && !useCookie
     ? /^Bearer ([\w-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1]
     : sessionToken(request)
   const safeMethod = method === 'GET' || method === 'HEAD'
@@ -204,14 +211,15 @@ async function handle(request, { PREVIEW_DB: db, ASSETS: assets }, frontendOrigi
       if (!frontendOrigins.includes(handoffOrigin)) return secureResponse('This preview URL is unavailable.', 403)
     }
     const embedded = !!handoffOrigin && url.searchParams.get('embed') === '1'
-    if (safeMethod) return signInPage(200, '', method === 'HEAD', embedded ? handoffOrigin : undefined)
-    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now, handoffOrigin, embedded)
+    const remember = !!cookieSite && (!handoffOrigin || (embedded && handoffOrigin === cookieSite))
+    if (safeMethod) return signInPage(200, '', method === 'HEAD', embedded ? handoffOrigin : undefined, remember)
+    if (method === 'POST' && sameOrigin) return signIn(request, url, db, now, handoffOrigin, embedded, remember)
     return secureResponse('Sign-in must come from this preview.', 403)
   }
   if (url.pathname === '/sign-out' && method === 'POST' && (sameOrigin || fromFrontend)) {
     if (token) await db.prepare('DELETE FROM preview_sessions WHERE token_hash = ?').bind(await digest(token)).run()
-    if (fromFrontend) return secureResponse(null, 204)
-    return redirect('/sign-in', `${COOKIE}=; Max-Age=0; ${cookieOptions}`)
+    if (fromFrontend) return secureResponse(null, 204, useCookie ? { 'Set-Cookie': clearCookie } : undefined)
+    return redirect('/sign-in', clearCookie)
   }
 
   if (!safeMethod) return secureResponse('This action is unavailable.', 405, { Allow: 'GET, HEAD' })
@@ -233,13 +241,16 @@ export default {
     const frontendOrigins = [env.FRONTEND_ORIGIN, env.CUSTOM_FRONTEND_ORIGIN].filter(Boolean)
     const origin = request.headers.get('Origin')
     const fromFrontend = frontendOrigins.includes(origin)
+    const cookieSite = new URL(request.url).origin === env.PREVIEW_COOKIE_API_ORIGIN ? env.CUSTOM_FRONTEND_ORIGIN : undefined
+    let result
     try {
-      const result = await handle(request, env, frontendOrigins, fromFrontend)
-      result.headers.append('Vary', 'Origin')
-      if (fromFrontend) result.headers.set('Access-Control-Allow-Origin', origin)
-      return result
+      result = await handle(request, env, frontendOrigins, fromFrontend, cookieSite)
     } catch {
-      return secureResponse('The preview is unavailable.', 503)
+      result = secureResponse('The preview is unavailable.', 503)
     }
+    result.headers.append('Vary', 'Origin')
+    if (fromFrontend) result.headers.set('Access-Control-Allow-Origin', origin)
+    if (cookieSite && origin === cookieSite) result.headers.set('Access-Control-Allow-Credentials', 'true')
+    return result
   }
 }

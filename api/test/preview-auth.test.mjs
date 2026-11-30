@@ -5,6 +5,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import preview, { hashPreviewPassword } from '../preview/worker.mjs'
 
 const origin = 'https://preview.example.test'
+const cookieApi = 'https://auth.site.example.test'
 const frontend = 'https://pages.example.test'
 const customFrontend = 'https://site.example.test'
 const account = 'owner@example.test'
@@ -28,7 +29,7 @@ test('preview login protects pages and assets, limits attempts and revokes sessi
       scriptPath: 'api/preview/worker.mjs',
       compatibilityDate: '2026-11-23',
       d1Databases: ['PREVIEW_DB'],
-      bindings: { FRONTEND_ORIGIN: frontend, CUSTOM_FRONTEND_ORIGIN: customFrontend },
+      bindings: { FRONTEND_ORIGIN: frontend, CUSTOM_FRONTEND_ORIGIN: customFrontend, PREVIEW_COOKIE_API_ORIGIN: cookieApi },
       serviceBindings: {
         ASSETS(request) {
           const path = new URL(request.url).pathname
@@ -188,4 +189,45 @@ test('preview login protects pages and assets, limits attempts and revokes sessi
   assert.equal((await request('/about/', { headers: { ...headers, Origin: 'https://foreign.example' } })).status, 303)
   assert.equal((await request('/sign-out', { method: 'POST', headers })).status, 204)
   assert.equal((await request('/about/', { headers })).status, 401)
+
+  const rememberedRequest = (path, init = {}) => mf.dispatchFetch(cookieApi + path, { redirect: 'manual', ...init })
+  const rememberedLogin = () => rememberedRequest(embeddedPath, {
+    method: 'POST',
+    headers: { Origin: cookieApi, 'CF-Connecting-IP': '192.0.2.3' },
+    body: new URLSearchParams({ email: account, password: 'another local-only test credential' }),
+  })
+  const signedOut = await rememberedRequest('/about/', { headers: { Origin: customFrontend } })
+  assert.equal(signedOut.status, 401)
+  assert.equal(signedOut.headers.get('Access-Control-Allow-Credentials'), 'true')
+  assert.equal(signedOut.headers.get('Access-Control-Allow-Origin'), customFrontend)
+  assert.match(await (await rememberedRequest(embeddedPath)).text(), /up to 30 days/)
+
+  const remembered = await rememberedLogin()
+  assert.equal(remembered.status, 200)
+  const savedCookie = remembered.headers.get('Set-Cookie')
+  assert.match(savedCookie, /^__Host-evp-preview=[\w-]{43}; Max-Age=2592000; Path=\/; HttpOnly; Secure; SameSite=Lax$/)
+  const rememberedHtml = await remembered.text()
+  assert.match(rememberedHtml, /evp-preview-ready/)
+  assert(!rememberedHtml.includes(savedCookie.split(';')[0].split('=')[1]))
+  const rememberedHeaders = { Origin: customFrontend, Cookie: savedCookie.split(';')[0] }
+  assert.equal((await rememberedRequest('/about/', { headers: rememberedHeaders })).status, 200)
+  assert.equal((await rememberedRequest('/images/photo-04.webp', { headers: rememberedHeaders })).status, 200)
+  const otherFrontend = await rememberedRequest('/about/', { headers: { ...rememberedHeaders, Origin: frontend } })
+  assert.equal(otherFrontend.status, 401)
+  assert.equal(otherFrontend.headers.get('Access-Control-Allow-Credentials'), null)
+  const deniedLogout = await rememberedRequest('/sign-out', {
+    method: 'POST', headers: { ...rememberedHeaders, Origin: 'https://foreign.example' },
+  })
+  assert.equal(deniedLogout.status, 405)
+  const rememberedLogout = await rememberedRequest('/sign-out', { method: 'POST', headers: rememberedHeaders })
+  assert.equal(rememberedLogout.status, 204)
+  assert.match(rememberedLogout.headers.get('Set-Cookie'), /Max-Age=0/)
+  assert.equal((await rememberedRequest('/about/', { headers: rememberedHeaders })).status, 401)
+
+  const expiring = await rememberedLogin()
+  const expiringCookie = expiring.headers.get('Set-Cookie').split(';')[0]
+  const expiringHeaders = { Origin: customFrontend, Cookie: expiringCookie }
+  assert.equal((await rememberedRequest('/about/', { headers: expiringHeaders })).status, 200)
+  await db.prepare('UPDATE preview_sessions SET expires_at = 0').run()
+  assert.equal((await rememberedRequest('/about/', { headers: expiringHeaders })).status, 401)
 })

@@ -1,5 +1,8 @@
 const root = new URL('./', import.meta.url)
-const api = new URL(document.querySelector('meta[name="preview-api"]').content)
+const cookieApiValue = document.querySelector('meta[name="preview-cookie-api"]')?.content
+const cookieApi = cookieApiValue && new URL(cookieApiValue)
+const remembersSignIn = cookieApi?.protocol === location.protocol && cookieApi.hostname.endsWith(`.${location.hostname}`)
+const api = remembersSignIn ? cookieApi : new URL(document.querySelector('meta[name="preview-api"]').content)
 const preview = document.querySelector('#preview')
 const cover = preview.firstElementChild
 const status = document.querySelector('#preview-status')
@@ -7,7 +10,8 @@ const signIn = document.querySelector('#preview-sign-in')
 const secureLink = document.querySelector('#preview-secure-link')
 const paths = new Set(['/', '/about/'])
 
-let session
+let signedIn = false
+let bearerToken
 let pending
 let requestedPath
 let imageUrls = []
@@ -25,8 +29,9 @@ function loadSignIn() {
   secureLink.hidden = true
 }
 
-function showCover(message) {
-  session = undefined
+function showCover(message, focus = true) {
+  signedIn = false
+  bearerToken = undefined
   pending?.abort()
   releaseImages(imageUrls)
   imageUrls = []
@@ -34,20 +39,20 @@ function showCover(message) {
   preview.replaceChildren(cover)
   document.title = 'Private preview | Evelyn V Photography'
   loadSignIn()
-  signIn.focus()
+  if (focus) signIn.focus()
 }
 
 function workerRequest(path, method = 'GET', signal) {
   return fetch(new URL(path, api), {
     method,
     signal,
-    headers: { Authorization: `Bearer ${session}` },
-    credentials: 'omit',
+    headers: remembersSignIn ? undefined : { Authorization: `Bearer ${bearerToken}` },
+    credentials: remembersSignIn ? 'include' : 'omit',
     redirect: 'error',
   })
 }
 
-async function render() {
+async function render(restoring = false) {
   pending?.abort()
   const request = new AbortController()
   pending = request
@@ -67,7 +72,11 @@ async function render() {
   try {
     const current = '/' + requestedPath.slice(root.pathname.length).replace(/index\.html$/, '')
     const response = await workerRequest(paths.has(current) ? current : '/', 'GET', request.signal)
-    if (response.status === 401) return showCover('Your session expired. Sign in to continue.')
+    if (response.status === 401) {
+      if (restoring) return showCover('', false)
+      if (remembersSignIn && !signedIn) return showCover('Allow cookies for this site and try signing in again.')
+      return showCover('Your session expired. Sign in to continue.')
+    }
     if (!response.ok) throw new Error('Preview page unavailable')
     const template = document.createElement('template')
     template.innerHTML = await response.text()
@@ -85,6 +94,7 @@ async function render() {
     const photos = await Promise.allSettled(eager)
     if (photos.some(photo => photo.status === 'rejected')) throw new Error('Preview images unavailable')
     if (request.signal.aborted) return
+    signedIn = true
     preview.replaceChildren(...content.querySelectorAll('header, main, footer'))
     releaseImages(imageUrls)
     imageUrls = staged
@@ -115,16 +125,21 @@ async function render() {
 }
 
 window.addEventListener('message', event => {
-  if (session || event.origin !== api.origin || event.source !== signIn.contentWindow || event.data?.type !== 'evp-preview-session' ||
-      !/^[\w-]{43}$/.test(event.data.token)) return
-  session = event.data.token
+  if (signedIn || signIn.hidden || event.origin !== api.origin || event.source !== signIn.contentWindow) return
+  if (remembersSignIn) {
+    if (event.data?.type !== 'evp-preview-ready') return
+  } else {
+    if (event.data?.type !== 'evp-preview-session' || !/^[\w-]{43}$/.test(event.data.token)) return
+    bearerToken = event.data.token
+  }
+  signIn.hidden = true
   status.textContent = 'Loading the preview…'
   void render()
 })
 
 preview.addEventListener('click', event => {
   const link = event.target.closest('a')
-  if (!session || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (!signedIn || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   const url = new URL(link.href)
   if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname) || url.pathname === location.pathname) return
   if (!paths.has('/' + url.pathname.slice(root.pathname.length))) return
@@ -147,7 +162,13 @@ preview.addEventListener('submit', async event => {
 })
 
 window.addEventListener('popstate', () => {
-  if (session && location.pathname !== requestedPath) void render()
+  if (signedIn && location.pathname !== requestedPath) void render()
 })
 
-loadSignIn()
+if (remembersSignIn) {
+  secureLink.href = new URL('/', api).href
+  status.textContent = 'Checking your preview session…'
+  void render(true)
+} else {
+  loadSignIn()
+}
