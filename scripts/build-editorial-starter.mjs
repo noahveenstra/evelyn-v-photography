@@ -4,7 +4,10 @@ import path from "node:path";
 const root = process.cwd();
 const out = path.join(root, "dist", "editorial-starter");
 const source = path.join(root, "concepts", "editorial-starter");
-const imageNames = ["photo-01.webp", "photo-04.webp", "photo-05.webp", "photo-07.webp", "photo-15.webp", "photo-16.webp"];
+const imageNames = [
+  "photo-01.webp", "photo-04.webp", "photo-05.webp", "photo-07.webp",
+  "photo-12.webp", "photo-15.webp", "photo-16.webp", "photo-20.webp",
+];
 
 await rm(out, { recursive: true, force: true });
 await mkdir(path.join(out, "images"), { recursive: true });

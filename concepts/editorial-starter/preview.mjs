@@ -62,13 +62,14 @@ async function render() {
     for (const link of content.querySelectorAll('a[href^="/"]:not([href^="//"])')) {
       link.href = new URL(link.getAttribute('href').slice(1), root).href
     }
-    for (const photo of content.querySelectorAll('img')) {
+    const photos = await Promise.allSettled([...content.querySelectorAll('img')].map(async photo => {
       const source = photo.getAttribute('src')
       const image = await workerRequest(source, 'GET', request.signal)
       if (!image.ok) throw new Error('Preview image unavailable')
       photo.src = URL.createObjectURL(await image.blob())
       staged.push(photo.src)
-    }
+    }))
+    if (photos.some(photo => photo.status === 'rejected')) throw new Error('Preview images unavailable')
     if (request.signal.aborted) return
     preview.replaceChildren(...content.querySelectorAll('header, main, footer'))
     releaseImages(imageUrls)
