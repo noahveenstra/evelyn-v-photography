@@ -89,3 +89,24 @@
   font-display: swap;
   src: url(./font-12.ttf) format('truetype');
 }
+@font-face {
+  font-family: 'Averia Serif Libre';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./averia-serif-libre-regular.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Averia Serif Libre';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./averia-serif-libre-italic.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(./instrument-sans-variable.ttf) format('truetype');
+}

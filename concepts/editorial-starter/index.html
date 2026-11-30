@@ -9,87 +9,104 @@
   <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-  <header class="top home-top">
-    <a class="skip-link" href="#home-content">Skip to content</a>
-    <div class="home-wrap home-top-inner">
-      <a class="home-brand" href="/" aria-label="Evelyn V Photography home">evelynv<span>photography</span></a>
+  <header class="masthead">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page-width masthead-inner">
+      <a class="wordmark" href="/" aria-label="Evelyn V Photography home">Evelyn V.<span>Photography</span></a>
       <nav aria-label="Main">
-        <a href="#work">The work</a>
+        <a href="#work">Portfolio</a>
         <a href="/about/">About</a>
-        <a class="home-nav-inquire" href="#contact">Inquire</a>
+        <a class="nav-inquire" href="#contact">Inquire <span aria-hidden="true">↓</span></a>
       </nav>
     </div>
   </header>
 
-  <main class="home-page" id="home-content" tabindex="-1">
-    <section class="home-hero" aria-labelledby="home-title">
-      <div class="home-wrap hero-spread">
-        <div class="hero-pictures">
-          <img class="hero-portrait" src="/images/photo-01.webp" width="1200" height="1800"
-            alt="A couple leaning in close beside a tree in the evening light" fetchpriority="high">
-          <img class="hero-print" src="/images/photo-15.webp" width="1200" height="1800"
-            alt="Black-and-white portrait of a woman crossing a city street">
-        </div>
-        <div class="hero-copy">
-          <p class="home-location">Grand Rapids, Michigan</p>
-          <h1 id="home-title">Portraits filled with timeless editorial elegance</h1>
-          <p>Warm, candid photographs for weddings, elopements, and couples.</p>
-          <a class="home-link" href="#work">Explore the work</a>
-        </div>
+  <main id="main" tabindex="-1">
+    <section class="page-width cover" aria-labelledby="cover-title">
+      <div class="cover-copy">
+        <h1 id="cover-title">Portraits filled with <em>timeless editorial elegance</em></h1>
+        <p>Wedding, couple &amp; portrait photography in Grand Rapids, Michigan</p>
       </div>
+      <div class="cover-pictures">
+        <img class="cover-field" src="/images/photo-03.webp" width="1200" height="1800"
+          alt="A couple holding hands as they run across a field at dusk" fetchpriority="high">
+        <img class="cover-portrait" src="/images/photo-05.webp" width="1200" height="1800"
+          alt="A woman in a dark dress leaning against a sunlit city wall">
+      </div>
+      <a class="text-link cover-link" href="#work">Explore the portfolio <span aria-hidden="true">↓</span></a>
     </section>
 
-    <section class="home-work" id="work" aria-labelledby="work-title">
-      <div class="home-wrap">
-        <h2 id="work-title">Selected work</h2>
-        <div class="work-spread">
-          <article class="work-piece">
-            <img src="/images/photo-16.webp" width="1088" height="1800"
-              alt="A newly married couple standing together beside a garden path" loading="lazy" decoding="async">
-            <h3>Weddings &amp; elopements</h3>
-          </article>
-          <article class="work-piece">
-            <img src="/images/photo-12.webp" width="1200" height="1800"
-              alt="A close portrait of a couple kissing among bare trees" loading="lazy" decoding="async">
-            <h3>Couples &amp; engagements</h3>
-          </article>
-          <article class="work-piece">
-            <img src="/images/photo-20.webp" width="1200" height="1800"
-              alt="A woman in a graduation stole and long brown coat on the steps of a brick building" loading="lazy" decoding="async">
-            <h3>Editorial portraits</h3>
-          </article>
-        </div>
+    <section class="page-width portfolio" id="work" tabindex="-1" aria-labelledby="work-title">
+      <div class="portfolio-heading">
+        <h2 id="work-title">The portfolio</h2>
+        <nav aria-label="Portfolio categories">
+          <a href="#weddings">Weddings</a>
+          <a href="#couples">Couples</a>
+          <a href="#portraits">Portraits</a>
+        </nav>
       </div>
+
+      <article class="collection" id="weddings" tabindex="-1">
+        <div class="collection-title">
+          <h3>Weddings &amp; elopements</h3>
+        </div>
+        <div class="collection-photos wedding-photos">
+          <img src="/images/photo-16.webp" width="1088" height="1800"
+            alt="A newly married couple standing together beside a garden path" loading="lazy" decoding="async">
+          <img src="/images/photo-21.webp" width="1500" height="1706"
+            alt="Pink lilies in soft light" loading="lazy" decoding="async">
+        </div>
+      </article>
+
+      <article class="collection" id="couples" tabindex="-1">
+        <div class="collection-title">
+          <h3>Couples &amp; engagements</h3>
+        </div>
+        <div class="collection-photos couple-photos">
+          <img src="/images/photo-12.webp" width="1200" height="1800"
+            alt="A couple kissing among bare trees" loading="lazy" decoding="async">
+          <img src="/images/photo-19.webp" width="1200" height="1800"
+            alt="A couple holding hands on a walk through a grassy field" loading="lazy" decoding="async">
+        </div>
+      </article>
+
+      <article class="collection" id="portraits" tabindex="-1">
+        <div class="collection-title">
+          <h3>Editorial portraits</h3>
+        </div>
+        <div class="collection-photos portrait-photos">
+          <img src="/images/photo-20.webp" width="1200" height="1800"
+            alt="A woman in a graduation stole and long brown coat on brick steps" loading="lazy" decoding="async">
+          <img src="/images/photo-15.webp" width="1200" height="1800"
+            alt="Black-and-white portrait of a woman crossing a city street" loading="lazy" decoding="async">
+        </div>
+      </article>
     </section>
 
-    <section class="home-about" aria-labelledby="intro-title">
-      <div class="home-wrap home-about-inner">
-        <div class="home-about-copy">
+    <section class="about-band" aria-labelledby="intro-title">
+      <div class="page-width about-band-inner">
+        <img src="/images/photo-04.webp" width="1350" height="1800"
+          alt="Evelyn smiling in a garden with her camera" loading="lazy" decoding="async">
+        <div class="about-band-copy">
           <h2 id="intro-title">Hi, I’m Evelyn.</h2>
           <p>I love a portrait with a little editorial drama just as much as the photos where you’re laughing too hard to hold a pose.</p>
-          <p class="home-hand">I’ll help you figure out what to do with your hands.</p>
-          <a class="home-link" href="/about/">A little more about me</a>
-        </div>
-        <div class="home-about-print">
-          <img src="/images/photo-04.webp" width="1350" height="1800"
-            alt="Evelyn smiling in a garden with her camera" loading="lazy" decoding="async">
+          <a class="text-link" href="/about/">More about me <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
 
-    <section class="home-contact" id="contact" aria-labelledby="contact-title">
-      <div class="home-wrap home-contact-inner">
-        <h2 id="contact-title">Tell me what you’re dreaming up.</h2>
-        <a class="home-inquiry" href="https://evelynvphotography.mypixieset.com/contact/">Send an inquiry</a>
+    <section class="page-width contact" id="contact" tabindex="-1" aria-labelledby="contact-title">
+      <h2 id="contact-title">Tell me what you’re dreaming up.</h2>
+      <div>
+        <p>Share a little about what you’re planning. A date and location are helpful if you have them.</p>
+        <a class="inquiry-link" href="https://evelynvphotography.mypixieset.com/contact/">Open inquiry form <span aria-hidden="true">↗</span></a>
       </div>
     </section>
   </main>
 
-  <footer class="foot home-foot">
-    <div class="home-wrap home-foot-inner">
-      <span>Evelyn V Photography</span>
-      <form action="/sign-out" method="post"><button class="preview-signout" type="submit">Sign out</button></form>
-    </div>
+  <footer class="page-width site-footer">
+    <span>Evelyn V Photography</span>
+    <form action="/sign-out" method="post"><button class="preview-signout" type="submit">Sign out</button></form>
   </footer>
 </body>
 </html>
