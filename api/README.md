@@ -16,6 +16,18 @@ Reserve each migration filename before integration and run all pending migration
 
 Preview and production configuration names are intentionally distinct, with unfilled D1 IDs and disabled workers.dev and preview URLs. Before any separately authorized rollout, the owner must supply isolated resources and secrets in the matching environment, protect the exact API hostname and aliases with Access, and confirm the authenticated origin. Keep the existing Pages application behind Access. Missing identity configuration must deny access. Provider interfaces are exercised with in-memory test fakes. No email or challenge service is called.
 
+## Preview host protection (EVP-22)
+
+Observed December 6, 2026. The current GitHub Pages preview uses the email/password preview gate. Cloudflare Access is still configured for the legacy Cloudflare Pages hostname.
+
+| Hostname | Protection | Notes |
+| --- | --- | --- |
+| `evelynvphotography.com` | Email/password preview gate | GitHub Pages frontend shows the preview sign-in shell and uses the preview Worker for gated content. No Access application is configured for this hostname. |
+| `preview-auth.evelynvphotography.com` | Email/password preview gate | Serves the preview sign-in and session endpoint. |
+| `evp-editorial-preview.noahveenstra.workers.dev` | Email/password preview gate | Direct preview content and asset requests without a session redirect to `/sign-in`. |
+| `evelyn-v-photography-site.pages.dev` | Cloudflare Access | Legacy Cloudflare Pages hostname. An Access application and the Noah and Evelyn allow policy remain configured; signed-out requests reach the Access sign-in page. The current repository workflow does not use this hostname. |
+| `<preview-api-host>` | Not provisioned | Apply Access to each environment's admin hostname before deploying the API Worker, as tracked in EVP-60. |
+
 ## Cost envelope
 
 Workers Free includes 100,000 requests per day. D1 Free includes 5 million rows read and 100,000 written per day plus 5 GB account storage. R2 Standard includes 10 GB-month, 1 million Class A and 10 million Class B operations monthly. Additional standard storage costs $0.015/GB-month before operations. Local simulation consumes none of those quotas. Actual account usage, available quota and expected traffic require account-side confirmation.
