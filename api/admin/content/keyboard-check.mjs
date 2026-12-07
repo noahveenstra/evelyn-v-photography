@@ -15,7 +15,7 @@ export async function checkEditorKeyboard(page, origin) {
   const headings = page.getByRole('textbox', { name: 'Headline', exact: true })
   await page.goto(origin + '/api/v1/admin/content')
   await status.getByText('Saved draft loaded').waitFor()
-  const newId = page.getByRole('textbox', { name: 'New page ID' })
+  const newId = page.getByRole('textbox', { name: 'Page address' })
   await tabTo(newId)
   await page.keyboard.type('keyboard-fixture')
   await page.keyboard.press('Tab')
@@ -40,7 +40,8 @@ export async function checkEditorKeyboard(page, origin) {
     await page.keyboard.type('Synthetic body')
     await status.getByText('Draft saved').waitFor()
     const tree = await page.locator('#canvas').ariaSnapshot()
-    for (const name of ['Headline', 'Body', 'Photo reference']) assert.ok(tree.includes('textbox "' + name + '"'))
+    for (const name of ['Headline', 'Body']) assert.ok(tree.includes('textbox "' + name + '"'))
+    assert.ok(tree.includes('button "Choose library photo"'))
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
   const sections = page.locator('#canvas section')

@@ -3,129 +3,61 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width" />
   <title>Photo library</title
   ><style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 2rem auto;
-      padding: 0 1rem;
-      max-width: 90rem;
-      font: 1rem system-ui;
-      color: #292928;
-      background: #fafaf8;
-    }
-    section,
-    fieldset,
-    article {
-      border: 1px solid #aaa;
-      padding: 1rem;
-      margin: 0.6rem 0;
-    }
-    label,
-    button {
-      display: inline-block;
-      margin: 0.3rem;
-    }
-    input,
-    select,
-    button,
-    textarea {
-      font: inherit;
-    }
-    #grid {
-      display: grid;
-      grid-template-columns: repeat(
-        auto-fill,
-        minmax(var(--thumb, 165px), 1fr)
-      );
-      gap: 0.7rem;
-    }
-    article {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    article img {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: contain;
-      background: #eee;
-    }
-    dialog {
-      max-width: 95vw;
-      max-height: 95vh;
-    }
-    dialog img {
-      max-width: 88vw;
-      max-height: 80vh;
-      display: block;
-    }
-    output {
-      display: block;
-    }
-    button {
-      cursor: pointer;
-    }
-    #viewer[open] {
-      inset: 0;
-      margin: 0;
-      width: 100vw;
-      height: 100dvh;
-      max-width: none;
-      max-height: none;
-      border: 0;
-      background: #161616;
-    }
-    #viewer img {
-      width: 100%;
-      height: calc(100% - 3rem);
-      max-width: none;
-      max-height: none;
-      object-fit: contain;
-    }
+    .media-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(13rem,16rem);gap:1rem;align-items:start}
+    .studio #drop{background:#eef0e5;border:1px dashed #8d9a82;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+    .studio #drop p{margin-top:.3rem}.studio #progress:empty{display:none}.upload-select{position:relative}
+    .upload-select input{position:absolute;inset:0;opacity:0;cursor:pointer}.upload-select:focus-within{outline:3px solid var(--focus);outline-offset:3px}
+    .media-toolbar{display:grid;grid-template-columns:minmax(9rem,2fr) repeat(3,minmax(6.6rem,1fr));gap:.55rem}
+    .media-toolbox{display:grid;gap:1rem}.media-toolbox form,.media-toolbox fieldset{display:grid;gap:.55rem}
+    .media-toolbox fieldset .actions{align-items:stretch;flex-direction:column}
+    .media-list h2{font-size:1.6rem}.media-list .gallery-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+    .studio #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--thumb,165px)),1fr));gap:.75rem}
+    .studio #grid article{padding:.55rem;border:1px solid var(--rule);border-radius:.45rem;background:var(--white);overflow-wrap:anywhere;min-width:0}
+    .studio #grid img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#e8eadf;border-radius:.3rem}
+    .studio #grid label{display:flex;align-items:start;overflow-wrap:anywhere;margin:.5rem 0}
+    .studio #grid button{margin:.25rem .2rem 0 0;padding:.36rem .52rem;min-height:2.3rem}
+    .studio #grid .empty{grid-column:1/-1}
+    .studio #inspector form{display:grid;gap:.65rem}.studio #inspector fieldset{display:grid;gap:.45rem}
+    .studio #viewer[open]{inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;background:#151c16}
+    .studio #viewer img{width:100%;height:calc(100% - 3rem);object-fit:contain}
+    .studio.picker .studio-shell{display:block}.studio.picker .studio-rail{display:none}
+    @media(max-width:1050px){.media-layout{grid-template-columns:1fr}.media-toolbox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:710px){.media-toolbar,.media-toolbox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:440px){.media-toolbox{grid-template-columns:1fr}}
   </style>
-  <main>
-    <h1>Photo library</h1>
-    <section id="drop">
-      <label
-        >Upload JPEG or RGB PNG files, or drop them here
-        <input type="file" id="files" accept="image/jpeg,image/png" multiple /></label
-      ><button id="retry" hidden>Retry failed uploads</button
-      ><small>Up to 32 MiB and 24 megapixels per original. Transparent PNG areas use white in website copies.</small><output id="progress" aria-live="polite"></output>
-    </section>
-    <label>Search <input id="query" type="search" /></label
-    ><label
-      >Group
-      <select id="group"></select
-    ></label>
-    <label
-      >Filter
-      <select id="filter">
-        <option>All</option>
-        <option>Favorites</option>
-        <option>Approved</option>
-        <option>Unapproved</option>
-      </select></label
-    >
-    <label
-      >Thumbnail size
-      <input type="range" id="zoom" min="110" max="320" value="165"
-    /></label>
-    <label>Minimum stars <select id="stars"><option value="0">Any rating</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><form id="newGroup">
-      <label>Name <input required maxlength="100" id="groupName" /></label
-      ><select aria-label="Group type" id="kind">
-        <option>collection</option>
-        <option>category</option></select
-      ><button>Create group</button>
-    </form>
-    <fieldset>
-      <legend>Selected photos</legend>
-      <button data-bulk="favorite">Favorite</button
-      ><button data-bulk="unfavorite">Remove favorite</button
-      ><button data-bulk="add">Add to current group</button
-      ><button data-bulk="remove">Remove from current group</button>
-    </fieldset>
-    <output id="status" aria-live="polite"></output>
-    <div id="grid"></div>
+  <!--studio-start-->
+    <header class="lead"><div><h1>Photo library</h1><p>Organize originals, choose which images can go on the website, and find the right photo when you need it.</p></div></header>
+    <div class="stack">
+      <section id="drop" class="panel" aria-label="Upload photos">
+        <div><h2>Add photos</h2><p>Drop JPEG or PNG files here. Up to 32 MiB and 24 megapixels per original.</p><output id="progress" class="status" aria-live="polite"></output></div>
+        <div class="actions"><label class="button primary upload-select">Upload photos<input type="file" id="files" accept="image/jpeg,image/png" multiple /></label><button id="retry" hidden>Retry failed uploads</button></div>
+      </section>
+      <div class="panel media-toolbar" aria-label="Photo filters">
+        <label>Search <input id="query" type="search" placeholder="Name or caption" /></label>
+        <label>Group <select id="group"></select></label>
+        <label>Filter <select id="filter"><option>All</option><option>Favorites</option><option>Approved</option><option>Unapproved</option></select></label>
+        <label>Minimum stars <select id="stars"><option value="0">Any rating</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      </div>
+      <div class="media-layout">
+        <section class="panel stack media-list" aria-label="Photos">
+          <div class="gallery-head"><div class="actions"><h2>Photos</h2><span id="photoCount" class="badge">0</span></div>
+            <label>Thumbnail size <input type="range" id="zoom" min="110" max="320" value="165" /></label></div>
+          <output id="status" class="status" aria-live="polite"></output>
+          <div id="grid"></div>
+        </section>
+        <aside class="media-toolbox" aria-label="Photo organization">
+          <div class="panel stack"><h2>Groups</h2><form id="newGroup">
+            <label>Group name <input required maxlength="100" id="groupName" /></label>
+            <label>Group type <select id="kind"><option>collection</option><option>category</option></select></label>
+            <button>Create group</button></form>
+          </div>
+          <div class="panel stack"><h2>Selected photos</h2><p id="selectionCount">Choose photos to organize them together.</p>
+            <div id="bulkActions" class="actions" hidden><button data-bulk="favorite">Favorite</button><button data-bulk="unfavorite">Remove favorite</button>
+            <button data-bulk="add">Add to current group</button><button data-bulk="remove">Remove from current group</button></div>
+          </div>
+        </aside>
+      </div>
+    </div>
     <dialog id="viewer">
       <button id="close">Close viewer</button><img id="large" alt="" />
     </dialog>
@@ -156,7 +88,7 @@
         ><button type="button" id="dismiss">Close</button>
       </form>
     </dialog>
-  </main>
+  <!--studio-end-->
   <script>
     const root = '/api/v1/admin/media',
       $ = (id) => document.getElementById(id),
@@ -165,6 +97,11 @@
       active,
       failed = [],
       dragged
+    if(window.opener) document.body.classList.add('picker')
+    function updateSelection(){
+      $('bulkActions').hidden=!selected.size
+      $('selectionCount').textContent=selected.size?selected.size+' selected':'Choose photos to organize them together.'
+    }
     async function api(path, options) {
       const r = await fetch(root + path, options),
         b = await r.json()
@@ -238,8 +175,10 @@
         img.loading = 'lazy'
         check.type = 'checkbox'
         check.checked = selected.has(a.id)
-        check.onchange = () =>
-          check.checked ? selected.add(a.id) : selected.delete(a.id)
+        check.onchange = () => {
+          if(check.checked)selected.add(a.id);else selected.delete(a.id)
+          updateSelection()
+        }
         label.append(check, document.createTextNode(a.name))
         card.append(
           img,
@@ -270,6 +209,15 @@
         }
         grid.append(card)
       }
+      $('photoCount').textContent=grid.childElementCount
+      if(!grid.childElementCount){
+        const empty=document.createElement('div'), title=document.createElement('strong'), hint=document.createElement('span')
+        empty.className='empty'
+        title.textContent=state.assets.length?'No matching photos':'No photos yet'
+        hint.textContent=state.assets.length?'Try a different search, group, or filter.':'Upload your first photo to start the library.'
+        empty.append(title,hint);grid.append(empty)
+      }
+      updateSelection()
     }
     function inspect(a) {
       active = a

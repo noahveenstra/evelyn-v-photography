@@ -2,6 +2,7 @@ import type { Bindings } from '../../worker.ts'
 import { MediaInput, render, sizes } from './render.ts'
 import { retainSource } from './source.ts'
 import library from './library.html'
+import { studioEnd, studioStart, studioStyles } from '../studio.ts'
 
 const prefix = '/api/v1/admin/media'
 type Env = Pick<Bindings, 'CMS_DB' | 'ORIGINALS' | 'STAGING' | 'DERIVATIVES'>
@@ -123,16 +124,18 @@ export async function handleMedia(
     }
     if (method === 'GET' && path === '/library') {
       const nonce = crypto.randomUUID()
-      const html = library.replace('<style>', '<style nonce="' + nonce + '">')
+      const html = library.replace('<style>', () => '<style nonce="' + nonce + '">' + studioStyles)
         .replace('<script>', '<script nonce="' + nonce + '">')
+        .replace('<!--studio-start-->', studioStart('photos'))
+        .replace('<!--studio-end-->', studioEnd)
       return new Response(html, {
         headers: {
           ...headers,
           'Content-Type': 'text/html;charset=utf-8',
-          'Referrer-Policy': 'no-referrer',
+          'Referrer-Policy': 'same-origin',
           'Content-Security-Policy': "default-src 'none'; script-src 'nonce-" + nonce +
-            "'; style-src 'nonce-" + nonce + "'; img-src 'self' blob: data:; connect-src 'self'; " +
-            "form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+            "'; style-src 'nonce-" + nonce + "'; font-src data:; img-src 'self' blob: data:; connect-src 'self'; " +
+            "form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
         },
       })
     }
