@@ -216,3 +216,60 @@ test('Phase E local entry exercises private intake, CRM and scoped responses', a
     .run()
   assert.equal((await request(intake, item)).status, 429)
 })
+
+test('hosted CRM requires configuration and verifies real provider boundaries with synthetic responses', async t => {
+  const platform = await getPlatformProxy({ configPath: 'api/wrangler.json', persist: false })
+  t.after(() => platform.dispose())
+  const db = platform.env.CRM_DB
+  for (const file of ['0001_foundation', '0010_private_crm']) {
+    const sql = await readFile('api/migrations/crm/' + file + '.sql', 'utf8')
+    for (const statement of sql.split(';').filter(x => x.trim())) await db.prepare(statement).run()
+  }
+  const api = 'https://api.example.invalid', site = 'https://site.example.invalid'
+  const env = { ...platform.env, APP_ENV: 'preview', ADMIN_ORIGIN: api, CRM_ENABLED: 'enabled', CRM_INTAKE: 'enabled',
+    INQUIRY_ORIGIN: site, TURNSTILE_SECRET: 'synthetic-secret', RESEND_API_KEY: 'synthetic-resend',
+    INQUIRY_FROM: 'sender@example.invalid', INQUIRY_TO: 'owner@example.invalid',
+    ACCESS_ISSUER: 'https://test.cloudflareaccess.com', ACCESS_AUDIENCE: 'test', ACCESS_MFA_POLICY: 'required',
+  }
+  let challenges = 0, sent = 0
+  const platformFetch = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url).endsWith('/siteverify')) {
+      challenges++
+      const token = options.body.get('response')
+      return Response.json({ success: true, hostname: token === 'bad' ? 'wrong.example.invalid' : new URL(site).hostname, action: 'evp-inquiry' })
+    }
+    if (String(url) === 'https://api.resend.com/emails') {
+      assert.match(options.headers['Idempotency-Key'], /^evp-inquiry\//)
+      const body = JSON.parse(options.body)
+      assert.deepEqual(body.to, ['owner@example.invalid'])
+      assert.equal(body.text.includes('client@example.com'), false)
+      sent++
+      return Response.json({ id: 'synthetic-receipt' })
+    }
+    return platformFetch(url, options)
+  })
+  const route = '/api/v1/crm/inquiry'
+  const item = { name: 'Synthetic name', email: 'client@example.com', requestKey: crypto.randomUUID(), challenge: 'verified' }
+  const tasks = []
+  const request = (path, method, origin, body, config = env) => crm.fetch(new Request(api + path, {
+    method, headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }), config, { waitUntil(promise) { tasks.push(promise) } })
+  assert.equal((await request('/api/v1/admin/crm', 'GET', api)).status, 401)
+  assert.equal((await request('/api/v1/crm/questionnaire', 'GET', api)).status, 403)
+  assert.equal((await request('/crm/inquiry', 'GET', api)).status, 404)
+  assert.equal((await request(route, 'POST', site, item, { ...env, CRM_ENABLED: undefined })).status, 404)
+  assert.equal((await request(route, 'POST', api, item)).status, 403)
+  assert.equal((await request(route, 'OPTIONS', site)).status, 204)
+  assert.equal((await request(route, 'POST', site, {...item, challenge:'bad'})).status, 403)
+  const accepted = await request(route, 'POST', site, item)
+  assert.equal(accepted.status, 200)
+  assert.equal(accepted.headers.get('Access-Control-Allow-Origin'), site)
+  assert.equal((await request(route, 'POST', site, item)).status, 200)
+  assert.equal((await request(route, 'POST', site, { ...item, name: 'Different' })).status, 409)
+  await Promise.all(tasks)
+  assert.equal(challenges, 2)
+  assert.equal(sent, 1)
+  assert.equal(await db.prepare('SELECT count(*) AS n FROM crm_inquiries').first('n'), 1)
+  assert.equal(await db.prepare('SELECT count(*) AS n FROM crm_fake_receipts').first('n'), 0)
+})

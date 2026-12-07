@@ -47,17 +47,26 @@ export async function intake(
   db: D1Database,
   providers: Providers,
   data: Record<string, unknown>,
+  local = true,
 ) {
-  await rate(db, 'local-intake', 20)
+  await rate(db, local ? 'local-intake' : 'hosted-intake', 20)
   const key = string(data.requestKey, 100),
     name = string(data.name),
-    address = email(data.email)
+    address = email(data.email, local)
+  const hash = await digest(JSON.stringify([name, address]))
+  if (!local) {
+    requireValue(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key))
+    const existing = await db.prepare('SELECT digest FROM crm_inquiries WHERE request_key=?').bind(key).first()
+    if (existing) {
+      requireValue(existing.digest === hash, 409, 'conflict')
+      return { received: true }
+    }
+  }
   requireValue(
-    await providers.verifyChallenge(string(data.challenge)),
+    await providers.verifyChallenge(string(data.challenge, 2048)),
     403,
     'challenge_failed',
   )
-  const hash = await digest(JSON.stringify([name, address]))
   const id = crypto.randomUUID()
   await db.batch([
     db

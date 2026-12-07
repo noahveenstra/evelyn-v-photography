@@ -4,6 +4,15 @@ import { dashboard, exportCsv, mutate } from './admin.ts'
 import { drain, intake, localProviders, questionnaire } from './fixtures.ts'
 import { Failure, payload, requireValue } from './common.ts'
 import { page, inquiryPage } from './ui.ts'
+import { hostedProviders } from './providers.ts'
+
+export function isLocalCRM(env: Bindings, url: URL) {
+  return env.APP_ENV === 'local' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+}
+export function isHostedCRM(env: Bindings, url: URL) {
+  return env.CRM_ENABLED === 'enabled' && env.APP_ENV !== 'local' &&
+    url.protocol === 'https:' && env.ADMIN_ORIGIN === url.origin
+}
 
 export async function crmRoute(
     request: Request,
@@ -28,20 +37,30 @@ export async function crmRoute(
       Response.json({ data, requestId }, { headers })
     const html = (admin: boolean) => {
       headers.set('Content-Type', 'text/html; charset=utf-8')
-      return new Response(page(admin, nonce), { headers })
+      return new Response(page(admin, nonce, env.APP_ENV === 'local'), { headers })
     }
     try {
-      const { hostname, origin, pathname, search } = new URL(request.url)
-      requireValue(
-        env.APP_ENV === 'local' &&
-          ['localhost', '127.0.0.1', '[::1]'].includes(hostname) &&
-          !search,
-        404,
-        'not_found',
-      )
-      const db = env.CRM_DB,
-        providers = localProviders(db)
+      const url = new URL(request.url)
+      const { origin, pathname, search } = url
+      const local = isLocalCRM(env, url)
+      requireValue((local || isHostedCRM(env, url)) && !search, 404, 'not_found')
+      const db = env.CRM_DB
+      const providers = local ? localProviders(db) : hostedProviders(env)
       const base = '/api/v1/admin/crm'
+      const isIntake = pathname === '/api/v1/crm/inquiry'
+      const requestOrigin = request.headers.get('Origin')
+      const intakeOrigin = local ? origin : env.INQUIRY_ORIGIN ?? origin
+      if (isIntake && !local) {
+        headers.set('Vary', 'Origin')
+        if (providers && requestOrigin === intakeOrigin) {
+          headers.set('Access-Control-Allow-Origin', intakeOrigin)
+          if (request.method === 'OPTIONS') {
+            headers.set('Access-Control-Allow-Methods', 'POST')
+            headers.set('Access-Control-Allow-Headers', 'Content-Type')
+            return new Response(null, { status: 204, headers })
+          }
+        }
+      }
       if (
         pathname === '/admin/crm' ||
         pathname === base ||
@@ -65,33 +84,38 @@ export async function crmRoute(
           headers.set('Content-Type', 'text/csv; charset=utf-8')
           headers.set(
             'Content-Disposition',
-            'attachment; filename="fixture-crm.csv"',
+            local ? 'attachment; filename="fixture-crm.csv"' : 'attachment; filename="evelyn-v-photography-crm.csv"',
           )
           return new Response(await exportCsv(db, auth.actor.id), { headers })
         }
         requireValue(request.method === 'POST', 405, 'method_not_allowed')
         const data = await payload(request)
-        if (pathname === base + '/outbox')
+        if (pathname === base + '/outbox') {
+          requireValue(providers, 503, 'notifications_unavailable')
           return json(await drain(db, providers))
+        }
         return json(
           await mutate(
             db,
             auth.actor.id,
             pathname.slice(base.length + 1),
             data,
+            local,
           ),
         )
       }
       if (pathname === '/crm/inquiry' && request.method === 'GET') {
+        requireValue(local, 404, 'not_found')
         headers.set('Content-Type', 'text/html; charset=utf-8')
         return new Response(inquiryPage(nonce), { headers })
       }
       if (pathname === '/crm/questionnaire' && request.method === 'GET')
         return html(false)
       if (request.method === 'POST')
-        requireValue(request.headers.get('Origin') === origin, 403, 'forbidden')
-      if (pathname === '/api/v1/crm/inquiry' && request.method === 'POST') {
-        const result = await intake(db, providers, await payload(request))
+        requireValue(requestOrigin === (isIntake ? intakeOrigin : origin), 403, 'forbidden')
+      if (isIntake && request.method === 'POST') {
+        requireValue(providers, 404, 'not_found')
+        const result = await intake(db, providers, await payload(request), local)
         ctx?.waitUntil(drain(db, providers))
         return json(result)
       }
@@ -122,5 +146,9 @@ export default {
   async scheduled(_event: ScheduledController, env: Bindings) {
     if (env.APP_ENV === 'local')
       await drain(env.CRM_DB, localProviders(env.CRM_DB))
+    else if (env.CRM_ENABLED === 'enabled') {
+      const providers = hostedProviders(env)
+      if (providers) await drain(env.CRM_DB, providers)
+    }
   },
 }

@@ -1,4 +1,4 @@
-import crm, { crmRoute } from './admin/crm/entry.ts'
+import crm, { crmRoute, isHostedCRM } from './admin/crm/entry.ts'
 import { contentRoute } from './admin/content/routes.ts'
 import { publicContent } from './public.ts'
 import { authenticate } from './auth.ts'
@@ -20,6 +20,11 @@ export interface Bindings {
   ACCESS_AUDIENCE?: string
   TURNSTILE_SECRET?: string
   RESEND_API_KEY?: string
+  CRM_ENABLED?: 'enabled'
+  CRM_INTAKE?: 'enabled'
+  INQUIRY_ORIGIN?: string
+  INQUIRY_FROM?: string
+  INQUIRY_TO?: string
 }
 
 export interface Providers {
@@ -82,7 +87,7 @@ export default {
         return respond(503, { error: { code: 'unavailable' } })
       }
     }
-    if (privateCRM && !localHealth) return respond(404, { error: { code: 'not_found' } })
+    if (privateCRM && !localHealth && !isHostedCRM(env, url)) return respond(404, { error: { code: 'not_found' } })
     if (privateCRM || url.pathname.startsWith('/api/v1/admin/') || (health && !localHealth)) {
       try {
         const auth = await authenticate(request, env)

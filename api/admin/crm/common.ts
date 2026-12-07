@@ -61,9 +61,10 @@ export async function digest(value: string) {
     b.toString(16).padStart(2, '0'),
   ).join('')
 }
-export function email(value: unknown) {
+export function email(value: unknown, fixtureOnly = true) {
   const result = string(value, 254).toLowerCase()
-  requireValue(/^[^\s@]+@[^\s@]+\.invalid$/.test(result))
+  const pattern = fixtureOnly ? /^[^\s@]+@[^\s@]+\.invalid$/ : /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/
+  requireValue(pattern.test(result))
   return result
 }
 export async function rate(db: D1Database, bucket: string, cap: number) {
