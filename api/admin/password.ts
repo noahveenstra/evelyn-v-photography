@@ -98,7 +98,8 @@ export async function adminPasswordRoute(request: Request, env: Bindings) {
     const auth = await authenticatePassword(request, env)
     if (auth.status !== 200) return redirect('/admin/sign-in')
     return page('Website admin', '<nav><ul><li><a href="/api/v1/admin/content">Edit website content</a></li>' +
-      '<li><a href="/api/v1/admin/media/library">Photo library</a></li></ul></nav>' +
+      '<li><a href="/api/v1/admin/media/library">Photo library</a></li>' +
+      (env.CRM_ENABLED === 'enabled' ? '<li><a href="/admin/crm">Client management</a></li>' : '') + '</ul></nav>' +
       '<form action="/admin/sign-out" method="post"><button>Sign out</button></form>')
   }
   if (request.method !== 'POST' || pathname === '/admin') return new Response(null, {status: 405, headers})

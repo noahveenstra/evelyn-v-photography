@@ -36,4 +36,13 @@ if (environment === 'preview' && process.env.PUBLIC_CONTENT === 'enabled') {
   target.vars.PUBLIC_CONTENT = 'enabled'
   target.vars.PUBLIC_SITE_ORIGIN = site.origin
 }
+if (process.env.CRM_ENABLED === 'enabled') target.vars.CRM_ENABLED = 'enabled'
+if (process.env.CRM_INTAKE === 'enabled') {
+  const site = new URL(process.env.INQUIRY_ORIGIN ?? '')
+  if (target.vars.CRM_ENABLED !== 'enabled' || site.protocol !== 'https:' || site.origin !== process.env.INQUIRY_ORIGIN)
+    throw new Error('Enable the CRM and set the exact HTTPS INQUIRY_ORIGIN before opening intake.')
+  target.vars.CRM_INTAKE = 'enabled'
+  target.vars.INQUIRY_ORIGIN = site.origin
+  target.triggers = { crons: ['*/5 * * * *'] }
+}
 await writeFile(output, JSON.stringify(config, null, 2), { mode: 0o600, flag: 'wx' })
