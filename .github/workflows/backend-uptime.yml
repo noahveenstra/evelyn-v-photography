@@ -1,0 +1,22 @@
+name: Backend uptime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/backend-uptime.yml'
+      - 'ops/check-backend.sh'
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ops/check-backend.sh
