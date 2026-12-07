@@ -10,6 +10,7 @@ import { createDeflate } from 'node:zlib'
 import { build } from 'esbuild'
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import { SignJWT, exportJWK, generateKeyPair } from 'jose'
+import { unstable_splitSqlQuery } from 'wrangler'
 
 const digest = value => createHash('sha256').update(value).digest('hex')
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
@@ -123,7 +124,7 @@ test('restore integrated content, media and CRM records to fresh local bindings'
     const path = 'api/migrations/' + scope
     for (const name of (await readdir(path)).sort()) {
       const sql = await readFile(join(path, name), 'utf8')
-      for (const statement of sql.split(';').filter(x => x.trim())) await db.prepare(statement).run()
+      for (const statement of unstable_splitSqlQuery(sql)) await db.prepare(statement).run()
     }
   }
   await platform.env.CMS_DB.prepare("INSERT INTO admins(id,subject) VALUES('actor','subject')").run()

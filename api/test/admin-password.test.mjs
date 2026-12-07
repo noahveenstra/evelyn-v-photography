@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { getPlatformProxy } from 'wrangler'
+import { getPlatformProxy, unstable_splitSqlQuery } from 'wrangler'
 import { hashPreviewPassword } from '../preview/worker.mjs'
 import worker from '../worker.ts'
 
@@ -11,10 +11,7 @@ test('separate email and password admin logins, rotation, logout and request con
   const db = platform.env.CMS_DB
   for (const file of ['0002_admin', '0003_admin_passwords']) {
     const sql = await readFile('api/migrations/cms/' + file + '.sql', 'utf8')
-    for (const part of sql.split(/(CREATE TRIGGER[\s\S]+?END;)/)) {
-      const statements = part.startsWith('CREATE TRIGGER') ? [part] : part.split(';')
-      for (const statement of statements.map(s => s.trim()).filter(Boolean)) await db.prepare(statement).run()
-    }
+    for (const statement of unstable_splitSqlQuery(sql)) await db.prepare(statement).run()
   }
   const origin = 'https://admin.example.invalid'
   const env = { ...platform.env, APP_ENV: 'preview', ADMIN_ORIGIN: origin, ADMIN_AUTH_MODE: 'password' }
