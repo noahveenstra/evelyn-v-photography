@@ -218,8 +218,11 @@ test('Phase E local entry exercises private intake, CRM and scoped responses', a
     ).results,
     [],
   )
+  const rateLimitTime = Date.now()
+  t.mock.method(Date, 'now', () => rateLimitTime)
   await db
-    .prepare("UPDATE crm_limits SET hits=20 WHERE bucket='local-intake'")
+    .prepare("UPDATE crm_limits SET hits=20, window=? WHERE bucket='local-intake'")
+    .bind(Math.floor(rateLimitTime / 60000))
     .run()
   assert.equal((await request(intake, item)).status, 429)
 })
