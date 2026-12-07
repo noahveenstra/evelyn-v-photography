@@ -1,5 +1,6 @@
 import crm, { crmRoute } from './admin/crm/entry.ts'
 import { contentRoute } from './admin/content/routes.ts'
+import { publicContent } from './public.ts'
 import { authenticate } from './auth.ts'
 import { adminPasswordRoute } from './admin/password.ts'
 
@@ -10,6 +11,8 @@ export interface Bindings {
   ORIGINALS: R2Bucket
   STAGING: R2Bucket
   DERIVATIVES: R2Bucket
+  PUBLIC_CONTENT?: 'enabled'
+  PUBLIC_SITE_ORIGIN?: string
   ADMIN_ORIGIN?: string
   ADMIN_AUTH_MODE?: 'password'
   ACCESS_MFA_POLICY?: string
@@ -46,6 +49,15 @@ export default {
         status,
         headers: { 'Cache-Control': 'no-store', 'X-Request-Id': requestId, ...headers }
       })
+    }
+    if (url.pathname.startsWith('/api/v1/public/')) {
+      try {
+        const response = await publicContent(request, env, requestId)
+        console.log(JSON.stringify({ requestId, status: response.status }))
+        return response
+      } catch {
+        return respond(503, { error: { code: 'unavailable' } })
+      }
     }
     const localHealth = env.APP_ENV === 'local' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
     const health = url.pathname === '/api/v1/health'
