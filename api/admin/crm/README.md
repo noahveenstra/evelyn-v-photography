@@ -17,3 +17,11 @@ CSV export returns client records, instance associations, submission state and i
 Foundation integration: mount the exact /admin/crm, /api/v1/admin/crm subtree, /crm/inquiry, /crm/questionnaire and /api/v1/crm/{inquiry,questionnaire} paths with their existing loopback/environment gate. Forward execution context for post-intake delivery. Coordinate a local retry tick with the foundation scheduler. Do not enable deployed routes. Browser acceptance on protected preview, real identity enrollment, final workflows and notification delivery require separate review.
 
 The main Worker browser regression runs with npm test after installing both repository lockfiles (npm ci and npm ci --prefix api/admin/media). It uses the existing Playwright dependency and local Chromium or Google Chrome. Set CRM_CHROMIUM to use a different installed executable. The test exercises a synthetic signed admin, a separate unsigned client, and local fake delivery at phone and desktop sizes. CI requires a browser.
+
+## Hosted configuration
+
+Use the environment's API origin as `ADMIN_ORIGIN`. Set `CRM_ENABLED=enabled` on the approved environment to open the authenticated dashboard and token-scoped questionnaire routes. The CMS database stores admin identities. CRM information stays in the separate CRM database. Test with synthetic clients before loading real information.
+
+The final inquiry form is tracked in EVP-11. Leave `CRM_INTAKE` unset until the form and receipt copy are approved and EVP-61 has verified the sender and Turnstile configuration. When enabled, set `INQUIRY_ORIGIN` to the exact HTTPS origin serving the form. The public endpoint accepts a JSON POST with a UUID v4 request key and a Turnstile token for action `evp-inquiry`. Use the same request key when retrying the same submission. Same-origin local fixtures still use a synthetic challenge. Hosted verification checks the widget's hostname and action.
+
+Set `TURNSTILE_SECRET`, `RESEND_API_KEY`, `INQUIRY_FROM` and `INQUIRY_TO` in the Worker from the account's approved secret source. The notification includes a link to the dashboard. Client details remain in the CRM. The deploy configuration adds a five-minute retry schedule when intake is enabled. Resend receives the inquiry ID as the notification idempotency key.

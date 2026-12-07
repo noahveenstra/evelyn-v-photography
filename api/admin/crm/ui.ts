@@ -92,12 +92,13 @@ async function load(){
 }
 load().catch(e=>status.textContent=e.message)
 `
-export function page(admin: boolean, nonce: string) {
+export function page(admin: boolean, nonce: string, fixture = true) {
+  const title = (fixture ? 'Fixture ' : '') + (admin ? 'CRM' : 'questionnaire')
   return (
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
-    (admin ? 'Fixture CRM' : 'Fixture questionnaire') +
+    title +
     '</title><style nonce="' + nonce + '">main{overflow-wrap:anywhere}pre{white-space:pre-wrap}select,input,textarea{box-sizing:border-box;max-width:100%}</style><main><h1>' +
-    (admin ? 'Fixture CRM' : 'Fixture questionnaire') +
+    title +
     '</h1><output aria-live="polite"></output>' +
     (admin
       ? '<p><a href="/api/v1/admin/crm/export">Export clients and responses</a></p><article></article><section></section>'

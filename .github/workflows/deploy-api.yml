@@ -57,6 +57,9 @@ jobs:
       PRODUCTION_DEPLOY_ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
       PUBLIC_CONTENT: ${{ vars.PUBLIC_CONTENT }}
       PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+      CRM_ENABLED: ${{ vars.CRM_ENABLED }}
+      CRM_INTAKE: ${{ vars.CRM_INTAKE }}
+      INQUIRY_ORIGIN: ${{ vars.INQUIRY_ORIGIN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

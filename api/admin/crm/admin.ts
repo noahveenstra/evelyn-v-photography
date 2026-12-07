@@ -21,6 +21,7 @@ export async function mutate(
   actor: string,
   action: string,
   data: Record<string, unknown>,
+  local = true,
 ) {
   const client = () => string(data.clientId)
   let id: string = crypto.randomUUID(),
@@ -40,7 +41,7 @@ export async function mutate(
           id,
           data.inquiryId ? string(data.inquiryId) : null,
           string(data.name),
-          email(data.email),
+          email(data.email, local),
         )
       break
     case 'notes':
