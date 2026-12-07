@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
 import type { Bindings } from './worker.ts'
+import { authenticatePassword } from './admin/password.ts'
 
 const resolvers = new Map<string, JWTVerifyGetKey>()
 function accessKeys(issuer: string) {
@@ -12,6 +13,7 @@ function accessKeys(issuer: string) {
 }
 
 export async function authenticate(request: Request, env: Bindings, resolveKeys = accessKeys) {
+  if (env.ADMIN_AUTH_MODE === 'password') return authenticatePassword(request, env)
   const issuer = env.ACCESS_ISSUER
   const audience = env.ACCESS_AUDIENCE
   if (!issuer || !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer) ||
