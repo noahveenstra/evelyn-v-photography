@@ -70,15 +70,17 @@ export default {
           console.log(JSON.stringify({ requestId, status: response.status }))
           return response
         }
-        const placement = /^\/api\/v1\/admin\/content\/pages\/([a-zA-Z0-9_-]{1,64})\/published\/slots\/([a-zA-Z0-9_-]{1,64})\/(320|1280)$/.exec(url.pathname)
+        const placement = /^\/api\/v1\/admin\/content\/pages\/([a-zA-Z0-9_-]{1,64})\/published\/slots\/([a-zA-Z0-9_-]{1,64}(?::(?:[0-9]|1[0-9]|2[0-3]))?)\/(320|1280)$/.exec(url.pathname)
         if (placement) {
           if (request.method !== 'GET') return respond(405, { error: { code: 'method_not_allowed' } }, { Allow: 'GET' })
           const [, page, slot, size] = placement
+          const [sectionId, position] = slot.split(':')
           const approval = await env.CMS_DB.prepare(`
-            SELECT json_extract(section.value, '$.photo') AS approval
+            SELECT json_extract(section.value, ?) AS approval
             FROM content_pages p JOIN content_versions v ON v.page=p.id AND v.revision=p.published,
                  json_each(v.document, '$.sections') section
-            WHERE p.id=? AND json_extract(section.value,'$.id')=?`).bind(page, slot).first<string>('approval')
+            WHERE p.id=? AND json_extract(section.value,'$.id')=?`)
+            .bind(position === undefined ? '$.photo' : '$.photos[' + position + ']', page, sectionId).first<string>('approval')
           const { readPlacedVariant } = await import('./admin/media/published.ts')
           const image = approval && await readPlacedVariant(env, page, slot, approval, size === '320' ? 320 : 1280)
           if (!image) return respond(404, { error: { code: 'not_found' } })
