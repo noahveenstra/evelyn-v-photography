@@ -24,9 +24,15 @@ Workers Free includes 100,000 requests per day. D1 Free includes 5 million rows 
 
 ## Admin identity (EVP-20)
 
-The only implemented private route is GET /api/v1/admin/session. All /api/v1/admin/ routes share the same guard. Configure the exact HTTPS ADMIN_ORIGIN, dedicated ACCESS_AUDIENCE and ACCESS_ISSUER (team URL). Set ACCESS_MFA_POLICY=required only after the owner verifies that the upstream Access application requires the MFA-capable passwordless IdP for every administrator. This flag records an operator assertion. Email PIN alone does not establish MFA. Access owns login throttling and browser cookie expiry. Configure and verify provider rate limits, passwordless enrollment, a separate recovery factor and individual identity recovery before enabling an environment. The Worker creates no cookies and emits no CORS grants.
+Set `ADMIN_AUTH_MODE=password` and the exact HTTPS `ADMIN_ORIGIN` for the hosted admin. Open `/admin` for the email and password sign-in. Both accounts have the same permissions and use distinct audit identities. The admin cookie lasts 12 hours. Signing out, rotating the account's password or disabling the actor invalidates sessions on the server.
 
-The owner admits each invited identity by its verified provider subject into CMS admins with a separate opaque actor ID. There is no registration endpoint. Set active=0 to disable all requests immediately. For account recovery, disable first, revoke sessions in Access and the IdP, verify identity using the owner's recovery procedure, rotate lost factors, then set revoked_through to the current Unix second before reactivation. Only newly issued tokens after the cutoff qualify. Keep the old subject disabled if recovery changes identity. Every successful session read records an opaque actor, action, object and timestamp. Future mutation owners must record their audit entry atomically with the mutation. Both admins receive the same capability; actual publishing belongs to C.
+### Adding or recovering an admin
+
+1. Apply the CMS migrations to the intended environment. Choose one stable actor ID and the verified email for each person.
+2. Pass the password on standard input to `node scripts/create-admin-account.mjs <actor-id> <email>`. Redirect the generated SQL to a restricted temporary file and execute it against that environment's `CMS_DB` with Wrangler. Use the approved secret source, and delete the temporary file after use. The preview and admin login have separate account and session stores.
+3. Have each person sign in at `/admin` and check `GET /api/v1/admin/session` returns their own actor ID. For recovery, the owner verifies the person's identity, runs the same provisioning command with the existing actor ID and replacement password, and confirms the old session is denied. An explicitly disabled actor stays disabled until the owner reactivates it.
+
+Existing Access fixtures still use the Access verifier when password mode is unset. Those fixtures require the exact HTTPS origin, the dedicated audience and issuer, and `ACCESS_MFA_POLICY=required`.
 
 ## Integrated local fixture
 

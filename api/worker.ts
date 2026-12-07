@@ -1,6 +1,7 @@
 import crm, { crmRoute } from './admin/crm/entry.ts'
 import { contentRoute } from './admin/content/routes.ts'
 import { authenticate } from './auth.ts'
+import { adminPasswordRoute } from './admin/password.ts'
 
 export interface Bindings {
   APP_ENV: 'local' | 'preview' | 'production'
@@ -10,6 +11,7 @@ export interface Bindings {
   STAGING: R2Bucket
   DERIVATIVES: R2Bucket
   ADMIN_ORIGIN?: string
+  ADMIN_AUTH_MODE?: 'password'
   ACCESS_MFA_POLICY?: string
   ACCESS_ISSUER?: string
   ACCESS_AUDIENCE?: string
@@ -47,6 +49,27 @@ export default {
     }
     const localHealth = env.APP_ENV === 'local' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
     const health = url.pathname === '/api/v1/health'
+    if (env.ADMIN_AUTH_MODE === 'password') {
+      try {
+        if (['/admin', '/admin/sign-in', '/admin/sign-out'].includes(url.pathname)) {
+          const res = await adminPasswordRoute(request, env)
+          console.log(JSON.stringify({ requestId, status: res.status }))
+          const headers = new Headers(res.headers)
+          headers.set('X-Request-Id', requestId)
+          return new Response(res.body, { status: res.status, headers })
+        }
+        if (health) {
+          if (request.method !== 'GET') return respond(405, { error: { code: 'method_not_allowed' } }, { Allow: 'GET' })
+          await Promise.all([
+            env.CMS_DB.prepare('SELECT 1 FROM admins LIMIT 1').first(),
+            env.CRM_DB.prepare('SELECT 1 FROM crm_inquiries LIMIT 1').first(),
+          ])
+          return respond(200, { data: { status: 'ok' } })
+        }
+      } catch {
+        return respond(503, { error: { code: 'unavailable' } })
+      }
+    }
     if (privateCRM && !localHealth) return respond(404, { error: { code: 'not_found' } })
     if (privateCRM || url.pathname.startsWith('/api/v1/admin/') || (health && !localHealth)) {
       try {
