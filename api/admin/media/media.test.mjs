@@ -88,7 +88,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
     return b.data
   }
   assert.equal((await mf.dispatchFetch(root + '/library')).status, 401)
-  assert.match(await (await get('/library')).text(), /Upload JPEG/)
+  assert.ok((await (await get('/library')).text()).includes('Upload photos'))
   if (process.env.MEDIA_CHROMIUM) {
     const { chromium } = await import('playwright-core')
     const browser = await chromium.launch({
@@ -231,6 +231,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
         latest.document.sections[0].headline,
         'Mobile fixture heading',
       )
+      await page.getByText('Draft and version history', { exact: true }).click()
       await page.locator('#versions').selectOption(String(original))
       await page.locator('#restore').click()
       await page.waitForFunction(

@@ -130,8 +130,8 @@ test(
           .filter({ hasText: 'Received' })
           .waitFor()
         await admin.goto(origin + '/admin/crm')
-        await admin.locator('summary').filter({ hasText: 'inquiries' }).click()
-        await admin.locator('pre').filter({ hasText: name }).first().waitFor()
+        await admin.locator('#records-inquiries').getByRole('heading', { name, exact: true }).waitFor()
+        const section = group => admin.locator('#tab-' + group).click()
         const form = (title) =>
           admin
             .locator('form')
@@ -155,35 +155,38 @@ test(
               ),
           )
         }
-        const template = form('Template version')
-        await template.getByLabel('Field labels').fill(name + ' question')
-        const profile = form('Client profile')
-        await profile.getByLabel('name', { exact: true }).fill(name)
+        await section('questionnaires')
+        const template = form('Create or revise a template')
+        await template.getByLabel('Questions, one per line').fill(name + ' question')
+        await section('clients')
+        const profile = form('Add client')
+        await profile.getByLabel('Name', { exact: true }).fill(name)
         await profile
-          .getByLabel('email', { exact: true })
+          .getByLabel('Email', { exact: true })
           .fill('fixture@example.invalid')
-        await profile.getByLabel('inquiryId').selectOption({ label: name })
-        await save('Client profile')
+        await profile.getByLabel('Linked inquiry').selectOption({ label: name })
+        await save('Add client')
         assert.equal(
-          await template.getByLabel('Field labels').inputValue(),
+          await admin.locator(':focus').textContent(),
+          'Add client',
+        )
+        await section('questionnaires')
+        assert.equal(
+          await template.getByLabel('Questions, one per line').inputValue(),
           name + ' question',
           'saving another form must preserve pending field labels',
         )
-        assert.equal(
-          await admin.locator(':focus').textContent(),
-          'Client profile',
-        )
-        await save('Template version')
-        const instance = form('Questionnaire')
-        await instance.getByLabel('clientId').selectOption({ label: name })
-        await instance.getByLabel('templateId').selectOption(
+        await save('Create or revise a template')
+        const instance = form('Assign questionnaire')
+        await instance.getByLabel('Client').selectOption({ label: name })
+        await instance.getByLabel('Template').selectOption(
           await crm
             .prepare('SELECT id FROM crm_templates WHERE fields=?')
             .bind(JSON.stringify([name + ' question']))
             .first('id'),
         )
-        await save('Questionnaire')
-        const create = form('Create link')
+        await save('Assign questionnaire')
+        const create = form('Share a questionnaire')
         await create
           .locator('select')
           .selectOption(
@@ -194,8 +197,8 @@ test(
               .bind(name)
               .first('id'),
           )
-        await save('Create link')
-        const link = await admin.getByRole('status').textContent()
+        await save('Share a questionnaire')
+        const link = await admin.getByLabel('Questionnaire link').inputValue()
         assert.ok(
           await admin.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,

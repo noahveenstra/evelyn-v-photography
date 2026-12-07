@@ -31,12 +31,16 @@ export async function crmRoute(
         "default-src 'none'; script-src 'nonce-" +
         nonce +
         "'; style-src 'nonce-" + nonce +
-        "'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "'; font-src data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
     })
     const json = (data: unknown) =>
       Response.json({ data, requestId }, { headers })
     const html = (admin: boolean) => {
       headers.set('Content-Type', 'text/html; charset=utf-8')
+      if (admin) {
+        headers.set('Referrer-Policy', 'same-origin')
+        headers.set('Content-Security-Policy', headers.get('Content-Security-Policy')!.replace("form-action 'none'", "form-action 'self'"))
+      }
       return new Response(page(admin, nonce, env.APP_ENV === 'local'), { headers })
     }
     try {

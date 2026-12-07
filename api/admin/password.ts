@@ -1,4 +1,5 @@
 import type { Bindings } from '../worker.ts'
+import { studioEnd, studioStart, studioStyles } from './studio.ts'
 
 const cookieName = '__Host-evp-admin'
 const cookieOptions = 'Path=/; HttpOnly; Secure; SameSite=Lax'
@@ -10,7 +11,7 @@ const headers = {
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; font-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 }
 
 function base64(bytes: Uint8Array) {
@@ -49,14 +50,12 @@ export async function authenticatePassword(request: Request, env: Bindings) {
   `).bind(await digest(session)).first<{id: string}>()
   return actor ? { status: 200, actor } as const : { status: 401 } as const
 }
-function page(title: string, content: string, status = 200) {
+function page(title: string, content: string, status = 200, dashboard = false) {
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Evelyn V Photography</title>
-    <style>body{margin:0;background:#f7f2e7;color:#312e24;font:1rem/1.5 system-ui}
-    main{max-width:27rem;margin:10vh auto;padding:1.5rem}h1{font:2rem Georgia,serif}
-    label{display:block;margin:1rem 0}input,button{box-sizing:border-box;min-height:2.75rem;padding:.5rem;font:inherit}
-    input{width:100%}button{background:#384131;color:white;border:0}a{color:#384131}</style>
-    <main><p>Evelyn V Photography</p><h1>${title}</h1>${content}</main></html>`, {
+    <style>${studioStyles}</style>${dashboard ? content :
+    '<body class="studio"><main class="login"><div class="panel"><p>Evelyn V Photography</p><h1>' +
+    title + '</h1>' + content + '</div></main>'}</body></html>`, {
     status,
     // Native form POSTs need Origin. Send the referrer only within this admin origin.
     headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'same-origin' },
@@ -67,7 +66,16 @@ function signInPage(status = 200, error = '') {
     <form action="/admin/sign-in" method="post">
     <label>Email <input type="email" name="email" autocomplete="username" maxlength="254" required></label>
     <label>Password <input type="password" name="password" autocomplete="current-password" minlength="8" maxlength="256" required></label>
-    <button type="submit">Sign in</button></form>`, status)
+    <button class="primary" type="submit">Sign in</button></form>`, status)
+}
+function dashboard(showClients: boolean) {
+  return studioStart('overview', showClients) + `
+    <header class="lead"><div><h1>Website admin</h1><p>Manage the website, photography, and client work from your studio.</p></div></header>
+    <div class="workspace-cards">
+      <a class="workspace-card" href="/api/v1/admin/content"><h2>Website pages</h2><p>Edit page sections, review saved drafts, and publish updates.</p><span>Manage pages →</span></a>
+      <a class="workspace-card" href="/api/v1/admin/media/library"><h2>Photo library</h2><p>Upload, organize, and approve photographs for website use.</p><span>Browse photos →</span></a>
+      ${showClients ? '<a class="workspace-card" href="/admin/crm"><h2>Clients</h2><p>Follow inquiries, manage bookings, and share questionnaires.</p><span>Open clients →</span></a>' : ''}
+    </div>` + studioEnd
 }
 function redirect(location: string, cookie?: string) {
   const result = new Headers({ ...headers, Location: location })
@@ -104,10 +112,7 @@ export async function adminPasswordRoute(request: Request, env: Bindings) {
   if (request.method === 'GET' && pathname === '/admin') {
     const auth = await authenticatePassword(request, env)
     if (auth.status !== 200) return redirect('/admin/sign-in')
-    return page('Website admin', '<nav><ul><li><a href="/api/v1/admin/content">Edit website content</a></li>' +
-      '<li><a href="/api/v1/admin/media/library">Photo library</a></li>' +
-      (env.CRM_ENABLED === 'enabled' ? '<li><a href="/admin/crm">Client management</a></li>' : '') + '</ul></nav>' +
-      '<form action="/admin/sign-out" method="post"><button>Sign out</button></form>')
+    return page('Website admin', dashboard(env.CRM_ENABLED === 'enabled'), 200, true)
   }
   if (request.method !== 'POST' || pathname === '/admin') return new Response(null, {status: 405, headers})
   if (request.headers.get('Origin') !== env.ADMIN_ORIGIN) {
