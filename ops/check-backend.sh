@@ -13,6 +13,13 @@ for origin in 'https://admin.evelynvphotography.com' 'https://evp-api-preview.no
     printf 'The admin entry did not return the email/password sign-in.\n' >&2
     exit 1
   fi
+  headers=$(probe --dump-header - --output /dev/null "$origin/api/v1/admin/session")
+  for expected in '^strict-transport-security:.*max-age=[1-9]' +    "^content-security-policy:.*frame-ancestors 'none'" +    '^referrer-policy: *no-referrer' '^x-content-type-options: *nosniff'; do
+    if ! grep -qiE "$expected" <<< "$headers"; then
+      printf 'Missing required header pattern %s\n' "$expected" >&2
+      exit 1
+    fi
+  done
   for route in session content/pages media/library crm; do
     status=$(probe --output /dev/null --write-out '%{http_code}' "$origin/api/v1/admin/$route")
     if [[ "$status" != 401 ]]; then
