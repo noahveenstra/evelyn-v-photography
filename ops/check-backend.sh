@@ -13,6 +13,11 @@ for origin in 'https://admin.evelynvphotography.com' 'https://evp-api-preview.no
     printf 'The admin entry did not return the email/password sign-in.\n' >&2
     exit 1
   fi
+  sign_in_headers=$(probe --fail --dump-header - --output /dev/null "$origin/admin/sign-in")
+  if ! grep -qiE '^referrer-policy: *same-origin[[:space:]]*$' <<< "$sign_in_headers"; then
+    printf 'The sign-in page does not preserve the origin on browser form submissions.\n' >&2
+    exit 1
+  fi
   headers=$(probe --dump-header - --output /dev/null "$origin/api/v1/admin/session")
   for expected in '^strict-transport-security:.*max-age=[1-9]' +    "^content-security-policy:.*frame-ancestors 'none'" +    '^referrer-policy: *no-referrer' '^x-content-type-options: *nosniff'; do
     if ! grep -qiE "$expected" <<< "$headers"; then
