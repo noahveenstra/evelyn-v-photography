@@ -43,6 +43,9 @@ function updateOptions(input){
   const option=new Option(recordName(group,row),row.id);option.dataset.version=row.version||'';input.append(option);
  }
  if([...input.options].some(option=>option.value===selected))input.value=selected;
+ if(input.name==='id'&&group==='bookings'){
+  for(const option of input.options){const booking=rows.find(row=>row.id===option.value);if(booking)option.dataset.client=booking.client_id}
+ }
 }
 function choose(section){
  if(!sections.includes(section))return;
@@ -51,33 +54,69 @@ function choose(section){
   by('panel-'+id).hidden=id!==section;
   by('tab-'+id).setAttribute('aria-pressed',String(id===section));
  }
+ const url=new URL(location.href);url.hash=section;
+ history.replaceState(null,'',url);
 }
-function record(title,subtitle,badge){
- const item=element('article','','crm-record'),copy=element('div');
+function reveal(action, values, field){
+ const form=by('action-'+action);
+ if(!form||form.hidden)return;
+ form.closest('details').open=true;
+ for(const [name,value] of Object.entries(values))form.elements[name].value=value;
+ form.elements[field].focus();
+}
+function record(title,subtitle,badge,action,label){
+ const item=element('article','','crm-record'),copy=element('div','','crm-who');
  copy.append(element('h3',title));
  if(subtitle)copy.append(element('p',subtitle));
- item.append(copy);
- if(badge)item.append(element('span',badge,'badge'));
+ const meta=element('div','','crm-meta');
+ if(badge)meta.append(element('span',badge,'badge'));
+ if(action){
+  const button=element('button',label,'record-action');
+  button.type='button';button.onclick=action;meta.append(button);
+ }
+ item.append(copy,meta);
  return item;
 }
 function empty(title,hint){const e=element('div','','empty');e.append(element('strong',title),element('span',hint));return e}
 function showRecords(){
  const box=id=>by('records-'+id);
- const fill=(id,items,...fallback)=>box(id).replaceChildren(...(items.length?items:[empty(...fallback)]));
- fill('inquiries',state.inquiries.map(row=>record(row.name,row.email,row.status)), 'No inquiries yet','New inquiries will appear here when they arrive.');
- fill('clients',state.clients.map(row=>{
-  const item=record(row.name,row.email);
+ const query=by('recordQuery').value.trim().toLowerCase();
+ const matches=(...values)=>values.some(value=>String(value??'').toLowerCase().includes(query));
+ const fill=(id,items,...fallback)=>box(id).replaceChildren(...(items.length?items:[
+   query?empty('No matches','Try a different name or search term.'):empty(...fallback)
+ ]));
+ fill('inquiries',state.inquiries.filter(row=>matches(row.name,row.email,row.status)).map(row=>{
+  const item=record(row.name,row.email,row.status,()=>reveal('status',{id:row.id,status:row.status},'status'),'Update status');
+  if(!state.clients.some(client=>client.inquiry_id===row.id)){
+   const add=element('button','Add as client','record-action');
+   add.type='button';
+   add.onclick=()=>{choose('clients');reveal('clients',{name:row.name,email:row.email,inquiryId:row.id},'name')};
+   item.querySelector('.crm-meta').append(add);
+  }
+  return item;
+ }), 'No inquiries yet','Incoming website inquiries appear here.');
+ fill('clients',state.clients.filter(row=>matches(row.name,row.email)).map(row=>{
+  const item=record(row.name,row.email,null,()=>reveal('notes',{clientId:row.id},'body'),'Add note');
   const notes=state.notes.filter(note=>note.client_id===row.id);
   if(notes.length){
    const details=element('details');details.append(element('summary','Private notes ('+notes.length+')'));
    for(const note of notes)details.append(element('p',note.body,'record-note'));item.append(details);
   }
   return item;
- }),'No clients yet','Use Add client to start a profile.');
- fill('bookings',state.bookings.map(row=>record(clientName(row.client_id),row.event_date,row.status)),'No bookings yet','Bookings appear here after you add an event date.');
- const templates=state.templates.map(row=>record(templateName(row),'Reusable template','Version '+row.version));
- const instances=state.instances.map(row=>{
-  const item=record(clientName(row.client_id),'Questionnaire',row.submitted?'Submitted':'Awaiting response');
+ }),'No clients yet','Add a client to start keeping notes.');
+ const date=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+ fill('bookings',[...state.bookings].sort((a,b)=>a.event_date.localeCompare(b.event_date)).filter(row=>matches(clientName(row.client_id),row.event_date,row.status)).map(row=>
+  record(clientName(row.client_id),date.format(new Date(row.event_date)),row.status,
+   ()=>reveal('bookings',{id:row.id,clientId:row.client_id,status:row.status,eventDate:row.event_date},'eventDate'),'Edit booking')
+ ),'No bookings yet','Add a booking once you have an event date.');
+ const latest=state.templates.filter(row=>!state.templates.some(other=>other.id===row.id&&other.version>row.version));
+ const templates=latest.filter(row=>matches(templateName(row))).map(row=>
+  record(templateName(row),'Questionnaire template','Version '+row.version,
+   ()=>reveal('templates',{id:row.id,version:row.version,fields:parse(row.fields,[]).join('\n')},'fields'),'Revise template'));
+ const instances=state.instances.filter(row=>matches(clientName(row.client_id),row.submitted?'Submitted':'Awaiting response')).map(row=>{
+  const template=state.templates.find(template=>template.id===row.template_id&&template.version===row.template_version);
+  const item=record(clientName(row.client_id),template?templateName(template):'Questionnaire',row.submitted?'Submitted':'Awaiting response',
+   ()=>reveal('links',{id:row.id},'seconds'),'Create link');
   const answers=Object.entries(parse(row.answers,{}));
   if(answers.length){
    const details=element('details');details.append(element('summary','Responses ('+answers.length+')'));
@@ -97,7 +136,8 @@ function showActions(){
   if(!form){
    form=element('form','','crm-form');
    form.id='action-'+action;
-   form.append(element('h3',title));
+   const disclosure=element('details','','crm-disclosure');
+   disclosure.append(element('summary',title),form);
    for(const spec of keys){
     const [key,source]=spec.split(':');
     const labelText=key==='id'?groupNames[source.replace('?','')]+(source.endsWith('?')?' (optional)':''):fieldNames[key];
@@ -111,13 +151,15 @@ function showActions(){
     if(key==='eventDate')input.type='date';
     label.append(input);form.append(label);
    }
-   const button=element('button',buttonLabel,action==='revoke'?'quiet':'primary');form.append(button);
+   const button=element('button',buttonLabel,action==='revoke'?'quiet':'primary'), feedback=element('p','','status');
+   feedback.setAttribute('role','alert');form.append(button,feedback);
    const template=form.querySelector('select[data-source^="templates"]');
    if(template)template.onchange=()=>{form.elements.version.value=template.selectedOptions[0].dataset.version||(action==='templates'?0:1)};
    form.onsubmit=async event=>{
     event.preventDefault();
     if(button.getAttribute('aria-disabled')==='true')return;
     button.setAttribute('aria-disabled','true');
+    feedback.textContent='';
     try{
      const data=Object.fromEntries(new FormData(form));
      if('version' in data)data.version=Number(data.version);
@@ -132,16 +174,16 @@ function showActions(){
       output.textContent='Private link ready.';
      }else output.textContent='Saved';
      form.reset();await refresh();
-    }catch(e){output.textContent=e.message}finally{button.removeAttribute('aria-disabled')}
+    }catch(e){feedback.textContent=e.message}finally{button.removeAttribute('aria-disabled')}
    }
-   by('actions-'+group).append(form);
+   by('actions-'+group).append(disclosure);
   }
   let available=true;
   for(const select of form.querySelectorAll('select[data-source]')){
    updateOptions(select);
    if(select.required&&select.options.length<2)available=false;
   }
-  form.hidden=!available;
+  form.hidden=!available;form.closest('details').hidden=!available;
  }
  for(const group of sections) {
   const box=by('actions-'+group);
@@ -159,7 +201,9 @@ by('copyLink').onclick=async()=>{
  try{await navigator.clipboard.writeText(by('sharedLink').value);output.textContent='Link copied.'}
  catch{by('sharedLink').focus();by('sharedLink').select();output.textContent='Copy the selected link.'}
 };
-choose(active);
+by('recordQuery').oninput=()=>{if(state)showRecords()};
+const requested=location.hash.slice(1);
+choose(sections.includes(requested)?requested:active);
 refresh().catch(error=>{output.textContent=error.message});
 `
 const clientScript = String.raw`
@@ -200,28 +244,53 @@ const crmGroups = [
 export function page(admin: boolean, nonce: string, fixture = true) {
   const title = admin ? 'Clients' : (fixture ? 'Fixture questionnaire' : 'Questionnaire')
   const content = admin ? studioStart('clients') + `
-    <header class="lead"><div><h1>Clients</h1><p>Manage inquiries, client notes, bookings, and questionnaires.</p></div>
-      <a class="button quiet" href="/api/v1/admin/crm/export">Export clients and responses</a></header>
-    <nav class="crm-tabs" aria-label="Client records">${crmGroups.map(([id,label])=>
-      `<button type="button" id="tab-${id}" aria-controls="panel-${id}" aria-pressed="false">${label} <span class="badge"></span></button>`).join('')}</nav>
+    <header class="lead"><h1>Clients</h1>
+      <a class="text-link" href="/api/v1/admin/crm/export">Export clients and responses</a></header>
+    <div class="crm-index">
+      <nav class="crm-tabs" aria-label="Client records">${crmGroups.map(([id,label])=>
+        `<button type="button" id="tab-${id}" aria-controls="panel-${id}" aria-pressed="false">${label} <span></span></button>`).join('')}</nav>
+      <label class="crm-search"><span class="visually-hidden">Find a record</span><input type="search" id="recordQuery" placeholder="Find a record"></label>
+    </div>
     <output id="crmStatus" class="status" aria-live="polite"></output>
     ${crmGroups.map(([id,,heading,hint])=>`<section id="panel-${id}" class="crm-layout" hidden aria-label="${heading}">
-      <div class="panel stack"><h2>${heading}</h2><div id="records-${id}" class="stack"></div></div>
-      <div class="panel stack"><h2>Actions</h2><p id="noActions-${id}">${hint}</p><div id="actions-${id}" class="stack"></div>
+      <div class="crm-ledger"><h2>${heading}</h2><div id="records-${id}"></div></div>
+      <aside class="crm-tools" aria-label="Manage ${id}"><p id="noActions-${id}">${hint}</p><div id="actions-${id}"></div>
         ${id === 'questionnaires' ? '<div id="linkReady" class="crm-form" hidden><label>Questionnaire link <input id="sharedLink" readonly></label><button id="copyLink">Copy link</button></div>' : ''}
-      </div></section>`).join('')}` + studioEnd : `<body class="studio"><main class="login"><div class="panel">
+      </aside></section>`).join('')}` + studioEnd : `<body class="studio"><main class="login"><div class="panel">
     <h1>${title}</h1><output aria-live="polite"></output><form><button class="primary" disabled>Submit</button></form></div></main>`
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title} | Evelyn V Photography</title><style nonce="${nonce}">${studioStyles}
-    .crm-tabs{display:flex;gap:.35rem;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:.75rem;margin-bottom:1rem}
-    .studio .crm-tabs button[aria-pressed=true]{background:var(--primary);color:var(--white);border-color:var(--primary)}
-    .crm-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,20rem);gap:1rem;align-items:start}
-    .crm-form{display:grid;gap:.65rem;border-top:1px solid var(--rule);padding-top:.8rem;text-align:left}
-    .crm-form button{justify-self:start}
-    .crm-record{border:1px solid var(--rule);border-radius:.45rem;padding:.82rem;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.7rem;min-width:0}
-    .crm-record div{min-width:0}.crm-record details{flex-basis:100%}.crm-record p{overflow-wrap:anywhere}.crm-record summary{font-size:.87rem}
-    .record-note{white-space:pre-wrap;padding:.35rem 0 .45rem}
-    @media(max-width:940px){.crm-layout{grid-template-columns:1fr}}
+    .crm-index { display: flex; justify-content: space-between; gap: .7rem; align-items: end; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 1.4rem }
+    .crm-tabs { display: flex; gap: .35rem; flex-wrap: wrap; align-items: stretch }
+    .studio .crm-tabs button { border: 0; border-radius: 0; border-bottom: 3px solid transparent; padding-inline: .6rem; background: transparent }
+    .studio .crm-tabs button[aria-pressed=true] { color: var(--primary); border-color: var(--primary) }
+    .crm-tabs button span { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: .14rem; font-weight: 400 }
+    .crm-search { width: min(100%,16rem); margin-bottom: .5rem !important }
+    .crm-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(15rem,20rem); gap: clamp(1rem,3.2vw,3rem); align-items: start }
+    .crm-ledger { min-width: 0 }
+    .crm-ledger h2 { font-size: 1.65rem; padding-block: .5rem .75rem }
+    .crm-tools { align-self: start; background: var(--white); border: 1px solid var(--rule); border-top: 3px solid var(--primary); padding: .4rem .85rem }
+    .crm-tools p:not(.status) { padding: .65rem .25rem }
+    .crm-disclosure:not(:last-child) { border-bottom: 1px solid var(--rule) }
+    .crm-disclosure summary { min-height: 2.75rem; padding: .68rem .2rem .5rem; font-weight: 650 }
+    .crm-disclosure[open] summary { color: var(--primary) }
+    .crm-form { display: grid; gap: .65rem; padding: .25rem .2rem .9rem; text-align: left }
+    .crm-form button { justify-self: start }
+    .crm-record { border-block-start: 1px solid var(--rule); padding: .65rem 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); align-items: center; gap: .3rem .8rem; min-height: 4.5rem }
+    .crm-record:last-child { border-bottom: 1px solid var(--rule) }
+    .crm-record details { grid-column: 1/-1; padding-block: .35rem; }
+    .crm-record p { overflow-wrap: anywhere }
+    .crm-record summary { font-size: .89rem; font-weight: 600 }
+    .crm-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .2rem .65rem }
+    .studio .record-action { border: 0; background: transparent; color: var(--primary); text-decoration: underline; padding-inline: .3rem }
+    .record-note { white-space: pre-wrap; padding: .35rem 0 .45rem }
+    @media(max-width: 750px) { .crm-layout { grid-template-columns: minmax(0,1fr) } .crm-index { align-items: start } }
+    @media(max-width: 440px) {
+      .crm-record { grid-template-columns: minmax(0,1fr); gap: .2rem }
+      .crm-meta { justify-content: start }
+      .crm-tabs { gap: .12rem }
+      .studio .crm-tabs button { font-size: .8rem; padding-inline: .4rem }
+    }
     </style>${content}<script nonce="${nonce}">${admin ? adminScript : clientScript}</script></body></html>`
 }
 export function inquiryPage(nonce: string) {

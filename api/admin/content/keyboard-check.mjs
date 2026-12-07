@@ -15,6 +15,8 @@ export async function checkEditorKeyboard(page, origin) {
   const headings = page.getByRole('textbox', { name: 'Headline', exact: true })
   await page.goto(origin + '/api/v1/admin/content')
   await status.getByText('Saved draft loaded').waitFor()
+  await tabTo(page.getByText('New page', { exact: true }))
+  await page.keyboard.press('Enter')
   const newId = page.getByRole('textbox', { name: 'Page address' })
   await tabTo(newId)
   await page.keyboard.type('keyboard-fixture')
