@@ -57,7 +57,9 @@ function page(title: string, content: string, status = 200) {
     label{display:block;margin:1rem 0}input,button{box-sizing:border-box;min-height:2.75rem;padding:.5rem;font:inherit}
     input{width:100%}button{background:#384131;color:white;border:0}a{color:#384131}</style>
     <main><p>Evelyn V Photography</p><h1>${title}</h1>${content}</main></html>`, {
-    status, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+    status,
+    // Native form POSTs need Origin. Send the referrer only within this admin origin.
+    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'same-origin' },
   })
 }
 function signInPage(status = 200, error = '') {
@@ -90,7 +92,7 @@ async function readForm(request: Request) {
   }
 }
 export async function adminPasswordRoute(request: Request, env: Bindings) {
-  if (!configured(request, env)) return new Response(null, {status: 503, headers})
+  if (!configured(request, env)) return page('Admin unavailable', '<p>Open the configured admin website and try again.</p>', 503)
   const { pathname } = new URL(request.url)
   const db = env.CMS_DB
   if (pathname === '/' || pathname === '/admin/') {
@@ -108,7 +110,10 @@ export async function adminPasswordRoute(request: Request, env: Bindings) {
       '<form action="/admin/sign-out" method="post"><button>Sign out</button></form>')
   }
   if (request.method !== 'POST' || pathname === '/admin') return new Response(null, {status: 405, headers})
-  if (request.headers.get('Origin') !== env.ADMIN_ORIGIN) return new Response(null, {status: 403, headers})
+  if (request.headers.get('Origin') !== env.ADMIN_ORIGIN) {
+    if (pathname === '/admin/sign-in') return signInPage(403, 'Reload the admin sign-in page and try again.')
+    return page('Request blocked', '<p><a href="/admin">Return to website admin</a> and try again.</p>', 403)
+  }
   if (pathname === '/admin/sign-out') {
     const session = token(request)
     if (session) await db.prepare('DELETE FROM admin_password_sessions WHERE token_hash=?').bind(await digest(session)).run()
