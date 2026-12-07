@@ -29,6 +29,10 @@ test('Worker port, private stores and independent migrations', async t => {
     assert.equal(response.status, status)
     assert.equal((await response.json()).requestId, response.headers.get('X-Request-Id'))
     assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.match(response.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/)
+    assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer')
+    assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff')
+    assert.equal(response.headers.get('Strict-Transport-Security'), url.startsWith('https:') ? 'max-age=31536000' : null)
   }
   for (const APP_ENV of ['preview', 'production', undefined]) {
     assert.equal((await worker.fetch(new Request('http://localhost/api/v1/health'), { APP_ENV })).status, 503)

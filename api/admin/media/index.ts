@@ -121,14 +121,21 @@ export async function handleMedia(
       if (!image) return error('unavailable', 503)
       return new Response(image.body, { headers: { ...headers, 'Content-Type': 'image/png' } })
     }
-    if (method === 'GET' && path === '/library')
-      return new Response(library, {
+    if (method === 'GET' && path === '/library') {
+      const nonce = crypto.randomUUID()
+      const html = library.replace('<style>', '<style nonce="' + nonce + '">')
+        .replace('<script>', '<script nonce="' + nonce + '">')
+      return new Response(html, {
         headers: {
           ...headers,
           'Content-Type': 'text/html;charset=utf-8',
           'Referrer-Policy': 'no-referrer',
+          'Content-Security-Policy': "default-src 'none'; script-src 'nonce-" + nonce +
+            "'; style-src 'nonce-" + nonce + "'; img-src 'self' blob: data:; connect-src 'self'; " +
+            "form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
         },
       })
+    }
     if (method === 'GET' && !path) {
       const [assets, groups, members, usage] = await db.batch([
         db.prepare(assetQuery + ' ORDER BY a.rowid DESC'),
