@@ -1,3 +1,5 @@
+import { sectionFields } from './model.ts'
+
 const root = '/api/v1/admin/content'
 export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Content fixture</title>
 <style>body{font:1rem system-ui;margin:1rem}button,input,textarea,select{font:inherit;max-width:100%}label{display:block}textarea{width:95%;min-height:5em}section{margin:1em 0}#canvas img{display:block;max-width:100%;height:auto}#canvas img[hidden]{display:none}#canvas{box-sizing:border-box;max-width:100%;border:1px solid;padding:1em;margin:auto}fieldset{min-width:0}button{margin:.2em}</style>
@@ -6,12 +8,15 @@ export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><me
 <button id="reload">Reload saved draft</button><button id="publishAll">Publish all outstanding pages</button>
 <label>Preview width <select id="width"><option value="1200">Desktop</option><option value="768">Tablet</option><option value="375">Mobile</option></select></label>
 <main id="canvas"></main><button id="add">Add copy section</button><button id="undo">Undo</button><button id="redo">Redo</button>
+<label id="otherTypes">Other section type <select id="type"><option>hero</option><option>gallery</option><option>packages</option><option>faq</option><option>testimonials</option><option>cta</option></select>
+<button id="addType">Add selected section</button></label>
 <button id="publish">Publish page</button><button id="discard">Discard draft</button>
 <label>Published history <select id="versions"></select></label><button id="restore">Restore version as draft</button></fieldset>
 <script type="module" src="${root}/client.js"></script></html>`
 
 export const client = String.raw`
 const root='/api/v1/admin/content'
+const fields=${JSON.stringify(sectionFields)}
 let picker, selectPhoto
 window.addEventListener('evp:choose-photo', event => {
   const popup = window.open('/api/v1/admin/media/library', 'evp-media-picker', 'popup')
@@ -33,7 +38,12 @@ const status=text=>el('status').textContent=text
 async function api(path,body){
   const r=await fetch(root+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   const json=await r.json()
-  if(!r.ok) throw Error(r.status===409?'Conflict or unresolved photo. Reload the saved draft to continue.':json.error.code)
+  if(!r.ok) {
+    const error=Error(r.status===409?'Conflict or unresolved photo. Review your changes or reload the saved draft.':
+      json.error.code==='invalid_document'?'Check the section fields and link formats.':json.error.code)
+    error.status=r.status
+    throw error
+  }
   return json.data
 }
 function changed(){
@@ -53,11 +63,93 @@ async function flush(){
     item.revision=rev
     item.dirty=1
     if(!pending) status('Draft saved')
-  }).catch(e=>{blocked=true;pending=true;throw e}).finally(()=>saving=null)
+  }).catch(e=>{blocked=e.status===409;pending=true;throw e}).finally(()=>saving=null)
   await saving
   if(pending) await flush()
 }
 function remember(){before.push(structuredClone(doc));after=[]}
+function button(parent,title,action,disabled=false){
+  const control=document.createElement('button')
+  control.textContent=title
+  control.disabled=disabled
+  control.onclick=action
+  parent.append(control)
+  return control
+}
+function edit(change){remember();change();changed()}
+function initial(field){
+  if(field.item)return []
+  if(typeof field.label==='string')return ''
+  return Object.fromEntries(Object.entries(field).map(([name,child])=>[name,initial(child)]))
+}
+function newSection(type){
+  const section={id:crypto.randomUUID(),type,...initial(fields[type])}
+  if(type==='copy'||type==='hero')section.photo=null
+  return section
+}
+function pickPhoto(s,apply){
+  const owner=page
+  const handled=!window.dispatchEvent(new CustomEvent('evp:choose-photo',{cancelable:true,detail:{
+    pageId:page,sectionId:s.id,select(approvalId){
+      if(owner!==page||!doc.sections.includes(s)||typeof approvalId!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(approvalId))return
+      apply(approvalId)
+    }
+  }}))
+  if(!handled)status('The photo library could not be opened.')
+}
+function fieldControl(parent,field,owner,name){
+  if(field.item){
+    const box=document.createElement('fieldset'), legend=document.createElement('legend')
+    legend.textContent=field.label
+    box.append(legend)
+    parent.append(box)
+    const entries=owner[name]
+    entries.forEach((item,index)=>{
+      const row=document.createElement('fieldset'), title=document.createElement('legend')
+      title.textContent=field.item.label || field.label+' '+(index+1)
+      row.append(title)
+      box.append(row)
+      if(field.item.label)fieldControl(row,field.item,entries,index)
+      else controls(row,field.item,item)
+      button(row,'Remove item',()=>{edit(()=>entries.splice(index,1));render()})
+    })
+    if(field.item.format==='approval') {
+      button(box,'Add library photo',()=>pickPhoto(owner,id=>{
+        if(entries.length>=field.count)return
+        edit(()=>entries.push(id));render()
+      }),entries.length>=field.count)
+    } else {
+      button(box,'Add item',()=>{edit(()=>entries.push(initial(field.item)));render()},entries.length>=field.count)
+    }
+    return
+  }
+  const label=document.createElement('label'), input=document.createElement(field.multiline?'textarea':'input')
+  label.textContent=field.label
+  label.append(input)
+  parent.append(label)
+  input.value=owner[name]||''
+  input.maxLength=field.max
+  const nullable=name==='photo'
+  const image=field.format==='approval'?document.createElement('img'):null
+  function updatePhoto(){
+    if(!image)return
+    image.hidden=!/^[a-zA-Z0-9_-]{1,64}$/.test(owner[name]||'')
+    if(image.hidden)image.removeAttribute('src')
+    else image.src='/api/v1/admin/media/approved-preview/'+owner[name]
+  }
+  if(image){
+    image.alt='Selected photo preview'
+    parent.append(image)
+    updatePhoto()
+  }
+  input.oninput=()=>{edit(()=>owner[name]=nullable&&!input.value?null:input.value);updatePhoto()}
+  if(nullable)button(parent,'Choose library photo',()=>pickPhoto(owner,id=>{
+    edit(()=>owner[name]=id);input.value=id;updatePhoto()
+  }))
+}
+function controls(parent,config,owner){
+  for(const [name,field] of Object.entries(config))fieldControl(parent,field,owner,name)
+}
 function focusHeadline(index){
   const headline=el('canvas').children[index]?.querySelector('input')
   const target=headline || el('add')
@@ -67,42 +159,16 @@ function render(){
   const canvas=el('canvas')
   canvas.replaceChildren()
   canvas.style.width=el('width').value+'px'
+  el('add').disabled=!page||page==='settings'||doc.sections.length>=64
+  el('otherTypes').hidden=!page||page==='settings'
+  el('addType').disabled=el('add').disabled
   if(!doc)return
   doc.sections.forEach((s,i)=>{
     const section=document.createElement('section')
     canvas.append(section)
-    const image=document.createElement('img')
-    image.alt='Selected photo preview'
-    function updatePhoto(){
-      image.hidden=!s.photo
-      if(s.photo && /^[a-zA-Z0-9_-]{1,64}$/.test(s.photo))image.src='/api/v1/admin/media/approved-preview/'+s.photo
-      else image.removeAttribute('src')
-    }
-    updatePhoto()
-    section.append(image)
-    for(const [field,title] of [['headline','Headline'],['body','Body'],['photo','Photo reference']]){
-      const label=document.createElement('label'), input=document.createElement(field==='body'?'textarea':'input')
-      label.textContent=title
-      label.append(input)
-      section.append(label)
-      input.value=s[field]||''
-      input.maxLength=field==='body'?8000:field==='headline'?240:64
-      if(field==='photo')input.onchange=updatePhoto
-      input.oninput=()=>{remember();s[field]=field==='photo'&&!input.value?null:input.value;changed()}
-    }
-    const pick=document.createElement('button')
-    pick.textContent='Choose library photo'
-    pick.onclick=()=>{
-      const owner=page
-      const handled=!window.dispatchEvent(new CustomEvent('evp:choose-photo',{cancelable:true,detail:{
-        pageId:page,sectionId:s.id,select(approvalId){
-          if(owner!==page||!doc.sections.includes(s)||typeof approvalId!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(approvalId))return
-          remember();s.photo=approvalId;render();changed()
-        }
-      }}))
-      if(!handled)status('Library picker unavailable. Enter a fixture approval ID in Photo reference.')
-    }
-    section.append(pick)
+    section.setAttribute('aria-label',s.type+' section')
+    controls(section,fields[s.type],s)
+    if(s.type==='settings')return
     for(const [label,offset] of [['Move up',-1],['Move down',1],['Remove',0]]){
       const button=document.createElement('button')
       button.textContent=label
@@ -145,9 +211,16 @@ function command(id,fn,skip=false,event='onclick'){
 }
 command('reload',async()=>{if(saving)await saving.catch(()=>{});await load(page)},true)
 command('pages',()=>load(el('pages').value),false,'onchange')
-command('create',async()=>{const id=el('newId').value;if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id))throw Error('Use letters, digits, underscores or hyphens');await api('/pages/'+id,{revision:0,document:{schema:1,sections:[]}});await load(id)})
+command('create',async()=>{const id=el('newId').value;if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id))throw Error('Use letters, digits, underscores or hyphens');await api('/pages/'+id,{revision:0,document:{schema:1,sections:id==='settings'?[newSection('settings')]:[]}});await load(id)})
 el('width').onchange=render
-el('add').onclick=()=>{if(doc){remember();doc.sections.push({id:crypto.randomUUID(),type:'copy',headline:'',body:'',photo:null});render();focusHeadline(doc.sections.length-1);changed()}}
+function addSection(type){
+  if(el('add').disabled)return
+  edit(()=>doc.sections.push(newSection(type)))
+  render()
+  focusHeadline(doc.sections.length-1)
+}
+el('add').onclick=()=>addSection('copy')
+el('addType').onclick=()=>addSection(el('type').value)
 for(const direction of ['undo','redo'])el(direction).onclick=()=>{
   const from=direction==='undo'?before:after,to=direction==='undo'?after:before
   if(from.length){to.push(doc);doc=from.pop();render();changed()}

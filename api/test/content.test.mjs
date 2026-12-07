@@ -69,4 +69,52 @@ test('guarded content fixture, revision conflicts, publishing and restoration on
   assert.deepEqual((await db.prepare('SELECT * FROM media_published_usage').all()).results,[{page_id:'b',slot_id:'s',approval_id:'approved'}])
   await db.prepare("DELETE FROM approvals WHERE id='approved'").run()
   assert.equal((await db.prepare('SELECT * FROM media_published_usage').all()).results.length,0)
+
+  const saveSections = (page, sections, revision = 0) => call('/pages/' + page, {
+    revision, document: { schema: 1, sections },
+  })
+  const sections = [
+    { id: 'cover', type: 'hero', headline: 'Cover', body: '<script>fixture</script>', photo: 'approved' },
+    { id: 'work', type: 'gallery', headline: 'Work', photos: ['approved', 'another'] },
+    { id: 'rates', type: 'packages', items: [{ name: 'Fixture', price: 'Text', hours: '', includes: ['One'], note: '' }] },
+    { id: 'info', type: 'faq', groups: [{ title: 'Fixture', items: [{ q: 'Question?', a: 'Answer' }] }] },
+    { id: 'reviews', type: 'testimonials', items: [{ quote: 'Synthetic quote', attribution: 'Fixture' }] },
+    { id: 'contact', type: 'cta', headline: 'Contact', body: '', linkLabel: 'Inquire', href: '/inquire/' },
+  ]
+  const settings = { id: 'site', type: 'settings', email: 'site@example.invalid', phone: '',
+    instagram: '', tiktok: '', pixiesetUrl: 'https://photos.example.invalid/' }
+  const invalidSections = [
+    { ...sections[0], headline: 'x'.repeat(241) },
+    { ...sections[0], photo: 'https://example.invalid/photo' },
+    { ...sections[1], photos: Array(25).fill('approved') },
+    { ...sections[1], photos: [null] },
+    { ...sections[2], items: [{ ...sections[2].items[0], includes: [12] }] },
+    { ...sections[3], groups: [{ title: 'Fixture', items: [{ q: 'Question?' }] }] },
+    { ...sections[4], items: [{ quote: 'Q', attribution: 'A', extra: 'No' }] },
+    ...['//example.invalid', '/\\example.invalid', 'javascript:alert(1)', 'https://example.invalid'].map(href => ({ ...sections[5], href })),
+    settings,
+  ]
+  for (const section of invalidSections) assert.equal((await saveSections('invalid',[section])).status,400)
+  assert.equal((await saveSections('invalid',[sections[0], sections[0]])).status,400)
+  assert.equal((await saveSections('settings',[sections[5]])).status,400)
+  assert.equal((await saveSections('settings',[{...settings,pixiesetUrl:'http://photos.example.invalid'}])).status,400)
+  assert.equal((await saveSections('settings',[settings])).status,200)
+  assert.equal((await saveSections('launch',sections)).status,200)
+  assert.deepEqual((await get('/pages/launch')).document.sections,sections)
+  assert.equal((await call('/publish-all',{revisions:{launch:1,settings:1}})).status,409)
+  assert.equal((await call('/pages/settings/published')).status,404)
+  await db.prepare("INSERT INTO approvals VALUES ('approved'),('another')").run()
+  assert.equal((await call('/publish-all',{revisions:{launch:1,settings:1}})).status,200)
+  assert.deepEqual((await get('/pages/launch/published')).document.sections,sections)
+  assert.deepEqual((await get('/pages/settings/published')).document.sections,[settings])
+  const placements = () => db.prepare("SELECT slot_id,approval_id FROM media_published_usage WHERE page_id='launch' ORDER BY slot_id").all()
+  assert.deepEqual((await placements()).results,[
+    {slot_id:'cover',approval_id:'approved'}, {slot_id:'work:0',approval_id:'approved'},
+    {slot_id:'work:1',approval_id:'another'},
+  ])
+  await db.prepare("DELETE FROM approvals WHERE id='approved'").run()
+  assert.deepEqual((await placements()).results,[{slot_id:'work:1',approval_id:'another'}])
+  assert.equal((await saveSections('launch',[{...sections[1],photos:['another']}],2)).status,200)
+  assert.equal((await call('/pages/launch/publish',{revision:3})).status,200)
+  assert.deepEqual((await placements()).results,[{slot_id:'work:0',approval_id:'another'}])
 })

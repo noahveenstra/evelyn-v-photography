@@ -1,23 +1,12 @@
 import { harness, client } from './ui.ts'
+import { key, validDocument, type Document } from './model.ts'
 
 const prefix = '/api/v1/admin/content'
-const key = /^[a-zA-Z0-9_-]{1,64}$/
-type Section = { id: string, type: 'copy', headline: string, body: string, photo: string | null }
-type Document = { schema: 1, sections: Section[] }
 const empty: Document = { schema: 1, sections: [] }
 
-function valid(doc: Document) {
-  if (!doc || Object.keys(doc).length !== 2 || doc.schema !== 1 || !Array.isArray(doc.sections) || doc.sections.length > 64) return false
-  const ids = new Set<string>()
-  for (const s of doc.sections) {
-    if (!s || Object.keys(s).length !== 5 || typeof s.id !== 'string' || !key.test(s.id) || ids.has(s.id) ||
-        s.type !== 'copy' || typeof s.headline !== 'string' || s.headline.length > 240 ||
-        typeof s.body !== 'string' || s.body.length > 8000 ||
-        !(s.photo === null || typeof s.photo === 'string' && key.test(s.photo))) return false
-    ids.add(s.id)
-  }
-  return true
-}
+const emptySettings = { schema: 1, sections: [{
+  id: 'site', type: 'settings', email: '', phone: '', instagram: '', tiktok: '', pixiesetUrl: '',
+}] }
 
 // The foundation router supplies the authenticated actor and generated request ID.
 export async function contentRoute(req: Request, db: D1Database, actor: {id:string}, requestId: string, mediaUsage = false) {
@@ -67,8 +56,9 @@ export async function contentRoute(req: Request, db: D1Database, actor: {id:stri
       guard('EXISTS(SELECT 1 FROM content_pages WHERE id=? AND revision=?)',id,revision)
     }
     if (!action) {
-      if (!valid(input.document as Document)) return fail(400,'invalid_document')
+      if (!validDocument(input.document,id)) return fail(400,'invalid_document')
       const doc = JSON.stringify(input.document)
+      if (new TextEncoder().encode(doc).length > 750_000) return fail(413,'document_too_large')
       batch.push(revision === 0 ? sql('INSERT INTO content_pages(id,draft) VALUES (?,?)',id,doc)
         : sql('UPDATE content_pages SET draft=?,revision=revision+1,dirty=1 WHERE id=?',doc,id))
     } else if (action === 'restore') {
@@ -76,19 +66,23 @@ export async function contentRoute(req: Request, db: D1Database, actor: {id:stri
       guard('EXISTS(SELECT 1 FROM content_versions WHERE page=? AND revision=?)',id,input.version)
       batch.push(sql('UPDATE content_pages SET draft=(SELECT document FROM content_versions WHERE page=? AND revision=?),revision=revision+1,dirty=1 WHERE id=?',id,input.version,id))
     } else if (action === 'discard') {
-      batch.push(sql('UPDATE content_pages SET draft=COALESCE((SELECT document FROM content_versions WHERE page=id AND revision=published),?),revision=revision+1,dirty=0 WHERE id=?',JSON.stringify(empty),id))
+      batch.push(sql('UPDATE content_pages SET draft=COALESCE((SELECT document FROM content_versions WHERE page=id AND revision=published),?),revision=revision+1,dirty=0 WHERE id=?',JSON.stringify(id === 'settings' ? emptySettings : empty),id))
     } else if (action !== 'publish') return fail(404,'not_found')
   } else return fail(404,'not_found')
   if (audit === 'publish' || audit === 'publish-all') {
     const where = id ? 'dirty=1 AND p.id=?' : 'dirty=1'
     const args = id ? [id] : []
     if (id) guard('EXISTS(SELECT 1 FROM content_pages p WHERE '+where+')',...args)
-    const photos = " FROM content_pages p,json_each(p.draft,'$.sections') s WHERE "+where+" AND json_extract(s.value,'$.photo') IS NOT NULL"
+    const sections = " FROM content_pages p,json_each(p.draft,'$.sections') s"
+    const photos = `SELECT p.id,json_extract(s.value,'$.id'),json_extract(s.value,'$.photo')${sections}
+        WHERE ${where} AND json_extract(s.value,'$.photo') IS NOT NULL
+      UNION ALL SELECT p.id,json_extract(s.value,'$.id') || ':' || photo.key,photo.value${sections},
+        json_each(s.value,'$.photos') photo WHERE ${where}`
     if (mediaUsage) {
       // D's foreign key resolves an immutable active approval in the same commit.
       batch.push(sql('DELETE FROM media_published_usage WHERE page_id IN (SELECT p.id FROM content_pages p WHERE '+where+')',...args),
-        sql("INSERT INTO media_published_usage(page_id,slot_id,approval_id) SELECT p.id,json_extract(s.value,'$.id'),json_extract(s.value,'$.photo')"+photos,...args))
-    } else guard('NOT EXISTS(SELECT 1'+photos+')',...args)
+        sql('INSERT INTO media_published_usage(page_id,slot_id,approval_id) '+photos,...args,...args))
+    } else guard('NOT EXISTS('+photos+')',...args,...args)
     batch.push(sql('INSERT INTO content_versions(page,revision,document,actor) SELECT p.id,p.revision,p.draft,? FROM content_pages p WHERE '+where,actor.id,...args),
       sql('UPDATE content_pages AS p SET published=revision, revision=revision+1,dirty=0 WHERE '+where,...args))
   }
