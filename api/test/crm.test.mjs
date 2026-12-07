@@ -72,6 +72,13 @@ test('Phase E local entry exercises private intake, CRM and scoped responses', a
     )
   }
   const auth = { 'Cf-Access-Jwt-Assertion': jwt }
+  for (const path of [intake, client]) {
+    const post = body => crm.fetch(new Request(origin + path, {
+      method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body,
+    }), env)
+    assert.equal((await post('{"incomplete":')).status, 400)
+    assert.equal((await post(JSON.stringify({ message: 'x'.repeat(1024 * 1024) }))).status, 413)
+  }
   async function data(path, body, headers = auth) {
     const r = await request(path, body, headers),
       reply = await r.json()

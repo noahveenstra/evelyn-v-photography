@@ -34,7 +34,7 @@ export interface Providers {
 
 type Reply = { data: { status: 'ok' } | { actorId: string, role: 'admin', canPublish: true } } | { error: { code: 'unauthorized' | 'forbidden' | 'unavailable' | 'not_found' | 'method_not_allowed' } }
 
-export default {
+const api = {
   scheduled: crm.scheduled,
   async fetch(request: Request, env: Bindings, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
@@ -151,4 +151,19 @@ export default {
       return respond(405, { error: { code: 'method_not_allowed' } }, { Allow: 'GET' })
     return respond(200, { data: { status: 'ok' } })
   }
+} satisfies ExportedHandler<Bindings>
+
+export default {
+  scheduled: api.scheduled,
+  async fetch(request: Request, env: Bindings, ctx?: ExecutionContext): Promise<Response> {
+    const response = await api.fetch(request, env, ctx)
+    const headers = new Headers(response.headers)
+    if (new URL(request.url).protocol === 'https:')
+      headers.set('Strict-Transport-Security', 'max-age=31536000')
+    headers.set('Referrer-Policy', 'no-referrer')
+    headers.set('X-Content-Type-Options', 'nosniff')
+    if (!headers.has('Content-Security-Policy'))
+      headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+  },
 } satisfies ExportedHandler<Bindings>

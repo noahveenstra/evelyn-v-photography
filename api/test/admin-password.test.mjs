@@ -38,7 +38,10 @@ test('separate email and password admin logins, rotation, logout and request con
     assert.equal((await call(path, { method: 'POST' })).status, 405)
   }
   assert.equal((await call('/admin')).headers.get('Location'), '/admin/sign-in')
-  assert.match(await (await call('/admin/sign-in')).text(), /autocomplete="current-password"/)
+  const signIn = await call('/admin/sign-in')
+  assert.match(await signIn.text(), /autocomplete="current-password"/)
+  assert.match(signIn.headers.get('Content-Security-Policy'), /form-action 'self'/)
+  assert.equal(signIn.headers.get('Strict-Transport-Security'), 'max-age=31536000')
   assert.equal((await session('__Host-evp-preview=' + 'a'.repeat(43))).status, 401)
   assert.equal((await login('one@example.invalid', password.one, '192.0.2.1', 'https://other.invalid')).status, 403)
   assert.equal((await login('one@example.invalid', password.two)).status, 401)
