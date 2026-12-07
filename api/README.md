@@ -14,7 +14,7 @@ Run npm run api:migrate twice to initialize local D1 and confirm both migration 
 
 Reserve each migration filename before integration and run all pending migrations against an upgraded database as well as a clean one. Each package owns its route module. Coordinate central router edits through the foundation owner. All three R2 stores are private. Publication logic controls derivative eligibility. Keep public bucket domains and r2.dev disabled. No browser receives database or bucket handles.
 
-Preview and production configuration names are intentionally distinct, with unfilled D1 IDs and disabled workers.dev and preview URLs. Before any separately authorized rollout, the owner must supply isolated resources and secrets in the matching environment, protect the exact API hostname and aliases with Access, and confirm the authenticated origin. Keep the existing Pages application behind Access. Missing identity configuration must deny access. Provider interfaces are exercised with in-memory test fakes. No email or challenge service is called.
+Preview and production use separate Workers, databases and photo buckets. The [production admin](https://admin.evelynvphotography.com/) uses the exact HTTPS origin and a host-scoped session cookie. The [API preview](https://evp-api-preview.noahveenstra.workers.dev/) is isolated on its Worker hostname. Each environment has its own admin sign-in and private CRM. The website preview keeps its existing login. Live inquiry intake needs the confirmed Turnstile and email configuration.
 
 ## Cost envelope
 

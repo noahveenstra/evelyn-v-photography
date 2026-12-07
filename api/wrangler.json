@@ -38,20 +38,28 @@
   "env": {
     "preview": {
       "name": "evp-api-preview",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": { "enabled": true },
       "vars": {
-        "APP_ENV": "preview"
+        "APP_ENV": "preview",
+        "ADMIN_ORIGIN": "https://evp-api-preview.noahveenstra.workers.dev",
+        "ADMIN_AUTH_MODE": "password",
+        "CRM_ENABLED": "enabled",
+        "PUBLIC_CONTENT": "enabled",
+        "PUBLIC_SITE_ORIGIN": "https://evelynvphotography.com"
       },
       "d1_databases": [
         {
           "binding": "CMS_DB",
           "database_name": "evp-preview-cms",
-          "database_id": "REPLACE_WITH_PREVIEW_CMS_ID",
+          "database_id": "bbdb5a06-bc1e-45ec-ae89-bd701996d580",
           "migrations_dir": "migrations/cms"
         },
         {
           "binding": "CRM_DB",
           "database_name": "evp-preview-crm",
-          "database_id": "REPLACE_WITH_PREVIEW_CRM_ID",
+          "database_id": "b804f58b-3a0b-4b77-99fd-265a55deb2d2",
           "migrations_dir": "migrations/crm"
         }
       ],
@@ -72,20 +80,27 @@
     },
     "production": {
       "name": "evp-api-production",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "admin.evelynvphotography.com", "custom_domain": true }],
+      "observability": { "enabled": true },
       "vars": {
-        "APP_ENV": "production"
+        "APP_ENV": "production",
+        "ADMIN_ORIGIN": "https://admin.evelynvphotography.com",
+        "ADMIN_AUTH_MODE": "password",
+        "CRM_ENABLED": "enabled"
       },
       "d1_databases": [
         {
           "binding": "CMS_DB",
           "database_name": "evp-production-cms",
-          "database_id": "REPLACE_WITH_PRODUCTION_CMS_ID",
+          "database_id": "191f087a-99a7-498e-bf24-ef5a3eed4896",
           "migrations_dir": "migrations/cms"
         },
         {
           "binding": "CRM_DB",
           "database_name": "evp-production-crm",
-          "database_id": "REPLACE_WITH_PRODUCTION_CRM_ID",
+          "database_id": "95309b12-d4db-49db-b0fe-6427caf25d46",
           "migrations_dir": "migrations/crm"
         }
       ],
