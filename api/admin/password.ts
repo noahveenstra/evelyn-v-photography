@@ -1,5 +1,7 @@
 import type { Bindings } from '../worker.ts'
 import { studioEnd, studioStart, studioStyles } from './studio.ts'
+import deskPhoto from './desk-photo.ts'
+import { key as pageKey } from './content/model.ts'
 
 const cookieName = '__Host-evp-admin'
 const cookieOptions = 'Path=/; HttpOnly; Secure; SameSite=Lax'
@@ -11,7 +13,7 @@ const headers = {
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; font-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 }
 
 function base64(bytes: Uint8Array) {
@@ -50,12 +52,47 @@ export async function authenticatePassword(request: Request, env: Bindings) {
   `).bind(await digest(session)).first<{id: string}>()
   return actor ? { status: 200, actor } as const : { status: 401 } as const
 }
-function page(title: string, content: string, status = 200, dashboard = false) {
+const deskStyles = `
+  .desk-title { padding-block: 0 .65rem }
+  .desk-title h1 { font-size: clamp(2.8rem, 5.9vw, 5.4rem) }
+  .desk { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(16rem,1fr); gap: clamp(1.5rem,5vw,5rem); align-items: start; margin-top: 1.65rem }
+  .desk-index { border-top: 3px solid var(--ink) }
+  .desk-index > header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.2rem; padding-block: .8rem }
+  .desk-pages { list-style: none; padding: 0; margin: 0; border-bottom: 1px solid var(--rule) }
+  .desk-pages a { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .8rem; align-items: center; min-height: 3.5rem; padding: .55rem .15rem; border-top: 1px solid var(--rule); text-decoration: none }
+  .desk-pages a:hover strong { text-decoration: underline; text-underline-offset: .2em }
+  .desk-pages strong { font-weight: 600; overflow-wrap: anywhere }
+  .desk-pages small { color: var(--primary); text-align: right }
+  .desk-photo { display: block; width: 100%; height: auto; background: var(--wash); filter: none }
+  .desk-links { display: grid; margin-top: .75rem }
+  .desk-links a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3.55rem; padding: .55rem 0; border-bottom: 1px solid var(--line); text-decoration: none; font-weight: 650 }
+  .desk-links a:hover { color: var(--primary); text-decoration: underline }
+  .desk-links small { text-align: right; font-weight: 400 }
+  .studio .entry { min-height: 100vh; display: grid; grid-template-columns: minmax(14rem,.8fr) minmax(0,1.2fr); border-top: 4px solid var(--primary) }
+  .entry-brand { background: var(--primary); color: #fff6ed; display: grid; place-content: center; padding: 1.5rem; text-align: center }
+  .entry-brand .login-mark { font-size: clamp(2.65rem,6.4vw,6rem); letter-spacing: -.065em; line-height: .95 }
+  .entry-brand small { color: #f4e2e8; font-size: 1rem; margin-top: .2rem }
+  .studio .entry .login { min-height: 0; width: 100%; justify-items: center }
+  .entry .credentials { display: grid; gap: 1.55rem; width: min(100%,24rem) }
+  .studio .entry h1 { font-size: clamp(2.25rem,4vw,3.5rem); text-wrap: normal }
+  .entry .credentials form { gap: 1.05rem }
+  .entry .credentials button { justify-self: start; min-width: 8rem }
+  @media(max-width: 690px) {
+    .desk { grid-template-columns: minmax(0,1fr); margin-top: .85rem }
+    .desk-photo { max-height: 17rem; object-fit: cover }
+    .studio .entry { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr }
+    .entry-brand { place-content: start; text-align: left; padding: 1.5rem }
+    .studio .entry .login { align-content: start; padding-block: 2rem }
+  }
+`
+
+function page(title: string, content: string, status = 200, layout: 'entry'|'desk'|'message' = 'message') {
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Evelyn V Photography</title>
-    <style>${studioStyles}</style>${dashboard ? content :
-    '<body class="studio"><main class="login"><div class="panel"><p>Evelyn V Photography</p><h1>' +
-    title + '</h1>' + content + '</div></main>'}</body></html>`, {
+    <style>${studioStyles}${deskStyles}</style>${layout === 'desk' ? content : layout === 'entry' ?
+      '<body class="studio"><div class="entry"><div class="entry-brand"><span class="login-mark">Evelyn V</span><small>Photography</small></div>' +
+      '<main class="login"><div class="credentials"><h1>' + title + '</h1>' + content + '</div></main></div>' :
+      '<body class="studio"><main class="login"><div class="panel"><h1>' + title + '</h1>' + content + '</div></main>'}</body></html>`, {
     status,
     // Native form POSTs need Origin. Send the referrer only within this admin origin.
     headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'same-origin' },
@@ -66,15 +103,24 @@ function signInPage(status = 200, error = '') {
     <form action="/admin/sign-in" method="post">
     <label>Email <input type="email" name="email" autocomplete="username" maxlength="254" required></label>
     <label>Password <input type="password" name="password" autocomplete="current-password" minlength="8" maxlength="256" required></label>
-    <button class="primary" type="submit">Sign in</button></form>`, status)
+    <button class="primary" type="submit">Sign in</button></form>`, status, 'entry')
 }
-function dashboard(showClients: boolean) {
+async function dashboard(db: D1Database, showClients: boolean) {
+  type Page = { id: string; dirty: number; published: number | null }
+  const pages = await db.prepare('SELECT id,dirty,published FROM content_pages ORDER BY dirty DESC,id LIMIT 8')
+    .all<Page>().then(result => result.results, () => null)
   return studioStart('overview', showClients) + `
-    <header class="lead"><div><h1>Website admin</h1><p>Manage the website, photography, and client work from your studio.</p></div></header>
-    <div class="workspace-cards">
-      <a class="workspace-card" href="/api/v1/admin/content"><h2>Website pages</h2><p>Edit page sections, review saved drafts, and publish updates.</p><span>Manage pages →</span></a>
-      <a class="workspace-card" href="/api/v1/admin/media/library"><h2>Photo library</h2><p>Upload, organize, and approve photographs for website use.</p><span>Browse photos →</span></a>
-      ${showClients ? '<a class="workspace-card" href="/admin/crm"><h2>Clients</h2><p>Follow inquiries, manage bookings, and share questionnaires.</p><span>Open clients →</span></a>' : ''}
+    <header class="desk-title"><h1>Website admin</h1></header>
+    <div class="desk">
+      <section class="desk-index"><header><h2>Website pages</h2><a class="text-link" href="/api/v1/admin/content">Open page editor</a></header>
+      ${pages?.length ? `<ul class="desk-pages">${pages.filter(page => pageKey.test(page.id)).map(page => `
+        <li><a href="/api/v1/admin/content?page=${encodeURIComponent(page.id)}"><strong>${page.id === 'settings' ? 'Site settings' : page.id.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase())}</strong>
+        <small>${page.published ? (page.dirty ? 'Changes to publish' : 'Published') : 'Draft'}</small></a></li>`).join('')}</ul>` :
+      `<div class="empty"><strong>${pages ? 'No pages in the editor yet' : 'The page list is unavailable'}</strong>
+      <span>${pages ? 'Create a page in the editor to start a draft.' : 'Open the page editor to try again.'}</span></div>`}</section>
+      <aside><img class="desk-photo" src="${deskPhoto}" width="650" height="460" alt="">
+      <div class="desk-links"><a href="/api/v1/admin/media/library">Photo library <small>Upload and organize photos</small></a>
+      ${showClients ? '<a href="/admin/crm">Clients <small>Inquiries and bookings</small></a>' : ''}</div></aside>
     </div>` + studioEnd
 }
 function redirect(location: string, cookie?: string) {
@@ -112,7 +158,7 @@ export async function adminPasswordRoute(request: Request, env: Bindings) {
   if (request.method === 'GET' && pathname === '/admin') {
     const auth = await authenticatePassword(request, env)
     if (auth.status !== 200) return redirect('/admin/sign-in')
-    return page('Website admin', dashboard(env.CRM_ENABLED === 'enabled'), 200, true)
+    return page('Website admin', await dashboard(db, env.CRM_ENABLED === 'enabled'), 200, 'desk')
   }
   if (request.method !== 'POST' || pathname === '/admin') return new Response(null, {status: 405, headers})
   if (request.headers.get('Origin') !== env.ADMIN_ORIGIN) {

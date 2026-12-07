@@ -4,47 +4,74 @@ import { studioEnd, studioStart, studioStyles } from '../studio.ts'
 const root = '/api/v1/admin/content'
 export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Website pages | Evelyn V Photography</title>
 <style>${studioStyles}
-.studio #controls{border:0;padding:0}
-.page-workspace{display:grid;grid-template-columns:minmax(12rem,15.5rem) minmax(0,1fr);gap:1rem}
-.page-settings .panel,.page-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;align-content:start}
-.page-editor header{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
-#canvas{min-width:0;max-width:100%;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
-#canvas section{min-width:0;display:grid;gap:.7rem;background:#f8f8ef;border:1px solid var(--rule);border-radius:.5rem;padding:.9rem}
-#canvas img{display:block;max-width:min(100%,32rem);max-height:16rem;object-fit:contain;border-radius:.25rem}
-.section-tools{display:flex;gap:.4rem;flex-wrap:wrap}
-.editor-tools{border-top:1px solid var(--rule);padding-top:.8rem}
-#otherTypes{display:flex;gap:.5rem;align-items:end;flex-wrap:wrap}
-.studio .quiet-box{border-top:1px solid var(--rule);padding-top:.8rem;display:grid;gap:.65rem}
-@media(max-width:920px){.page-workspace{grid-template-columns:1fr}}
+.studio #controls { border: 0; padding: 0 }
+.page-workspace { display: grid; grid-template-columns: minmax(11rem,15rem) minmax(0,1fr); gap: clamp(1.1rem,3.5vw,3.6rem); align-items: start }
+.page-settings { border-top: 3px solid var(--ink) }
+.index-head { padding-block: .72rem; display: flex; align-items: baseline; justify-content: space-between; gap: .45rem }
+.index-head h2 { font-size: 1.45rem }
+#pageIndex { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--rule) }
+.studio #pageIndex button { justify-content: space-between; width: 100%; border: 0; border-top: 1px solid var(--rule); background: transparent; text-align: left; border-radius: 0; padding: .54rem; overflow-wrap: anywhere }
+.studio #pageIndex button[aria-current] { background: var(--wash); color: var(--primary); box-shadow: inset 3px 0 var(--primary) }
+.studio #pageIndex button:hover { background: var(--wash) }
+.studio .index-compact { display: none }
+.page-settings details { border-bottom: 1px solid var(--rule); padding-block: .55rem }
+.page-settings summary, .release-tools summary { min-height: 2.5rem; padding-top: .55rem; font-weight: 600 }
+.quiet-box { padding-block: .55rem; display: grid; gap: .65rem }
+.page-editor { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: .95rem }
+.editor-head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .65rem 1rem; border-bottom: 1px solid var(--line); padding: .5rem 0 .8rem }
+.editor-head h2 { font-size: clamp(1.75rem,4vw,2.7rem) }
+.editor-head .badge { display: block; margin-top: .25rem }
+.release-tools { border-bottom: 1px solid var(--rule); }
+.release-tools .quiet-box { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); align-items: end }
+.editor-view { min-width: min(100%,10rem) }
+#canvas { min-width: 0; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem }
+#canvas section { min-width: 0; display: grid; gap: .7rem; background: var(--white); border: 1px solid var(--rule); padding: clamp(.9rem,3vw,1.65rem) }
+#canvas h3 { border-bottom: 1px solid var(--rule); padding-bottom: .5rem; font-size: 1.15rem }
+#canvas img { display: block; max-width: min(100%,32rem); max-height: 16rem; object-fit: contain; aspect-ratio: 3/2; background: var(--paper) }
+.section-tools { display: flex; gap: .4rem; flex-wrap: wrap; padding-top: .45rem }
+.section-tools button:last-child { margin-left: auto }
+.editor-tools { border-top: 1px solid var(--line); padding-top: .8rem }
+#otherTypes { display: flex; gap: .5rem; align-items: end; flex-wrap: wrap }
+@media (max-width: 740px) {
+  .page-workspace { grid-template-columns: minmax(0,1fr) }
+  .studio .index-compact { display: grid }
+  #pageIndex { display: none }
+  .page-settings { display: grid; gap: .45rem; border-top: 0 }
+  .page-settings details { padding-block: .2rem }
+  .index-head { display: none }
+}
 </style>${studioStart('pages')}
-<header class="lead"><div><h1>Website pages</h1><p>Build a page from sections. Drafts save as you work and go live when you publish.</p></div></header>
+<header class="lead"><h1>Website pages</h1></header>
 <fieldset id="controls" aria-label="Page editor">
   <div class="page-workspace">
-    <aside class="page-settings stack" aria-label="Pages and publishing">
-      <div class="panel">
-        <h2>Pages</h2><label>Page <select id="pages"></select></label>
+    <aside class="page-settings" aria-label="Page index">
+      <div class="index-head"><h2>Page index</h2></div>
+      <ul id="pageIndex"></ul>
+      <label class="index-compact">Page <select id="pages"></select></label>
+      <details id="newPage"><summary>New page</summary>
         <div class="quiet-box"><label>Page address <input id="newId" maxlength="64" placeholder="e.g. about"></label><button id="create">Create page</button></div>
-      </div>
-      <div class="panel" id="release" hidden>
-        <h2>Publishing</h2><button class="primary" id="publish">Publish page</button>
-        <button id="publishAll">Publish all outstanding pages</button>
-        <details><summary>Draft and version history</summary>
-          <div class="quiet-box"><button id="reload">Reload saved draft</button><button id="discard">Discard draft</button>
-          <label>Published history <select id="versions"></select></label><button id="restore">Restore version as draft</button></div>
-        </details>
-      </div>
+      </details>
     </aside>
-    <div class="panel page-editor">
-      <header><h2 id="pageTitle">Page editor</h2><span id="pageState" class="badge" hidden></span></header>
-      <p id="status" class="status" role="status"></p>
+    <div class="page-editor">
+      <header class="editor-head">
+        <div><h2 id="pageTitle">Page editor</h2><span id="pageState" class="badge" hidden></span></div>
+        <div class="actions" id="release" hidden><button class="primary" id="publish">Publish page</button></div>
+      </header>
+      <div class="actions">
+        <label class="editor-view" id="widthField" hidden>Preview width <select id="width"><option value="1200">Desktop</option><option value="768">Tablet</option><option value="375">Mobile</option></select></label>
+        <p id="status" class="status" role="status"></p>
+      </div>
       <div id="emptyPage" class="empty"><strong>No page selected</strong><span>Choose a page or create one to start editing.</span></div>
-      <label id="widthField" hidden>Preview width <select id="width"><option value="1200">Desktop</option><option value="768">Tablet</option><option value="375">Mobile</option></select></label>
       <div id="canvas"></div>
       <div class="editor-tools stack" id="editorTools" hidden>
         <div class="actions"><button class="primary" id="add">Add copy section</button><button id="undo">Undo</button><button id="redo">Redo</button></div>
-        <div id="otherTypes"><label>Section type <select id="type"><option>hero</option><option>gallery</option><option>packages</option><option>faq</option><option>testimonials</option><option>cta</option></select></label>
+        <div id="otherTypes"><label>Section type <select id="type"><option value="hero">Hero</option><option value="gallery">Gallery</option><option value="packages">Packages</option><option value="faq">FAQ</option><option value="testimonials">Testimonials</option><option value="cta">Call to action</option></select></label>
         <button id="addType">Add selected section</button></div>
       </div>
+      <details class="release-tools" id="history" hidden><summary>Draft and version history</summary>
+        <div class="quiet-box"><button id="reload">Reload saved draft</button><button id="discard">Discard draft</button><button id="publishAll">Publish all outstanding pages</button>
+        <label>Published history <select id="versions"></select></label><button id="restore">Restore version as draft</button></div>
+      </details>
     </div>
   </div>
 </fieldset>${studioEnd}
@@ -202,12 +229,17 @@ function showPageState(){
   const item=list.find(x=>x.id===page)
   el('pageState').hidden=!item
   if(item)el('pageState').textContent=item.published?(item.dirty?'Unpublished changes':'Published'):'Unpublished draft'
+  for(const button of el('pageIndex').querySelectorAll('button')){
+    if(button.dataset.page===page)button.setAttribute('aria-current','page')
+    else button.removeAttribute('aria-current')
+  }
 }
 function render(){
   const canvas=el('canvas')
   canvas.replaceChildren()
   canvas.style.width=el('width').value+'px'
   el('release').hidden=!page
+  el('history').hidden=!page
   el('widthField').hidden=!page
   el('editorTools').hidden=!page||page==='settings'
   el('emptyPage').hidden=Boolean(doc?.sections.length)
@@ -250,7 +282,20 @@ function render(){
 async function load(id){
   list=await api('/pages')
   el('pages').replaceChildren(...list.map(x=>new Option(pageName(x.id),x.id)))
-  page=id||list[0]?.id||''
+  page=list.some(item=>item.id===id)?id:(list[0]?.id||'')
+  el('pageIndex').replaceChildren(...list.map(item=>{
+    const row=document.createElement('li'), choice=document.createElement('button')
+    choice.textContent=pageName(item.id)
+    choice.type='button'
+    choice.dataset.page=item.id
+    choice.onclick=async()=>{
+      el('pages').value=item.id
+      await el('pages').onchange()
+      if(document.activeElement===document.body)el('pageIndex').querySelector('[aria-current]')?.focus()
+    }
+    row.append(choice);return row
+  }))
+  if(!page)el('newPage').open=true
   el('pages').value=page
   el('pages').disabled=!list.length
   doc=null
@@ -299,5 +344,5 @@ command('publishAll',async()=>{
   const revisions=Object.fromEntries(list.filter(x=>x.dirty).map(x=>[x.id,x.revision]))
   await api('/publish-all',{revisions});await load(page);status('Published all outstanding pages')
 })
-load('').catch(e=>status(e.message))
+load(new URLSearchParams(location.search).get('page')).catch(e=>status(e.message))
 `
