@@ -131,7 +131,13 @@ test(
           .waitFor()
         await admin.goto(origin + '/admin/crm')
         await admin.locator('#records-inquiries').getByRole('heading', { name, exact: true }).waitFor()
-        const section = group => admin.locator('#tab-' + group).click()
+        async function section(group) {
+          const link = admin.getByRole('navigation', { name: 'Admin navigation' }).locator('#tab-' + group)
+          await link.click()
+          await admin.locator('#panel-' + group).waitFor()
+          assert.equal(await link.getAttribute('aria-current'), 'location')
+          assert.equal(new URL(admin.url()).hash, '#' + group)
+        }
         const disclosure = title => admin.locator('.crm-disclosure').filter({
           has: admin.locator('summary').filter({ hasText: title }),
         })

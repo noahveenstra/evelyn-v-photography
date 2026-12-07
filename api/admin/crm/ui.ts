@@ -52,10 +52,12 @@ function choose(section){
  active=section;
  for(const id of sections){
   by('panel-'+id).hidden=id!==section;
-  by('tab-'+id).setAttribute('aria-pressed',String(id===section));
+  const selected=by('tab-'+id);
+  if(id===section)selected.setAttribute('aria-current','location');
+  else selected.removeAttribute('aria-current');
  }
- const url=new URL(location.href);url.hash=section;
- history.replaceState(null,'',url);
+ by('recordHeading').textContent=by('panel-'+section).getAttribute('aria-label');
+ if(location.hash!=='#'+section)history.replaceState(null,'','#'+section);
 }
 function reveal(action, values, field){
  const form=by('action-'+action);
@@ -126,9 +128,6 @@ function showRecords(){
   return item;
  });
  fill('questionnaires',[...instances,...templates],'No questionnaires yet','Create a template to start collecting answers.');
- for(const [id,n] of Object.entries({inquiries:state.inquiries.length,clients:state.clients.length,bookings:state.bookings.length,questionnaires:state.instances.length})){
-  by('tab-'+id).querySelector('span').textContent=n;
- }
 }
 function showActions(){
  for(const [group,action,title,buttonLabel,keys] of controls){
@@ -196,7 +195,12 @@ async function refresh(){
  state=(await response.json()).data;
  showRecords();showActions();
 }
-for(const group of sections)by('tab-'+group).onclick=()=>choose(group);
+window.addEventListener('hashchange',()=>{
+ const section=location.hash.slice(1);
+ if(!sections.includes(section))return;
+ choose(section);
+ window.scrollTo(0,0);
+});
 by('copyLink').onclick=async()=>{
  try{await navigator.clipboard.writeText(by('sharedLink').value);output.textContent='Link copied.'}
  catch{by('sharedLink').focus();by('sharedLink').select();output.textContent='Copy the selected link.'}
@@ -235,41 +239,35 @@ async function load(){
 load().catch(e=>status.textContent=e.message)
 `
 const crmGroups = [
-  ['inquiries','Inquiries','Incoming leads','Update an inquiry when it arrives.'],
-  ['clients','Clients','Client profiles','Add a client profile to start taking notes.'],
-  ['bookings','Bookings','Event bookings','Add a client before creating a booking.'],
-  ['questionnaires','Questionnaires','Templates and responses','Create a template to begin.'],
+  ['inquiries','Inquiries','Inquiries','Inquiries','Update an inquiry when it arrives.'],
+  ['clients','Client list','List','Client profiles','Add a client profile to start taking notes.'],
+  ['bookings','Bookings','Bookings','Bookings','Add a client before creating a booking.'],
+  ['questionnaires','Questionnaires','Forms','Questionnaires','Create a template to begin.'],
 ] as const
 
 export function page(admin: boolean, nonce: string, fixture = true) {
   const title = admin ? 'Clients' : (fixture ? 'Fixture questionnaire' : 'Questionnaire')
-  const content = admin ? studioStart('clients') + `
-    <header class="lead"><h1>Clients</h1>
+  const content = admin ? studioStart('clients', { clientSections: crmGroups.map(([id,label,short])=>[id,label,short]) }) + `
+    <header class="lead"><h1 id="recordHeading">Inquiries</h1>
       <a class="text-link" href="/api/v1/admin/crm/export">Export clients and responses</a></header>
     <div class="crm-index">
-      <nav class="crm-tabs" aria-label="Client records">${crmGroups.map(([id,label])=>
-        `<button type="button" id="tab-${id}" aria-controls="panel-${id}" aria-pressed="false">${label} <span></span></button>`).join('')}</nav>
-      <label class="crm-search"><span class="visually-hidden">Find a record</span><input type="search" id="recordQuery" placeholder="Find a record"></label>
+      <label class="crm-search">Find a record <input type="search" id="recordQuery" placeholder="Name or email"></label>
+      <output id="crmStatus" class="status" aria-live="polite"></output>
     </div>
-    <output id="crmStatus" class="status" aria-live="polite"></output>
-    ${crmGroups.map(([id,,heading,hint])=>`<section id="panel-${id}" class="crm-layout" hidden aria-label="${heading}">
-      <div class="crm-ledger"><h2>${heading}</h2><div id="records-${id}"></div></div>
-      <aside class="crm-tools" aria-label="Manage ${id}"><p id="noActions-${id}">${hint}</p><div id="actions-${id}"></div>
+    ${crmGroups.map(([id,,,heading,hint])=>`<section id="panel-${id}" class="crm-layout" hidden aria-label="${heading}">
+      <div class="crm-ledger"><div id="records-${id}"></div></div>
+      <aside class="crm-tools" aria-label="Manage ${id}"><p id="noActions-${id}" hidden>${hint}</p><div id="actions-${id}"></div>
         ${id === 'questionnaires' ? '<div id="linkReady" class="crm-form" hidden><label>Questionnaire link <input id="sharedLink" readonly></label><button id="copyLink">Copy link</button></div>' : ''}
       </aside></section>`).join('')}` + studioEnd : `<body class="studio"><main class="login"><div class="panel">
     <h1>${title}</h1><output aria-live="polite"></output><form><button class="primary" disabled>Submit</button></form></div></main>`
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title} | Evelyn V Photography</title><style nonce="${nonce}">${studioStyles}
-    .crm-index { display: flex; justify-content: space-between; gap: .7rem; align-items: end; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 1.4rem }
-    .crm-tabs { display: flex; gap: .35rem; flex-wrap: wrap; align-items: stretch }
-    .studio .crm-tabs button { border: 0; border-radius: 0; border-bottom: 3px solid transparent; padding-inline: .6rem; background: transparent }
-    .studio .crm-tabs button[aria-pressed=true] { color: var(--primary); border-color: var(--primary) }
-    .crm-tabs button span { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: .14rem; font-weight: 400 }
-    .crm-search { width: min(100%,16rem); margin-bottom: .5rem !important }
-    .crm-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(15rem,20rem); gap: clamp(1rem,3.2vw,3rem); align-items: start }
+    .crm-index { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem 1rem; margin-bottom: 1rem }
+    .crm-search { width: min(100%,21rem) }
+    .crm-index .status { padding-bottom: .5rem }
+    .crm-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(14rem,18.5rem); gap: 1.5rem; align-items: start }
     .crm-ledger { min-width: 0 }
-    .crm-ledger h2 { font-size: 1.65rem; padding-block: .5rem .75rem }
-    .crm-tools { align-self: start; background: var(--white); border: 1px solid var(--rule); border-top: 3px solid var(--primary); padding: .4rem .85rem }
+    .crm-tools { align-self: start; background: var(--white); border: 1px solid var(--rule); padding: .25rem .75rem }
     .crm-tools p:not(.status) { padding: .65rem .25rem }
     .crm-disclosure:not(:last-child) { border-bottom: 1px solid var(--rule) }
     .crm-disclosure summary { min-height: 2.75rem; padding: .68rem .2rem .5rem; font-weight: 650 }
@@ -284,12 +282,10 @@ export function page(admin: boolean, nonce: string, fixture = true) {
     .crm-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .2rem .65rem }
     .studio .record-action { border: 0; background: transparent; color: var(--primary); text-decoration: underline; padding-inline: .3rem }
     .record-note { white-space: pre-wrap; padding: .35rem 0 .45rem }
-    @media(max-width: 750px) { .crm-layout { grid-template-columns: minmax(0,1fr) } .crm-index { align-items: start } }
-    @media(max-width: 440px) {
+    @media(max-width: 990px) { .crm-layout { grid-template-columns: minmax(0,1fr) } }
+    @media(max-width: 650px) {
       .crm-record { grid-template-columns: minmax(0,1fr); gap: .2rem }
       .crm-meta { justify-content: start }
-      .crm-tabs { gap: .12rem }
-      .studio .crm-tabs button { font-size: .8rem; padding-inline: .4rem }
     }
     </style>${content}<script nonce="${nonce}">${admin ? adminScript : clientScript}</script></body></html>`
 }
