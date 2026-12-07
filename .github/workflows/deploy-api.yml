@@ -137,6 +137,7 @@ jobs:
         run: npx --no-install wrangler deploy --env "$API_TARGET" --config api/.evp-deploy.json
       - name: Verify health and signed-out behavior
         run: |
+          API_ORIGIN=$(jq -er --arg target "$API_TARGET" '.env[$target].vars.ADMIN_ORIGIN' api/.evp-deploy.json)
           curl -fsS --retry 6 --retry-delay 5 --max-time 15 "$API_ORIGIN/api/v1/health" | jq -e '.data.status == "ok"'
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$API_ORIGIN/api/v1/admin/session")
           test "$status" = 401
