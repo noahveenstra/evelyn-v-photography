@@ -1,0 +1,71 @@
+name: Production backup
+
+on:
+  schedule:
+    - cron: '9 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evp-api-production
+  cancel-in-progress: false
+
+jobs:
+  checkpoint:
+    if: github.ref == 'refs/heads/main' && vars.EVP_BACKUPS_ENABLED == 'true'
+    environment: production-backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Capture and verify the encrypted checkpoint
+        id: checkpoint
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BACKUP_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          DEPLOY_BACKUP_KEY: ${{ secrets.BACKUP_ARCHIVE_KEY }}
+        run: |
+          umask 077
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" ||
+                ! "$DEPLOY_BACKUP_KEY" =~ ^[a-fA-F0-9]{64}$ ]]; then
+            echo "::error::Configure the backup credentials and archive key in production-backup."
+            exit 1
+          fi
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          node ops/deploy/configure.mjs production api/.evp-backup.json
+          export EVP_R2_ENDPOINT="https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          python3 ops/recovery/hosted.py capture api/.evp-backup.json "$work/snapshot"
+          tar -czf "$work/backup.tar.gz" -C "$work/snapshot" .
+          node ops/deploy/checkpoint.mjs encrypt "$work/backup.tar.gz" "$work/checkpoint.enc" archive
+          node ops/deploy/checkpoint.mjs decrypt "$work/checkpoint.enc" "$work/verified.tar.gz" archive
+          cmp "$work/backup.tar.gz" "$work/verified.tar.gz"
+          mv "$work/checkpoint.enc" "$RUNNER_TEMP/evp-production-checkpoint.enc"
+          printf 'weekday=%s\n' "$(date -u +%u)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evp-production-daily-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evp-production-checkpoint.enc
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: steps.checkpoint.outputs.weekday == '7'
+        with:
+          name: evp-production-weekly-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evp-production-checkpoint.enc
+          if-no-files-found: error
+          retention-days: 28
+          compression-level: 0
