@@ -68,7 +68,7 @@ export default {
     const health = url.pathname === '/api/v1/health'
     if (env.ADMIN_AUTH_MODE === 'password') {
       try {
-        if (['/admin', '/admin/sign-in', '/admin/sign-out'].includes(url.pathname)) {
+        if (['/', '/admin', '/admin/', '/admin/sign-in', '/admin/sign-out'].includes(url.pathname)) {
           const res = await adminPasswordRoute(request, env)
           console.log(JSON.stringify({ requestId, status: res.status }))
           const headers = new Headers(res.headers)

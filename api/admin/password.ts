@@ -93,6 +93,11 @@ export async function adminPasswordRoute(request: Request, env: Bindings) {
   if (!configured(request, env)) return new Response(null, {status: 503, headers})
   const { pathname } = new URL(request.url)
   const db = env.CMS_DB
+  if (pathname === '/' || pathname === '/admin/') {
+    if (!['GET', 'HEAD'].includes(request.method))
+      return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } })
+    return redirect('/admin')
+  }
   if (request.method === 'GET' && pathname === '/admin/sign-in') return signInPage()
   if (request.method === 'GET' && pathname === '/admin') {
     const auth = await authenticatePassword(request, env)

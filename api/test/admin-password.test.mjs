@@ -30,6 +30,13 @@ test('separate email and password admin logins, rotation, logout and request con
   }
   const session = cookie => call('/api/v1/admin/session', { headers: { Cookie: cookie } })
   const cookie = response => response.headers.get('Set-Cookie').split(';')[0]
+  for (const path of ['/', '/admin/']) {
+    const response = await call(path)
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Location'), '/admin')
+    assert.match(response.headers.get('Cache-Control'), /no-store/)
+    assert.equal((await call(path, { method: 'POST' })).status, 405)
+  }
   assert.equal((await call('/admin')).headers.get('Location'), '/admin/sign-in')
   assert.match(await (await call('/admin/sign-in')).text(), /autocomplete="current-password"/)
   assert.equal((await session('__Host-evp-preview=' + 'a'.repeat(43))).status, 401)
