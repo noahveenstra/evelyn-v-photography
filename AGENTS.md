@@ -1,6 +1,14 @@
 # Project design context
 
-Before making visual, UX, content-structure, or navigation changes, read:
+## Required for every design task
+
+Read and follow [LLM UI Smells & How to Avoid Them](docs/design/llm-ui-smells.md) before starting any design, redesign, or UI review. This applies to the public website, previews, the private admin and backend interfaces, and individual components, including their copy, feedback, and motion.
+
+Open the [design skill directory](docs/design/skills.md) each time and read and apply the upstream skills relevant to the work. Before shipping, run the guide's checklist on changed screens and components. If skill advice conflicts with the guide or Evelyn's approved design direction, follow the project guidance.
+
+## Project references
+
+Before making visual, UX, content-structure, or navigation changes, also read:
 
 - `docs/visual-direction-2026-11-26.md` — current editorial direction and open layout decisions.
 - `docs/client-reference-directions-2026-10-10.md` — five earlier client-reference explorations and their validation limits. These are historical explorations, not the selected base.
