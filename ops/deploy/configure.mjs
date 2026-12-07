@@ -29,4 +29,11 @@ if (new Set(target.d1_databases.map(db => db.database_id)).size !== target.d1_da
 target.routes = [{ pattern: origin.hostname, custom_domain: true }]
 target.vars.ADMIN_ORIGIN = origin.origin
 target.vars.ADMIN_AUTH_MODE = 'password'
+if (environment === 'preview' && process.env.PUBLIC_CONTENT === 'enabled') {
+  const site = new URL(process.env.PUBLIC_SITE_ORIGIN ?? '')
+  if (site.protocol !== 'https:' || site.origin !== process.env.PUBLIC_SITE_ORIGIN)
+    throw new Error('Set PUBLIC_SITE_ORIGIN to the exact HTTPS website origin.')
+  target.vars.PUBLIC_CONTENT = 'enabled'
+  target.vars.PUBLIC_SITE_ORIGIN = site.origin
+}
 await writeFile(output, JSON.stringify(config, null, 2), { mode: 0o600, flag: 'wx' })
