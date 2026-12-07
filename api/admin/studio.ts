@@ -27,24 +27,56 @@ body.studio { margin: 0; background: var(--paper); color: var(--ink); font: 400 
 .studio h2 { font-size: clamp(1.5rem, 2.6vw, 2.05rem); line-height: 1.12; letter-spacing: -.03em }
 .studio h3 { font-size: 1.02rem; line-height: 1.3; font-weight: 650 }
 .studio p, .studio small { color: var(--muted) }
-.studio-shell { min-height: 100vh }
-.studio-header { background: var(--white); border-top: 4px solid var(--primary); border-bottom: 1px solid var(--rule) }
-.studio-bar {
-  max-width: 90rem; margin: auto; padding: 0 clamp(1rem,4vw,3.25rem);
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 2rem;
+/* Keep the client-facing questionnaire on its own existing page styles. */
+.studio .studio-shell, .studio .entry {
+  --paper: #f6f6f4;
+  --white: #fff;
+  --ink: #242223;
+  --muted: #555256;
+  --rule: #dedcde;
+  --line: #9f9b9e;
+  --primary: #713149;
+  --primary-hover: #562038;
+  --wash: #f0e6ea;
+  --focus: #813b55;
+  background: var(--paper);
 }
-.studio-brand { color: var(--primary) !important; justify-self: start; text-decoration: none; display: flex; align-items: baseline; gap: .36rem; white-space: nowrap; font-size: 1.66rem; letter-spacing: -.05em }
-.studio-brand small { font-family: var(--body); font-size: .81rem; font-weight: 500; letter-spacing: 0 }
-.studio-nav { display: flex; gap: clamp(.5rem,2vw,1.6rem); align-items: stretch }
-.studio-nav a, .studio .signout { text-decoration: none; font-weight: 600; font-size: .9rem; white-space: nowrap }
-.studio-nav a { min-height: 4.05rem; display: grid; align-items: center; padding: .25rem .28rem 0; border-bottom: 3px solid transparent }
-.studio-nav a[aria-current] { color: var(--primary); border-color: var(--primary) }
-.studio-nav a:hover { color: var(--primary); text-decoration: underline }
-.studio-bar form { justify-self: end }
-.studio .signout { border: 0; padding-inline: .25rem; background: transparent; color: var(--muted) }
-.studio .signout:hover { color: var(--primary); text-decoration: underline }
-.studio-main { width: min(100%,90rem); margin: auto; padding: clamp(1.25rem,4vw,3.5rem) clamp(1rem,4vw,3.25rem) 3.5rem; min-width: 0 }
-.studio .lead { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .85rem; margin-bottom: 1.5rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line) }
+.studio-shell { display: grid; grid-template-columns: 13rem minmax(0,1fr); min-height: 100vh }
+.studio-rail {
+  --rail-text: #f3f0f2;
+  --rail-secondary: #d1cbd0;
+  display: flex; flex-direction: column; position: sticky; top: 0;
+  align-self: start; height: 100vh; height: 100dvh; overflow: auto;
+  padding: 1.5rem .75rem .75rem; background: #2c292c; color: var(--rail-text);
+}
+.studio-rail a { color: var(--rail-text) }
+.studio-rail :focus-visible { outline-color: #f3dce5; outline-offset: -2px }
+.studio-brand {
+  display: grid; align-content: center; min-height: 3.5rem; padding: 0 .75rem .75rem;
+  font-size: 1.72rem; line-height: 1.08; letter-spacing: -.035em; text-decoration: none;
+}
+.studio-brand small { color: var(--rail-secondary); font: 400 .8rem var(--body); letter-spacing: 0; margin-top: .22rem }
+.studio-nav { margin-block: .75rem 1rem }
+.studio-nav ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .25rem }
+.studio-nav a, .studio .signout {
+  display: flex; align-items: center; min-height: 2.75rem; padding: .44rem .75rem;
+  text-align: left; text-decoration: none; font: 600 .93rem/1.3 var(--body); border-radius: .25rem;
+}
+.studio-nav a:hover { background: #403b40 }
+.studio-nav a[aria-current] { background: #4a4148; color: #fff; font-weight: 700 }
+.studio-nav li:has(.studio-subnav) > a[aria-current] { background: transparent }
+.studio-nav .studio-subnav { gap: .125rem; padding: .25rem 0 .5rem .75rem }
+.studio-nav .studio-subnav a { font-size: .86rem; color: var(--rail-secondary) }
+.studio-nav .studio-subnav a[aria-current] { color: #fff }
+.rail-short { display: none }
+.studio-rail form { margin-top: auto }
+.studio .signout { width: 100%; justify-content: start; border: 0; background: transparent; color: var(--rail-secondary) }
+.studio .signout:hover { background: #403b40; color: #fff }
+.studio-main { width: min(100%,93rem); margin: 0 auto; padding: 2.5rem clamp(1.5rem,3vw,3rem) 3rem; min-width: 0 }
+.studio-main:focus { outline: none }
+.studio .studio-main h1 { font-size: 2.5rem; letter-spacing: -.035em }
+.studio .studio-main h2 { font-size: 1.67rem }
+.studio .lead { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule) }
 .studio .lead p { margin-top: .4rem; max-width: 52ch }
 .studio .panel { min-width: 0; padding: clamp(.85rem,2.25vw,1.45rem); border: 1px solid var(--rule); background: var(--white) }
 .studio .actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap }
@@ -89,37 +121,55 @@ body.studio { margin: 0; background: var(--paper); color: var(--ink); font: 400 
 .studio .skip { position: absolute; left: 1rem; top: 1rem; transform: translateY(-200%); background: var(--white); padding: .5rem 1rem; z-index: 10 }
 .studio .skip:focus { transform: none }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-@media (max-width: 790px) {
-  .studio-bar { grid-template-columns: 1fr auto; column-gap: .7rem }
-  .studio-brand { min-height: 2.9rem; align-items: center }
-  .studio-nav { grid-row: 2; grid-column: 1/-1; gap: .2rem 1rem; flex-wrap: wrap }
-  .studio-nav a { min-height: 2.75rem }
-  .studio-bar form { grid-column: 2; grid-row: 1 }
+@media (max-width: 900px) {
+  .studio-shell { grid-template-columns: 5.75rem minmax(0,1fr) }
+  .studio-rail { padding: .75rem .25rem .5rem }
+  .studio-brand { text-align: center; place-items: center; padding: 0; font-size: 1.35rem; min-height: 3.25rem }
+  .studio-brand small, .studio-nav .rail-full, .studio-brand .rail-full { display: none }
+  .studio-nav .rail-short, .studio-brand .rail-short { display: inline }
+  .studio-nav a, .studio .signout { justify-content: center; padding: .4rem .18rem; text-align: center; font-size: .81rem }
+  .studio-nav .studio-subnav { padding: .25rem 0 .5rem }
+  .studio-nav .studio-subnav a { font-size: .76rem; min-height: 2.75rem }
+  .studio-main { padding: 1.5rem 1.25rem 2rem }
 }
-@media (max-width: 390px) {
-  .studio-nav { column-gap: .63rem }
-  .studio-nav a { font-size: .8rem }
-  .studio-brand small { font-size: .74rem }
+@media (max-width: 530px) {
+  .studio-shell { grid-template-columns: 4.75rem minmax(0,1fr) }
+  .studio-main { padding: 1.25rem .75rem 2rem }
+  .studio .studio-main h1 { font-size: 1.86rem }
+  .studio .studio-main h2 { font-size: 1.38rem }
+  .studio .lead { margin-bottom: 1rem; padding-bottom: .75rem }
 }
+
 `
 
 const navigation = [
-  ['overview', '/admin', 'Overview'],
-  ['pages', '/api/v1/admin/content', 'Website pages'],
-  ['photos', '/api/v1/admin/media/library', 'Photo library'],
-  ['clients', '/admin/crm', 'Clients'],
+  ['overview', '/admin', 'Overview', 'Overview'],
+  ['pages', '/api/v1/admin/content', 'Website pages', 'Pages'],
+  ['photos', '/api/v1/admin/media/library', 'Photo library', 'Photos'],
+  ['clients', '/admin/crm', 'Clients', 'Clients'],
 ] as const
 type Area = typeof navigation[number][0]
+type StudioOptions = {
+  showClients?: boolean
+  clientSections?: readonly (readonly [id: string, label: string, shortLabel: string])[]
+}
 
-export function studioStart(area: Area, showClients = true) {
+function railText(label: string, shortLabel: string) {
+  return label === shortLabel ? label :
+    `<span class="rail-full">${label}</span><span class="rail-short">${shortLabel}</span>`
+}
+
+export function studioStart(area: Area, { showClients = true, clientSections = [] }: StudioOptions = {}) {
   return `<body class="studio"><div class="studio-shell">
 <a class="skip" href="#main">Skip to content</a>
-<header class="studio-header"><div class="studio-bar">
-<a class="studio-brand" href="/admin">Evelyn V <small>Photography</small></a>
-<nav class="studio-nav" aria-label="Admin navigation">${navigation.filter(([id]) => showClients || id !== 'clients')
-.map(([id, href, label]) => `<a href="${href}"${id === area ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+<aside class="studio-rail">
+<a class="studio-brand" href="/admin" aria-label="Evelyn V Photography, admin overview">${railText('Evelyn V', 'EV')}<small>Photography</small></a>
+<nav class="studio-nav" aria-label="Admin navigation"><ul>${navigation.filter(([id]) => showClients || id !== 'clients')
+.map(([id, href, label, shortLabel]) => `<li><a href="${href}"${id === area ? ' aria-current="page"' : ''}>${railText(label, shortLabel)}</a>${
+  id === 'clients' && clientSections.length ? `<ul class="studio-subnav" aria-label="Client sections">${clientSections.map(
+    ([section, name, compact]) => `<li><a id="tab-${section}" href="#${section}" aria-controls="panel-${section}">${railText(name, compact)}</a></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul></nav>
 <form action="/admin/sign-out" method="post"><button class="signout" type="submit">Sign out</button></form>
-</div></header><main id="main" class="studio-main" tabindex="-1">`
+</aside><main id="main" class="studio-main" tabindex="-1">`
 }
 
 export const studioEnd = '</main></div>'

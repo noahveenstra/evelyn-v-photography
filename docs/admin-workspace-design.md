@@ -1,10 +1,12 @@
 # Evelyn V Photography admin design
 
-The private admin supports four everyday jobs: find the page that needs editing, prepare and approve photographs, follow up on an inquiry, and manage a client’s booking or questionnaire. The overview puts drafts and pending page changes first. The page editor has a page index and a separate editing surface. The library uses a contact sheet that shows each photo’s full composition, while the client area uses searchable rows with actions next to the person or record they affect.
+The private admin keeps Overview, Website pages, Photo library, and Clients in persistent left navigation. The labels shorten at narrow widths, and the client sections appear directly below Clients. The overview lists saved page work and links to new inquiries and photos that need review when they exist. Page history is available above the editor. The photo library shows each photo’s full composition, and client actions stay next to the record they affect.
 
-Averia Serif Libre is used for the wordmark and headings. Instrument Sans is used for controls, records, and body text. Paper `#f1ede6`, print stock `#fbf9f5`, and ink `#282120` set the base. The plum `#6b3045` marks the active section, focus context, and primary actions. The overview’s photograph comes from Evelyn’s existing project assets. Signing in uses the wordmark alone.
+Averia Serif Libre carries the wordmark and headings. Instrument Sans is used for controls, records, and body text. The sidebar uses charcoal `#2c292c`, the workspace uses a neutral `#f6f6f4` and white, and plum `#713149` marks primary actions. Photographs provide the visual detail in the library. The sign-in screen keeps the wordmark and form together.
 
-## Skills from Reddit and X
+The [project UI guide](design/llm-ui-smells.md) and [design skill directory](design/skills.md) govern the current layout. Unslop informed the tighter spacing and removal of the overview portrait. Impeccable’s Operate guidance informed the compact hierarchy and task links. Emil Kowalski’s Design Engineering guidance informed immediate navigation and clear selection feedback. Vercel’s Web Interface Guidelines informed ordinary links, current-location semantics, visible focus, and narrow-width checks.
+
+## Earlier design research from Reddit and X
 
 The community links lead to the recommendations. The skill links lead to the source instructions used.
 

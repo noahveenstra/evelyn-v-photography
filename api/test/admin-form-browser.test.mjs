@@ -75,7 +75,20 @@ test('admin form submits and signs out through normal Chromium navigation', { sk
   await page.getByLabel('Password').fill(password)
   await submit('Sign in', '/admin/sign-in')
   assert.deepEqual(posts.at(-1), { origin, status: 303 })
-  await page.getByRole('heading', { name: 'Website admin' }).waitFor()
+  const heading = page.getByRole('heading', { name: 'Website admin' })
+  await heading.waitFor()
+  const navigation = page.getByRole('navigation', { name: 'Admin navigation' })
+  const overview = navigation.getByRole('link', { name: 'Overview' })
+  const pages = navigation.getByRole('link', { name: /^(Website pages|Pages)$/ })
+  assert.equal(await overview.getAttribute('aria-current'), 'page')
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    const [rail, title, first, second] = await Promise.all([
+      navigation.boundingBox(), heading.boundingBox(), overview.boundingBox(), pages.boundingBox(),
+    ])
+    assert.ok(rail.x + rail.width <= title.x, `navigation must sit left of content at ${width}px`)
+    assert.ok(second.y >= first.y + first.height, `navigation must stack vertically at ${width}px`)
+  }
   await submit('Sign out', '/admin/sign-out')
   assert.deepEqual(posts.at(-1), { origin, status: 303 })
   await page.getByRole('heading', { name: 'Sign in to admin' }).waitFor()

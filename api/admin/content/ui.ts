@@ -5,13 +5,13 @@ const root = '/api/v1/admin/content'
 export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Website pages | Evelyn V Photography</title>
 <style>${studioStyles}
 .studio #controls { border: 0; padding: 0 }
-.page-workspace { display: grid; grid-template-columns: minmax(11rem,15rem) minmax(0,1fr); gap: clamp(1.1rem,3.5vw,3.6rem); align-items: start }
-.page-settings { border-top: 3px solid var(--ink) }
-.index-head { padding-block: .72rem; display: flex; align-items: baseline; justify-content: space-between; gap: .45rem }
-.index-head h2 { font-size: 1.45rem }
+.page-workspace { display: grid; grid-template-columns: minmax(9rem,13rem) minmax(0,1fr); gap: 1.75rem; align-items: start }
+.page-settings { background: var(--white); padding: .75rem; border: 1px solid var(--rule) }
+.index-head { padding-block: .25rem .75rem }
+.studio .index-head h2 { font: 650 1rem/1.3 var(--body); letter-spacing: 0 }
 #pageIndex { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--rule) }
 .studio #pageIndex button { justify-content: space-between; width: 100%; border: 0; border-top: 1px solid var(--rule); background: transparent; text-align: left; border-radius: 0; padding: .54rem; overflow-wrap: anywhere }
-.studio #pageIndex button[aria-current] { background: var(--wash); color: var(--primary); box-shadow: inset 3px 0 var(--primary) }
+.studio #pageIndex button[aria-current] { background: var(--wash); color: var(--primary); font-weight: 700 }
 .studio #pageIndex button:hover { background: var(--wash) }
 .studio .index-compact { display: none }
 .page-settings details { border-bottom: 1px solid var(--rule); padding-block: .55rem }
@@ -19,24 +19,24 @@ export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><me
 .quiet-box { padding-block: .55rem; display: grid; gap: .65rem }
 .page-editor { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: .95rem }
 .editor-head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .65rem 1rem; border-bottom: 1px solid var(--line); padding: .5rem 0 .8rem }
-.editor-head h2 { font-size: clamp(1.75rem,4vw,2.7rem) }
 .editor-head .badge { display: block; margin-top: .25rem }
 .release-tools { border-bottom: 1px solid var(--rule); }
 .release-tools .quiet-box { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); align-items: end }
 .editor-view { min-width: min(100%,10rem) }
-#canvas { min-width: 0; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem }
-#canvas section { min-width: 0; display: grid; gap: .7rem; background: var(--white); border: 1px solid var(--rule); padding: clamp(.9rem,3vw,1.65rem) }
-#canvas h3 { border-bottom: 1px solid var(--rule); padding-bottom: .5rem; font-size: 1.15rem }
+#canvas { min-width: 0; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1fr); background: var(--white) }
+#canvas section { min-width: 0; display: grid; gap: .75rem; padding: clamp(.75rem,2vw,1.5rem); border-top: 1px solid var(--rule) }
+#canvas section:last-child { border-bottom: 1px solid var(--rule) }
+#canvas h3 { font-size: 1.11rem }
 #canvas img { display: block; max-width: min(100%,32rem); max-height: 16rem; object-fit: contain; aspect-ratio: 3/2; background: var(--paper) }
 .section-tools { display: flex; gap: .4rem; flex-wrap: wrap; padding-top: .45rem }
 .section-tools button:last-child { margin-left: auto }
 .editor-tools { border-top: 1px solid var(--line); padding-top: .8rem }
 #otherTypes { display: flex; gap: .5rem; align-items: end; flex-wrap: wrap }
-@media (max-width: 740px) {
+@media (max-width: 1000px) {
   .page-workspace { grid-template-columns: minmax(0,1fr) }
   .studio .index-compact { display: grid }
   #pageIndex { display: none }
-  .page-settings { display: grid; gap: .45rem; border-top: 0 }
+  .page-settings { display: grid; gap: .5rem }
   .page-settings details { padding-block: .2rem }
   .index-head { display: none }
 }
@@ -61,6 +61,10 @@ export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><me
         <label class="editor-view" id="widthField" hidden>Preview width <select id="width"><option value="1200">Desktop</option><option value="768">Tablet</option><option value="375">Mobile</option></select></label>
         <p id="status" class="status" role="status"></p>
       </div>
+      <details class="release-tools" id="history" hidden><summary>Draft and version history</summary>
+        <div class="quiet-box"><button id="reload">Reload saved draft</button><button id="discard">Discard draft</button><button id="publishAll">Publish all outstanding pages</button>
+        <label>Published history <select id="versions"></select></label><button id="restore">Restore version as draft</button></div>
+      </details>
       <div id="emptyPage" class="empty"><strong>No page selected</strong><span>Choose a page or create one to start editing.</span></div>
       <div id="canvas"></div>
       <div class="editor-tools stack" id="editorTools" hidden>
@@ -68,10 +72,6 @@ export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><me
         <div id="otherTypes"><label>Section type <select id="type"><option value="hero">Hero</option><option value="gallery">Gallery</option><option value="packages">Packages</option><option value="faq">FAQ</option><option value="testimonials">Testimonials</option><option value="cta">Call to action</option></select></label>
         <button id="addType">Add selected section</button></div>
       </div>
-      <details class="release-tools" id="history" hidden><summary>Draft and version history</summary>
-        <div class="quiet-box"><button id="reload">Reload saved draft</button><button id="discard">Discard draft</button><button id="publishAll">Publish all outstanding pages</button>
-        <label>Published history <select id="versions"></select></label><button id="restore">Restore version as draft</button></div>
-      </details>
     </div>
   </div>
 </fieldset>${studioEnd}
