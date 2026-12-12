@@ -19,7 +19,9 @@ const cookieApi = workerOrigin(process.env.PREVIEW_COOKIE_API_URL ?? 'https://pr
 
 await rm(out, { recursive: true, force: true })
 
+const icon = await readFile(path.join(source, 'marks/lily-icon.svg'), 'base64')
 const shell = (await readFile(path.join(source, 'preview-shell.html'), 'utf8'))
+  .replace('%%LILY_ICON%%', 'data:image/svg+xml;base64,' + icon)
   .replaceAll('%%PREVIEW_API%%', api)
   .replaceAll('%%PREVIEW_COOKIE_API%%', cookieApi)
 for (const route of Object.keys(pages)) {

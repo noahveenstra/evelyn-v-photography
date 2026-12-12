@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <path fill="#35130d" d="M1 31V16a15 15 0 0 1 30 0v15Z"/>
+  <g fill="#fffef2">
+    <path d="M16 4Q10 10 16 16Q22 10 16 4Z"/>
+    <path id="petals" d="M5 10Q6 17 15 18Q12 11 5 10ZM4 22Q8 15 16 19C11 24 8 19 4 22Z"/>
+    <use href="#petals" transform="translate(32) scale(-1 1)"/>
+    <path d="M16 16Q12 23 16 29L18 29Q13 23 18 16ZM15 26Q13 22 8 24Q11 27 15 26ZM16 24Q21 20 24 23Q20 23 16 26Z"/>
+  </g>
+</svg>

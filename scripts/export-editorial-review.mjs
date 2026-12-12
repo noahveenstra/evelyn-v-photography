@@ -6,17 +6,11 @@ import { pages } from '../concepts/editorial-starter/pages.mjs'
 const base = 'dist/editorial-starter'
 const read = file => readFile(path.join(base, file), 'utf8')
 async function embed(file) {
-  const type = { '.ttf': 'font/ttf', '.webp': 'image/webp', '.jpg': 'image/jpeg' }[path.extname(file)]
+  const type = { '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.webp': 'image/webp', '.jpg': 'image/jpeg' }[path.extname(file)]
   const data = await readFile(path.join(base, file))
   return 'data:' + type + ';base64,' + data.toString('base64')
 }
 
-const originals = ['01-Cameo', '02-Correspondence', '03-Lily', '04-Studio', '05-Bow']
-const names = ['The Cameo', 'Correspondence', 'The Lily', 'Studio Seal', 'The Bow']
-const marks = await Promise.all(originals.map(async name => {
-  const svg = await readFile('concepts/editorial-starter/marks/' + name + '.svg', 'utf8')
-  return svg.replace('color="#35130d"', 'aria-hidden="true"')
-}))
 const photos = {}
 const titles = {}
 const templates = []
@@ -25,7 +19,7 @@ for (const route of Object.keys(pages)) {
   const key = route || 'home'
   titles[key] = html.match(/<title>(.*?)<\/title>/)[1]
   let body = html.split('<body>')[1].split('</body>')[0]
-    .replace(/<form action="\/sign-out".*?<\/form>/, '<a class="preview-signout" href="#marks">compare marks</a>')
+    .replace(/<form action="\/sign-out".*?<\/form>/, '')
     .replaceAll('href="#main"', 'href="#' + key + ':main"')
     .replaceAll('href="/"', 'href="#home"')
     .replace(/href="\/([a-z/]+)\/(?:#([a-z]+))?"/g, (_, page, anchor) =>
@@ -50,47 +44,29 @@ const review = `<!doctype html>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Evelyn V Photography</title>
+<link rel="icon" type="image/svg+xml" href="${await embed('lily-icon.svg')}">
 <style>
 ${css}
-.proof { min-height:100svh; padding:8vh 5vw; text-align:center }
-.proof h1 { margin-bottom:1rem }
-.proof div { display:flex; flex-wrap:wrap; justify-content:center; gap:2rem 1.5vw; margin:7vh 0 }
-.proof button { width:clamp(135px,16vw,260px); font:italic 1.23rem var(--serif) }
-.proof button:hover, .proof button[aria-pressed=true] { text-decoration:underline; text-underline-offset:.4rem }
-.proof svg { display:block; width:94%; margin:auto auto 1.6rem }
-
 </style>
 <script type="text/plain" id="font-licenses">${licenses.join('\n')}</script>
 </head>
 <body>
 ${templates.join('\n')}
-<template id="view-marks">
-  <main class="proof">
-    <h1>Evelyn V Photography</h1>
-    <p>Choose a mark to try it on the site. Use “compare marks” in the footer to switch.</p>
-    <div>${marks.map((svg, i) => '<button type="button" data-choice="' + i + '">' + svg + names[i] + '</button>').join('')}</div>
-    <a href="#home">back to the site</a>
-  </main>
-</template>
 <noscript>Open this file in a browser with JavaScript enabled.</noscript>
 <script>
 const photos = ${JSON.stringify(photos)}
 const titles = ${JSON.stringify(titles)}
-const marks = ${JSON.stringify(marks)}
 ${await read('site.js')}
 const views = new Map(Array.from(document.querySelectorAll('template'), el => [el.id.slice(5), el.content]))
 let active
-let chosen = 2
 function navigate() {
   const [requested, anchor] = location.hash.slice(1).split(':')
   const key = views.has(requested) ? requested : 'home'
   if (active !== key) {
     active = key
-    document.title = titles[key] || 'Five marks | Evelyn V Photography'
+    document.title = titles[key]
     const fragment = views.get(key).cloneNode(true)
     for (const photo of fragment.querySelectorAll('[data-photo]')) photo.src = photos[photo.dataset.photo]
-    for (const svg of fragment.querySelectorAll('.wordmark svg, .seal svg')) svg.outerHTML = marks[chosen]
-    fragment.querySelector('[data-choice="' + chosen + '"]')?.setAttribute('aria-pressed', 'true')
     document.body.replaceChildren(fragment)
     document.dispatchEvent(new Event('pagechange'))
   }
@@ -106,11 +82,6 @@ function navigate() {
 history.scrollRestoration = 'manual'
 window.addEventListener('hashchange', navigate)
 document.addEventListener('click', event => {
-  const choice = event.target.closest('[data-choice]')
-  if (choice) {
-    chosen = Number(choice.dataset.choice)
-    location.hash = 'home'
-  }
   const link = event.target.closest('a')
   if (link?.hash && link.hash === location.hash) {
     event.preventDefault()

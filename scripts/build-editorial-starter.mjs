@@ -34,8 +34,9 @@ async function weddingPhoto(name) {
 
 await rm(out, { recursive: true, force: true })
 await mkdir(path.join(out, 'images'), { recursive: true })
+await cp(path.join(source, 'marks/lily-icon.svg'), path.join(out, 'lily-icon.svg'))
 const frame = await read('frame.html')
-const mark = (await read('marks/03-Lily.svg')).replace('color="#35130d"', 'aria-hidden="true"')
+const mark = (await read('marks/lily.svg')).replace('color="#35130d"', 'aria-hidden="true"')
 const viewer = await read('viewer.html')
 const images = new Set()
 for (const [route, title] of Object.entries(pages)) {
