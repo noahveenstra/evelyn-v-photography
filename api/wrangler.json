@@ -1,5 +1,5 @@
 {
-  "main": "worker.ts",
+  "main": "entry.ts",
   "compatibility_date": "2026-11-23",
   "workers_dev": false,
   "preview_urls": false,
@@ -87,6 +87,7 @@
       "vars": {
         "APP_ENV": "production",
         "ADMIN_ORIGIN": "https://admin.evelynvphotography.com",
+        "EDITOR_ORIGIN": "https://evelynvphotography.com",
         "ADMIN_AUTH_MODE": "password",
         "CRM_ENABLED": "enabled"
       },

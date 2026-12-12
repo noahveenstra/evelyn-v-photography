@@ -23,6 +23,12 @@ export async function publicContent(request: Request, env: Bindings, requestId: 
     return error(405, 'method_not_allowed')
   }
 
+  return published(request, env, requestId, headers)
+}
+
+// Shared by the isolated public fixture and the private service binding.
+export async function published(request: Request, env: Bindings, requestId: string, headers: Headers) {
+  const error = (status: number, code: string) => Response.json({ error: { code }, requestId }, { status, headers })
   const path = new URL(request.url).pathname.slice(prefix.length)
   const page = pagePattern.exec(path)?.[1]
   if (page) {
@@ -38,7 +44,10 @@ export async function publicContent(request: Request, env: Bindings, requestId: 
     if (!row) return error(404, 'not_found')
     headers.set('Cache-Control', 'public, max-age=60')
     headers.set('X-Robots-Tag', 'noindex')
-    return Response.json({ data: { revision: row.revision, document: JSON.parse(String(row.document)), photos: photos.results }, requestId }, { headers })
+    const document = JSON.parse(String(row.document))
+    document.sections = document.sections.map((section: Record<string, unknown>) =>
+      section.hidden ? { type: section.type, id: section.id, hidden: true } : section)
+    return Response.json({ data: { revision: row.revision, document, photos: photos.results }, requestId }, { headers })
   }
 
   const image = mediaPattern.exec(path)

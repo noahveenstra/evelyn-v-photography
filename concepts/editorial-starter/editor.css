@@ -1,0 +1,42 @@
+.cms-section { max-width: 60rem; padding: clamp(3rem,8vw,8rem) 6vw; margin: auto; overflow-wrap: anywhere }
+.cms-section h2 { font: clamp(2.2rem,5vw,5rem)/1.12 var(--display); margin-bottom: 1.2rem }
+.cms-section h3, .cms-section summary { font: 1.5rem/1.3 var(--serif) }
+.cms-section p, .cms-section li, .cms-section blockquote { white-space: pre-line; margin-block: 1em; line-height: 1.65 }
+.cms-section img { width: 100%; height: auto; margin-top: 1.5rem }
+.cms-gallery > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(16rem,100%),1fr)); gap: 1rem }
+.cms-section article, .cms-section details, .cms-section figure { padding-block: 1.4rem; border-top: 1px solid }
+.cms-links { display: flex; gap: 1em; flex-wrap: wrap; grid-column: 1/-1; overflow-wrap: anywhere }
+
+.edit-bar, .edit-panel {
+  position: fixed; right: max(1rem,env(safe-area-inset-right)); z-index: 1000;
+  max-width: calc(100vw - 2rem); font: 500 .9rem/1.4 var(--sans); letter-spacing: normal;
+  box-shadow: 0 3px 18px #210c0624; text-align: left;
+}
+.edit-bar { bottom: max(1rem,env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; padding: .25rem; color: var(--paper); background: var(--night) }
+.edit-bar span { padding: .35rem .7rem; max-width: 23rem }
+.edit-bar button, .edit-panel button { min-height: 2.75rem; color: inherit; font: inherit; background: transparent; padding: .55rem .75rem; border: 0; cursor: pointer }
+.edit-bar button:enabled:is(:hover,:focus-visible) { background: var(--paper); color: var(--night) }
+.edit-bar button:disabled { opacity: .58; cursor: default }
+.edit-panel {
+  top: 1rem; width: 22rem; max-height: calc(100dvh - 11rem); overflow: auto;
+  padding: 1.1rem; background: var(--paper); color: var(--ink); border: 1px solid var(--stock);
+}
+@media (min-width: 48rem) {
+  .edit-panel.left { left: 1rem; right: auto }
+}
+.edit-panel label { display: grid; gap: .3rem; margin-bottom: .9rem; font-weight: 600 }
+.edit-panel :is(textarea,input) { background: #fff; color: var(--ink); padding: .6rem; font: 400 1rem/1.45 var(--sans); border: 1px solid #988d7d; width: 100%; min-width: 0 }
+.edit-panel textarea { min-height: 8rem; resize: vertical }
+.edit-panel button { background: var(--ink); color: var(--paper); margin-right: .4rem }
+.edit-photos { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: 1rem }
+.edit-photos button { padding: 0; margin: 0 }
+.edit-photos img { width: 100%; height: 9rem; object-fit: cover }
+[data-editable] { cursor: pointer }
+[data-editable]:is(:hover,:focus-visible,[data-selected]) { outline: 2px solid var(--pear); outline-offset: 3px }
+@media (max-width: 42rem) {
+  .edit-bar { justify-content: center }
+  .edit-bar span { width: 100%; text-align: center }
+  .edit-bar button { padding-inline: .5rem }
+}
+[contenteditable="plaintext-only"] { cursor: text; min-height: 1em }
+[contenteditable="plaintext-only"]:focus { outline: 2px solid var(--pear); outline-offset: 3px; caret-color: currentColor }

@@ -231,6 +231,12 @@ async function handle(request, env, frontendOrigins, fromFrontend, cookieSite) {
     login.searchParams.set('next', url.pathname + url.search)
     return redirect(login.href)
   }
+  if (url.pathname.startsWith('/api/v1/public/')) {
+    if (!env.SITE || method !== 'GET') return secureResponse(null, 404)
+    // Never forward a preview credential, request headers, or a query string.
+    const snapshot = await env.SITE.fetch(url.origin + url.pathname)
+    return secureResponse(snapshot.body, snapshot.status, snapshot.headers)
+  }
   if (url.pathname === '/_worker.js') return secureResponse(null, 404)
   const result = await assets.fetch(request)
   return secureResponse(result.body, result.status, result.headers)

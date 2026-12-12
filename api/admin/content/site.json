@@ -1,0 +1,512 @@
+{
+  "photographs": {
+    "static:photo-03.webp": "A couple running hand in hand through a field at dusk",
+    "static:photo-16.webp": "Newlyweds on a garden path",
+    "static:photo-12.webp": "A couple kissing among bare trees",
+    "static:photo-08.webp": "A woman in red and white with her arms outstretched in a garden",
+    "static:photo-19.webp": "Looking back on a walk through the meadow",
+    "static:wave.jpg": "A newly married couple showing their rings",
+    "static:photo-14.webp": "A couple dancing on a city street",
+    "static:photo-22.webp": "Hands resting in the folds of a pink dress",
+    "static:photo-04.webp": "Evelyn smiling in a garden with her camera",
+    "static:photo-01.webp": "A couple leaning together in the evening sunlight",
+    "static:photo-13.webp": "A couple sharing a quiet moment by a window",
+    "static:photo-07.webp": "Black-and-white portrait of a couple leaning together",
+    "static:photo-20.webp": "A woman in a graduation stole and long brown coat on brick steps",
+    "static:photo-15.webp": "Black-and-white portrait of a woman crossing a city street",
+    "static:photo-05.webp": "A woman leaning against a sunlit city wall",
+    "static:photo-21.webp": "A pink lily among white flowers",
+    "static:table.jpg": "A laugh at the wedding reception",
+    "static:vows.jpg": "Newlyweds looking at each other in black and white",
+    "static:detail.jpg": "Fruit and cheese at the reception",
+    "static:photo-06.webp": "An evening portrait in a red dress"
+  },
+  "pages": {
+    "site-home": {
+      "browser-title": {
+        "Heading 1": "Evelyn V Photography | Grand Rapids, Michigan"
+      },
+      "cover": {
+        "Heading 1": "Portraits filled with",
+        "Heading 2": "timeless editorial",
+        "Heading 3": "elegance",
+        "Text 1": "Wedding, couple &",
+        "Text 2": "portrait photography",
+        "Text 3": "Grand Rapids, Michigan",
+        "Destination 1": "/portfolio/weddings/",
+        "Accessible name 1": "See weddings",
+        "Photo description 1": "Newlyweds on a garden path",
+        "Destination 2": "/portfolio/couples/",
+        "Accessible name 2": "See couples",
+        "Photo description 2": "A couple running hand in hand through a field at dusk",
+        "Destination 3": "/portfolio/couples/",
+        "Accessible name 3": "See engagements",
+        "Photo description 3": "A couple kissing among bare trees"
+      },
+      "approach": {
+        "Photo description 1": "A woman in red and white with her arms outstretched in a garden",
+        "Heading 1": "What it’s like in front of my camera",
+        "Text 1": "I love a portrait with a little editorial drama just as much as the photos where you’re laughing too hard to hold a pose. I’ll give you a little direction when you’re wondering what to do with your hands.",
+        "Text 2": "When you’re getting swept up in the day, I’ll give you room to stay in it and keep an eye out for the moments you came to me to capture.",
+        "Destination 1": "/portfolio/",
+        "Link text 1": "see the portfolio",
+        "Photo description 2": "Looking back on a walk through the meadow"
+      },
+      "work": {
+        "Heading 1": "explore",
+        "Heading 2": "the",
+        "Heading 3": "portfolio",
+        "Accessible name 1": "Portfolio categories",
+        "Destination 1": "/portfolio/weddings/",
+        "Photo description 1": "",
+        "Link text 1": "weddings",
+        "Destination 2": "/portfolio/couples/",
+        "Photo description 2": "",
+        "Link text 2": "couples",
+        "Destination 3": "/portfolio/portraits/",
+        "Photo description 3": "",
+        "Link text 3": "portraits"
+      },
+      "bio": {
+        "Photo description 1": "Evelyn smiling in a garden with her camera",
+        "Heading 1": "Hi, I’m Evelyn.",
+        "Text 1": "I’m a photographer in Grand Rapids, Michigan. I photograph weddings, elopements, engagements and couples.",
+        "Text 2": "My dad took so many photos and videos of the five of us growing up that you’d think I would’ve picked up a camera sooner. Photography and I finally got to know each other in March 2020.",
+        "Destination 1": "/about/",
+        "Link text 1": "more about me"
+      },
+      "quote": {
+        "Photo description 1": "A couple leaning together in the evening sunlight",
+        "Text 1": "“She made sure I felt comfortable in front of the camera.”",
+        "Text 2": "Reva"
+      },
+      "featured": {
+        "Heading 1": "Featured work",
+        "Destination 1": "/portfolio/weddings/",
+        "Link text 1": "weddings & elopements",
+        "Accessible name 1": "Enlarge photograph: Newlyweds together on a garden path",
+        "Photo description 1": "Newlyweds together on a garden path",
+        "Accessible name 2": "Enlarge photograph: A couple sharing a quiet moment by a window",
+        "Photo description 2": "A couple sharing a quiet moment by a window",
+        "Destination 2": "/portfolio/couples/",
+        "Link text 2": "couples & engagements",
+        "Accessible name 3": "Enlarge photograph: A couple dancing on a city street",
+        "Photo description 3": "A couple dancing on a city street",
+        "Accessible name 4": "Enlarge photograph: Black-and-white portrait of a couple leaning together",
+        "Photo description 4": "Black-and-white portrait of a couple leaning together",
+        "Destination 3": "/portfolio/portraits/",
+        "Link text 3": "editorial portraits",
+        "Accessible name 5": "Enlarge photograph: A woman in a graduation stole and long brown coat on brick steps",
+        "Photo description 5": "A woman in a graduation stole and long brown coat on brick steps",
+        "Accessible name 6": "Enlarge photograph: Black-and-white portrait of a woman crossing a city street",
+        "Photo description 6": "Black-and-white portrait of a woman crossing a city street",
+        "Accessible name 7": "Previous collection",
+        "Text 1": "←",
+        "Accessible name 8": "Next collection",
+        "Text 2": "→",
+        "Destination 4": "/portfolio/",
+        "Link text 4": "browse all three albums"
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-shared": {
+      "navigation": {
+        "Accessible name 1": "Main",
+        "Destination 1": "/about/",
+        "Link text 1": "about",
+        "Destination 2": "/weddings/",
+        "Link text 2": "weddings",
+        "Destination 3": "/sessions/",
+        "Link text 3": "sessions",
+        "Destination 4": "/",
+        "Accessible name 2": "Evelyn V Photography home",
+        "Link text 4": "Evelyn V",
+        "Link text 5": "Photography",
+        "Destination 5": "/portfolio/",
+        "Link text 6": "portfolio",
+        "Destination 6": "/investment/",
+        "Link text 7": "investment",
+        "Destination 7": "/faq/",
+        "Link text 8": "FAQ",
+        "Destination 8": "/inquire/",
+        "Link text 9": "inquire",
+        "Accessible name 3": "Open menu",
+        "Accessible name 4": "Site menu",
+        "Photo description 1": "",
+        "Accessible name 5": "Close menu",
+        "Accessible name 6": "Menu"
+      },
+      "footer": {
+        "Accessible name 1": "Footer",
+        "Destination 1": "/",
+        "Link text 1": "home",
+        "Destination 2": "/about/",
+        "Link text 2": "about",
+        "Destination 3": "/weddings/",
+        "Link text 3": "weddings",
+        "Destination 4": "/sessions/",
+        "Link text 4": "sessions",
+        "Destination 5": "/portfolio/",
+        "Link text 5": "portfolio",
+        "Destination 6": "/investment/",
+        "Link text 6": "investment",
+        "Destination 7": "/faq/",
+        "Link text 7": "FAQ",
+        "Destination 8": "/inquire/",
+        "Link text 8": "inquire",
+        "Destination 9": "/",
+        "Accessible name 2": "Evelyn V Photography home",
+        "Destination 10": "#main",
+        "Link text 9": "back to top ↑",
+        "Text 1": "© Evelyn V Photography"
+      }
+    },
+    "site-about": {
+      "browser-title": {
+        "Heading 1": "About Evelyn | Evelyn V Photography"
+      },
+      "about-lead": {
+        "Heading 1": "Hi, I’m Evelyn.",
+        "Text 1": "I’m a photographer in Grand Rapids, Michigan. I photograph weddings, elopements, engagements and couples. I love a portrait with a little editorial drama just as much as the photos where you’re laughing too hard to hold a pose.",
+        "Accessible name 1": "Next steps",
+        "Destination 1": "/portfolio/",
+        "Link text 1": "see the portfolio",
+        "Destination 2": "/inquire/",
+        "Link text 2": "inquire",
+        "Photo description 1": "Evelyn smiling in a garden with her camera"
+      },
+      "story": {
+        "Accessible name 1": "My story",
+        "Photo description 1": "A woman leaning against a sunlit city wall",
+        "Text 1": "My dad took so many photos and videos of the five of us growing up that you’d think I would’ve picked up a camera sooner.",
+        "Text 2": "Photography and I finally got to know each other in March 2020. I kept coming back to it on and off for years, and I’ve only recently made it my business.",
+        "Photo description 2": "Hands resting in the folds of a pink dress",
+        "Text 3": "I’ve always loved the idea of thinking outside of the box.",
+        "Text 4": "Combining fashion with photography was a step in the right direction."
+      },
+      "aside-note": {
+        "Photo description 1": "A pink lily among white flowers",
+        "Heading 1": "Off the clock",
+        "Text 1": "“Just because I love photography doesn’t mean that’s my entire personality. I love normal things too, okay?”",
+        "Text 2": "My sisters are my best friends. I love a good fantasy book and trying a new recipe. I enjoy going to the gym until I don’t."
+      },
+      "method": {
+        "Photo description 1": "Black-and-white portrait of a woman crossing a city street",
+        "Heading 1": "What it’s like in front of my camera",
+        "Text 1": "I’ve always loved fashion, and it’s a big part of how I see a portrait. I like playing with a pose or noticing how an outfit moves. I’ll give you a little direction when you’re wondering what to do with your hands. When you’re getting swept up in the day, I’ll give you room to stay in it and keep an eye out for the moments you came to me to capture."
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-weddings": {
+      "browser-title": {
+        "Heading 1": "Weddings & elopements | Evelyn V Photography"
+      },
+      "spread-lead": {
+        "Heading 1": "Weddings",
+        "Heading 2": "& elopements",
+        "Text 1": "I want you to be able to look back at a photograph and remember how it felt. Sometimes that means a little direction. Sometimes it means stepping back and letting the two of you have a minute.",
+        "Destination 1": "/portfolio/weddings/",
+        "Link text 1": "see the wedding album",
+        "Photo description 1": "Newlyweds on a garden path",
+        "Photo description 2": "A laugh at the wedding reception"
+      },
+      "process": {
+        "Heading 1": "From the first hello",
+        "Heading 2": "to the gallery",
+        "Heading 3": "Let’s meet",
+        "Text 1": "Send me your date, where you’ll be and the things you’re most looking forward to. I’ll email you personally so we can find a time to talk and see if we’re a good fit.",
+        "Heading 4": "Before the wedding",
+        "Text 2": "Once you’re booked, I’ll send you a questionnaire a few months before the day. We’ll meet again to go over the timeline and the people and moments you want me to look out for.",
+        "Heading 5": "Afterwards",
+        "Text 3": "Look for a sneak peek within 48 hours. Your full wedding gallery will be ready in 4–6 weeks, delivered privately through Pixieset.",
+        "Destination 1": "/investment/",
+        "Link text 1": "wedding pricing & travel"
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/#wedding",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-sessions": {
+      "browser-title": {
+        "Heading 1": "Couples & portraits | Evelyn V Photography"
+      },
+      "spread-lead-reverse": {
+        "Heading 1": "Couples",
+        "Heading 2": "& engagements",
+        "Text 1": "There’s the photograph where you both look at the camera. Then there’s the one right after, when you look at each other. I love having both.",
+        "Destination 1": "/portfolio/couples/",
+        "Link text 1": "see the couples album",
+        "Photo description 1": "Running together through a field at sunset",
+        "Photo description 2": "A kiss under bare branches"
+      },
+      "spread-lead-portraits": {
+        "Heading 1": "Portraits",
+        "Heading 2": "with a little drama",
+        "Text 1": "Fashion is what drew me to portraits. I love playing with the way an outfit moves, finding a little pocket of light and helping you figure out what to do with your hands.",
+        "Destination 1": "/portfolio/portraits/",
+        "Link text 1": "see the portrait album",
+        "Destination 2": "/investment/",
+        "Link text 2": "session pricing & delivery",
+        "Photo description 1": "Black-and-white portrait on a city street",
+        "Photo description 2": "Hands resting in the folds of a pink dress"
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-portfolio": {
+      "browser-title": {
+        "Heading 1": "Portfolio | Evelyn V Photography"
+      },
+      "albums": {
+        "Heading 1": "Portfolio",
+        "Accessible name 1": "Albums",
+        "Destination 1": "/portfolio/weddings/",
+        "Photo description 1": "Newlyweds on a garden path",
+        "Link text 1": "Weddings",
+        "Destination 2": "/portfolio/couples/",
+        "Photo description 2": "A kiss in a winter wood",
+        "Link text 2": "Couples",
+        "Destination 3": "/portfolio/portraits/",
+        "Photo description 3": "A woman in a red shirt in a garden",
+        "Link text 3": "Portraits"
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-portfolio-weddings": {
+      "browser-title": {
+        "Heading 1": "Wedding photographs | Evelyn V Photography"
+      },
+      "album": {
+        "Destination 1": "/portfolio/",
+        "Link text 1": "← all albums",
+        "Heading 1": "Weddings",
+        "Accessible name 1": "Enlarge photograph: Newlyweds looking at each other in black and white",
+        "Photo description 1": "Newlyweds looking at each other in black and white",
+        "Accessible name 2": "Enlarge photograph: A newly married couple showing their rings",
+        "Photo description 2": "A newly married couple showing their rings",
+        "Accessible name 3": "Enlarge photograph: Fruit and cheese at the reception",
+        "Photo description 3": "Fruit and cheese at the reception",
+        "Accessible name 4": "Enlarge photograph: Laughter at the head table",
+        "Photo description 4": "Laughter at the head table",
+        "Accessible name 5": "Enlarge photograph: A kiss on a garden path",
+        "Photo description 5": "A kiss on a garden path",
+        "Accessible name 6": "More photographs",
+        "Destination 2": "https://evelynvphotography.mypixieset.com/gallery-a/",
+        "Link text 2": "more weddings on Pixieset ↗",
+        "Destination 3": "/portfolio/couples/",
+        "Link text 3": "next album · couples →"
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/#wedding",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-portfolio-couples": {
+      "browser-title": {
+        "Heading 1": "Couples & engagements | Evelyn V Photography"
+      },
+      "album": {
+        "Destination 1": "/portfolio/",
+        "Link text 1": "← all albums",
+        "Heading 1": "Couples",
+        "Accessible name 1": "Enlarge photograph: Running hand in hand through a field at dusk",
+        "Photo description 1": "Running hand in hand through a field at dusk",
+        "Accessible name 2": "Enlarge photograph: A kiss in the winter woods",
+        "Photo description 2": "A kiss in the winter woods",
+        "Accessible name 3": "Enlarge photograph: Dancing on a city street",
+        "Photo description 3": "Dancing on a city street",
+        "Accessible name 4": "Enlarge photograph: A black-and-white portrait of a couple leaning together",
+        "Photo description 4": "A black-and-white portrait of a couple leaning together",
+        "Accessible name 5": "Enlarge photograph: Looking back on a walk in the meadow",
+        "Photo description 5": "Looking back on a walk in the meadow",
+        "Accessible name 6": "Enlarge photograph: A quiet moment in the afternoon sun",
+        "Photo description 6": "A quiet moment in the afternoon sun",
+        "Accessible name 7": "More photographs",
+        "Destination 2": "https://evelynvphotography.mypixieset.com/portfolio/",
+        "Link text 2": "browse the portfolio on Pixieset ↗",
+        "Destination 3": "/portfolio/portraits/",
+        "Link text 3": "next album · portraits →"
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-portfolio-portraits": {
+      "browser-title": {
+        "Heading 1": "Editorial portraits | Evelyn V Photography"
+      },
+      "album": {
+        "Destination 1": "/portfolio/",
+        "Link text 1": "← all albums",
+        "Heading 1": "Portraits",
+        "Accessible name 1": "Enlarge photograph: A woman in black crossing a city street",
+        "Photo description 1": "A woman in black crossing a city street",
+        "Accessible name 2": "Enlarge photograph: A woman in a red blouse in a garden",
+        "Photo description 2": "A woman in a red blouse in a garden",
+        "Accessible name 3": "Enlarge photograph: Hands resting in the folds of a pink dress",
+        "Photo description 3": "Hands resting in the folds of a pink dress",
+        "Accessible name 4": "Enlarge photograph: A graduate on the steps of a brick building",
+        "Photo description 4": "A graduate on the steps of a brick building",
+        "Accessible name 5": "Enlarge photograph: A woman leaning against a sunlit wall",
+        "Photo description 5": "A woman leaning against a sunlit wall",
+        "Accessible name 6": "Enlarge photograph: An evening portrait in a red dress",
+        "Photo description 6": "An evening portrait in a red dress",
+        "Accessible name 7": "More photographs",
+        "Destination 2": "https://evelynvphotography.mypixieset.com/gallery-b/",
+        "Link text 2": "more portraits on Pixieset ↗",
+        "Destination 3": "/portfolio/weddings/",
+        "Link text 3": "next album · weddings →"
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-investment": {
+      "browser-title": {
+        "Heading 1": "Investment | Evelyn V Photography"
+      },
+      "investment": {
+        "Heading 1": "Investment",
+        "Heading 2": "Weddings",
+        "Heading 3": "from $1,200",
+        "Text 1": "Tell me your date, your venue and which parts of the day you’d like photographed. I’ll send you the coverage options and what each includes.",
+        "Destination 1": "/inquire/#wedding",
+        "Link text 1": "ask about wedding coverage",
+        "Photo description 1": "A black-and-white portrait of newlyweds facing each other",
+        "Photo description 2": "Two wedding rings held up to the sky",
+        "Destination 2": "/portfolio/weddings/",
+        "Photo description 3": "Laughter around the reception table",
+        "Link text 2": "see the wedding album →"
+      },
+      "process-practical": {
+        "Heading 1": "The",
+        "Heading 2": "details",
+        "Heading 3": "Elopements & sessions",
+        "Text 1": "Planning something smaller, celebrating an engagement or looking for portraits? Send me your ideas and I’ll get back to you with pricing for your session.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "ask for a quote",
+        "Heading 4": "Travel",
+        "Text 2": "I’m based in Grand Rapids, Michigan, and happy to travel. A travel fee applies when your location is more than two hours from Grand Rapids.",
+        "Heading 5": "Delivery",
+        "Text 3": "Wedding galleries take 4–6 weeks. Portrait galleries take 2–4 weeks. I’ll send a private link when your photographs are ready.",
+        "Destination 2": "/faq/",
+        "Link text 2": "more questions"
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-faq": {
+      "browser-title": {
+        "Heading 1": "Frequently asked questions | Evelyn V Photography"
+      },
+      "questions": {
+        "Heading 1": "Questions",
+        "Heading 2": "& answers",
+        "Photo description 1": "A couple walking hand in hand through a meadow",
+        "Question 1": "How do we get started?",
+        "Answer 1": "Send me your date, location and a little about what you’re planning. I’ll email you personally. For weddings, we’ll find a time to meet and see if we’re a good fit.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry",
+        "Question 2": "What if we feel awkward in photos?",
+        "Answer 2": "You don’t have to know how to pose. I’ll give you a little direction, then leave space for the looks and laughs that come naturally.",
+        "Question 3": "Do you travel?",
+        "Answer 3": "Yes! I’m based in Grand Rapids, Michigan. A travel fee applies beyond two hours from Grand Rapids.",
+        "Question 4": "How much should we budget?",
+        "Answer 4": "Wedding coverage starts at $1,200. Get in touch for elopement, couples, engagement and portrait pricing.",
+        "Destination 2": "/investment/",
+        "Link text 2": "see investment details",
+        "Question 5": "How do we plan the wedding photos?",
+        "Answer 5": "A few months before your wedding, I’ll send a questionnaire. We’ll meet again to make sure we’ve talked through your timeline, family photos and the moments that matter most to you.",
+        "Question 6": "When will we see our photos?",
+        "Answer 6": "I send a wedding sneak peek within 48 hours. Full wedding galleries take 4–6 weeks and portrait galleries take 2–4 weeks.",
+        "Question 7": "Where do we get our gallery?",
+        "Answer 7": "I’ll send your private Pixieset link directly to you. If you’ve misplaced the link, email me with your name and session date."
+      },
+      "contact": {
+        "Heading 1": "Tell me what you’re",
+        "Heading 2": "dreaming up.",
+        "Text 1": "Share a little about what you’re planning. A date and location are helpful if you have them.",
+        "Destination 1": "/inquire/",
+        "Link text 1": "start an inquiry"
+      }
+    },
+    "site-inquire": {
+      "browser-title": {
+        "Heading 1": "Inquire | Evelyn V Photography"
+      },
+      "letter": {
+        "Photo description 1": "A couple leaning together in the late afternoon light",
+        "Heading 1": "Tell me",
+        "Heading 2": "what you’re",
+        "Heading 3": "dreaming up.",
+        "Text 1": "I’d love to hear about the two of you, the portrait you have in mind or the plans you’re still figuring out. I’ll email you personally about the next steps.",
+        "Form label 1": "About you",
+        "Form label 2": "First name *",
+        "Form label 3": "Last name *",
+        "Form label 4": "Your pronouns",
+        "Form label 5": "Instagram handle",
+        "Form label 6": "Email *",
+        "Form label 7": "Phone number",
+        "Form label 8": "Partner’s first name",
+        "Form label 9": "Partner’s last name",
+        "Form label 10": "What you’re planning",
+        "Form label 11": "What’s the occasion? *",
+        "Form label 12": "Date or time of year",
+        "Form label 13": "Is the date flexible?",
+        "Form label 14": "Venue or city",
+        "Form label 15": "What budget do you have in mind?",
+        "Form label 16": "A little more",
+        "Form label 17": "What’s your vision for the photos? *",
+        "Form label 18": "What drew you to my work?",
+        "Form label 19": "How did you hear about me?",
+        "Form label 20": "What questions do you have for me?",
+        "Text 2": "Send inquiry",
+        "Heading 4": "Thank you!",
+        "Text 3": "I’ve received your inquiry. I’ll follow up personally by email about the next steps."
+      }
+    }
+  }
+}

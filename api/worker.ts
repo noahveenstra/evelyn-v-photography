@@ -1,3 +1,4 @@
+import { inlineRoute } from './admin/content/inline.ts'
 import crm, { crmRoute, isHostedCRM } from './admin/crm/entry.ts'
 import { contentRoute } from './admin/content/routes.ts'
 import { publicContent } from './public.ts'
@@ -14,6 +15,7 @@ export interface Bindings {
   PUBLIC_CONTENT?: 'enabled'
   PUBLIC_SITE_ORIGIN?: string
   ADMIN_ORIGIN?: string
+  EDITOR_ORIGIN?: string
   ADMIN_AUTH_MODE?: 'password'
   ACCESS_MFA_POLICY?: string
   ACCESS_ISSUER?: string
@@ -68,6 +70,7 @@ const api = {
     const health = url.pathname === '/api/v1/health'
     if (env.ADMIN_AUTH_MODE === 'password') {
       try {
+        if (url.pathname.startsWith('/api/v1/admin/inline/')) return await inlineRoute(request, env, requestId)
         if (['/', '/admin', '/admin/', '/admin/sign-in', '/admin/sign-out'].includes(url.pathname)) {
           const res = await adminPasswordRoute(request, env)
           console.log(JSON.stringify({ requestId, status: res.status }))
@@ -129,7 +132,7 @@ const api = {
         }
         const content = '/api/v1/admin/content'
         if (url.pathname === content || url.pathname.startsWith(content + '/')) {
-          const response = await contentRoute(request, env.CMS_DB, auth.actor, requestId, true)
+          const response = await contentRoute(request, env.CMS_DB, auth.actor, requestId, true, !!env.EDITOR_ORIGIN)
           console.log(JSON.stringify({ requestId, status: response.status }))
           return response
         }
