@@ -94,6 +94,10 @@ const page=packages?'site-investment':covers?'site-portfolio':'site-portfolio-'+
 const path='/pages/'+page
 const label=packages?'packages':covers?'covers':'album'
 const block=d=>d.sections.find(s=>s.id===(covers?'albums':'album'))
+// The original wedding offer sits beside the photographs. Edit its existing
+// layout fields so the inline editor and Packages always read the same draft.
+const featured=d=>d.sections.find(s=>s.id==='investment')
+const quote=d=>d.sections.find(s=>s.id==='process-practical')
 const packs=d=>d.sections.filter(s=>s.type==='packages')
 const status=msg=>el('status').textContent=msg
 let doc, published, revision, history=[], pending=false, saving, timer, dirty=false, busy=false, comparing=false
@@ -179,7 +183,7 @@ function edit(fn){
 }
 function field(parent,title,owner,key,max,multi=false){
   const input=add(add(parent,'label',title),multi?'textarea':'input')
-  input.value=owner[key]
+  input.value=owner[key]??''
   input.maxLength=max
   let record=true
   input.oninput=()=>{
@@ -217,16 +221,28 @@ function preview(){
   box.replaceChildren()
   if(packages){
     const items=packs(d).flatMap(s=>s.items).filter(p=>[p.name,p.price,p.hours,p.note,...p.includes].some(v=>v.trim()))
-    if(!items.length)add(box,'p','No package details to show yet.')
+    const {values,hidden}=featured(d)
+    if(hidden)add(box,'p','The featured package is hidden.')
+    else items.unshift({
+      name:values['Heading 2'], price:values['Heading 3'], note:values['Text 1'],
+      hours:values.hours, includes:(values.inclusions||'').split('\n')
+    })
+    if(!quote(d).hidden){
+      const offer=quote(d).values
+      items.push({name:offer['Heading 3'],note:offer['Text 1'],includes:[]})
+    }
     for(const p of items){
       const row=add(box,'article')
       add(row,'h2',p.name)
-      add(row,'strong',p.price)
-      add(row,'p',p.hours)
+      if(p.price)add(row,'strong',p.price)
+      if(p.hours)add(row,'p',p.hours)
       add(row,'p',p.note)
-      const ul=add(row,'ul')
-      for(const item of p.includes)if(item.trim())add(ul,'li',item)
+      if(p.includes.some(item=>item.trim())){
+        const ul=add(row,'ul')
+        for(const item of p.includes)if(item.trim())add(ul,'li',item)
+      }
     }
+    el('proof').scrollTop=oldScroll
     return
   }
   const s=block(d)
@@ -286,6 +302,16 @@ function render(){
   const panel=el('edit')
   panel.replaceChildren()
   if(packages){
+    const first=featured(doc)
+    const hero=add(panel,'fieldset',undefined,'stack')
+    add(hero,'legend','Featured package')
+    if(first.hidden)action(hero,'Show on Investment',()=>edit(()=>first.hidden=false))
+    field(hero,'Featured package name',first.values,'Heading 2',8000)
+    field(hero,'Featured price',first.values,'Heading 3',8000)
+    add(hero,'p','This price also appears in the FAQ.')
+    field(hero,'Coverage hours',first.values,'hours',80)
+    field(hero,'Featured description',first.values,'Text 1',8000,true)
+    field(hero,'What’s included (one per line)',first.values,'inclusions',8000,true)
     const tools=add(panel,'div',undefined,'actions')
     const section=packs(doc)[0]
     action(tools,'Add package',()=> {
@@ -297,12 +323,11 @@ function render(){
         }
         group.items.push({name:'',price:'',hours:'',includes:[],note:''})
       })
-      panel.querySelectorAll('fieldset')[packs(doc)[0].items.length-1].querySelector('input').focus()
+      panel.querySelectorAll('fieldset')[packs(doc)[0].items.length].querySelector('input').focus()
     },section?.items.length>=spec.count).id='addPackage'
-    if(!packs(doc).some(s=>s.items.length))add(panel,'p','Add a package to list its price, coverage and what’s included. Empty packages stay hidden.')
     for(const {items} of packs(doc))items.forEach((p,i)=>{
       const row=add(panel,'fieldset',undefined,'stack')
-      add(row,'legend','Package '+(i+1))
+      add(row,'legend','Additional package '+(i+1))
       for(const key of ['name','price','hours','note']){
         const f=spec.item[key]
         field(row,f.label,p,key,f.max,f.multiline)
@@ -317,6 +342,12 @@ function render(){
       if(i)action(actions,'Move up',()=>edit(()=>move(items,i,-1)))
       action(actions,'Remove package',()=>edit(()=>items.splice(i,1)))
     })
+    const sessions=quote(doc)
+    const row=add(panel,'fieldset',undefined,'stack')
+    add(row,'legend','By request')
+    if(sessions.hidden)add(row,'p','The details section is hidden on Investment.')
+    field(row,'Service name',sessions.values,'Heading 3',8000)
+    field(row,'Quote invitation',sessions.values,'Text 1',8000,true)
     return
   }
   const s=block(doc)
@@ -383,7 +414,12 @@ async function start(){
   published=pages.find(p=>p.id===page)?.published?(await request(root+path+'/published')).document:defaults[page]
   // A publish commits one entire snapshot. Flag saved edits outside this
   // preview before publishing so a package change cannot silently ship copy.
-  const outside=d=>JSON.stringify(d.sections.filter(s=>packages?s.type!=='packages':s!==block(d)))
+  const outside=d=>JSON.stringify(d.sections.filter(s=>packages?s.type!=='packages':s!==block(d)).map(s=>{
+    if(!['investment','process-practical'].includes(s.id))return s
+    const values={...s.values}
+    for(const key of s.id==='investment'?['Heading 2','Heading 3','Text 1','hours','inclusions']:['Heading 3','Text 1'])delete values[key]
+    return {...s,values}
+  }))
   let otherEdits=outside(doc)!==outside(published)
   if(otherEdits)status('Also contains other page edits')
   el('publish').textContent='Publish '+label

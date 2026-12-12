@@ -35,3 +35,10 @@ export async function template(route, title) {
     .replace('{{contact}}', route === 'inquire' ? '' : contact)
     .replaceAll('{{invitation}}', invitation)
 }
+
+// GitHub Pages returns this document for arbitrary paths, including deep links.
+// Only public branding, type and textures belong here.
+export async function missingPage() {
+  const icon = await readFile(new URL('./marks/lily-icon.svg', import.meta.url), 'base64')
+  return (await read('404.html')).replace('{{mark}}', mark).replace('{{icon}}', 'data:image/svg+xml;base64,' + icon)
+}

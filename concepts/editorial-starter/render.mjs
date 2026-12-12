@@ -118,6 +118,17 @@ export function renderSite(root, route, snapshots, editing) {
         if (section.values[label] !== value) update(section.values[label])
         bind(attribute ? node : node.parentElement, section.values, label, label, update)
       }
+      if (section.id === 'investment') {
+        const copy = group.element.querySelector('.investment-copy')
+        const link = copy.querySelector('a')
+        if (section.values.hours?.trim()) link.before(make(copy, 'p', section.values.hours))
+        const lines = section.values.inclusions?.split(/\r?\n/).filter(line => line.trim())
+        if (lines?.length) {
+          const list = make(copy, 'ul')
+          lines.forEach(line => make(list, 'li', line))
+          link.before(list)
+        }
+      }
       if (section.id === 'album') {
         for (const img of group.photos.slice(section.photos.length)) img.closest('button').remove()
         for (let i = group.photos.length; i < section.photos.length; i++) {
@@ -136,6 +147,14 @@ export function renderSite(root, route, snapshots, editing) {
       }
       group.photos.slice(0, section.photos.length).forEach((img, i) => photo(img, section.photos, i, img.alt))
     }
+  }
+  const budget = root.querySelector('[data-coverage]')
+  const offer = snapshots.get('site-investment')?.document.sections.find(s => s.id === 'investment')
+  if (budget && offer) {
+    const price = offer.values?.['Heading 3']?.trim()
+    budget.textContent = offer.hidden || !price ? '' : /^from\s+/i.test(price)
+      ? 'Wedding coverage starts at ' + price.replace(/^from\s+/i, '') + '. '
+      : 'Wedding coverage: ' + price + '. '
   }
   return targets
 }
