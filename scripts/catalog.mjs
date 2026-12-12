@@ -16,7 +16,7 @@ try {
       const template = document.createElement('template')
       template.innerHTML = html
       return [...layout(template.content, route).groups.values()].map(({ owner, id, fields, photos }) =>
-        [owner, id, photos.map(img => [img.getAttribute('src').slice(8), img.alt]), Object.fromEntries([...fields].map(([label, field]) => [label, field.value]))])
+        [owner, id, photos.filter(img => img.hasAttribute('src')).map(img => [img.getAttribute('src').slice(8), img.alt]), Object.fromEntries([...fields].map(([label, field]) => [label, field.value]))])
     }, { route, html })
     for (const [owner, id, photos, values] of blocks) {
       for (const [name, alt] of photos) {

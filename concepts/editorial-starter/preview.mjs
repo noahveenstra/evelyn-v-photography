@@ -116,6 +116,8 @@ async function render(restoring = false, editing) {
     for (const link of content.querySelectorAll('a[href^="/"]:not([href^="//"])')) {
       link.href = new URL(link.getAttribute('href').slice(1), root).href
     }
+    const originalPrint = content.querySelector('.keepsake img:not([src])')
+    originalPrint?.setAttribute('src', '/api/v1/public/keepsake')
     const eager = []
     for (const photo of content.querySelectorAll('img')) {
       const source = photo.getAttribute('src')
@@ -149,7 +151,7 @@ async function render(restoring = false, editing) {
       const loadDeferred = target => {
         if (!deferred.has(target)) return
         observer.unobserve(target)
-        void loadPhoto(target, deferred.get(target)).catch(() => {})
+        void loadPhoto(target, deferred.get(target)).catch(() => target.closest('.keepsake')?.remove())
         deferred.delete(target)
       }
       const observer = new IntersectionObserver(entries => {
