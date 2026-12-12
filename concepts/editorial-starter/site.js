@@ -89,39 +89,23 @@ document.addEventListener('pointerdown', event => {
   }
 })
 
-// Draw when the invitation arrives on screen. Replaying it never moves the link.
-function drawLoop(link) {
-  link.classList.remove('waiting')
-  const path = link.querySelector('path')
-  if (reduced.matches || !path.animate || path.getAnimations().length) return
-  path.animate({ strokeDashoffset: [1, 0] }, { duration: 860, easing: 'cubic-bezier(.36,.04,.18,1)' })
-}
-
-const inviteObserver = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
+// Let the small prints settle once, as each group comes into view.
+const printObserver = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
   for (const entry of entries) {
-    if (entry.intersectionRatio < .7) continue
-    inviteObserver.unobserve(entry.target)
-    drawLoop(entry.target)
+    if (!entry.isIntersecting) continue
+    printObserver.unobserve(entry.target)
+    if (!reduced.matches) entry.target.classList.add('placed')
   }
-}, { threshold: .7 })
+}, { threshold: .12 })
 
 function preparePage() {
   const form = document.querySelector('#letter')
   if (form && ['#wedding', '#inquire:wedding'].includes(location.hash)) form.elements.service.value = 'Wedding'
-  if (inviteObserver) inviteObserver.disconnect()
-  for (const link of document.querySelectorAll('.ink-loop')) {
-    function replay() {
-      if (inviteObserver) inviteObserver.unobserve(link)
-      drawLoop(link)
-    }
-    link.addEventListener('focus', replay)
-    link.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'touch') replay()
-    })
-    if (inviteObserver && !reduced.matches) {
-      link.classList.add('waiting')
-      inviteObserver.observe(link)
-    }
+  if (!printObserver) return
+  printObserver.disconnect()
+  if (reduced.matches) return
+  for (const print of document.querySelectorAll('.stamp, .spread .loose-print, .index a, .wedding-study > *, .strip article, .story .loose-print')) {
+    printObserver.observe(print)
   }
 }
 document.addEventListener('pagechange', preparePage)
