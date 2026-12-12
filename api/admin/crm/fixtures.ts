@@ -1,5 +1,6 @@
+import { inquiryAnswers } from './inquiry.ts'
 import type { Providers } from '../../worker.ts'
-import { digest, email, integer, rate, requireValue, string } from './common.ts'
+import { digest, integer, rate, requireValue, string } from './common.ts'
 
 export function localProviders(db: D1Database): Providers {
   return {
@@ -50,10 +51,9 @@ export async function intake(
   local = true,
 ) {
   await rate(db, local ? 'local-intake' : 'hosted-intake', 20)
-  const key = string(data.requestKey, 100),
-    name = string(data.name),
-    address = email(data.email, local)
-  const hash = await digest(JSON.stringify([name, address]))
+  const key = string(data.requestKey, 100)
+  const { name, address, answers } = inquiryAnswers(data, local)
+  const hash = await digest(answers)
   if (!local) {
     requireValue(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key))
     const existing = await db.prepare('SELECT digest FROM crm_inquiries WHERE request_key=?').bind(key).first()
@@ -71,9 +71,9 @@ export async function intake(
   await db.batch([
     db
       .prepare(
-        'INSERT INTO crm_inquiries(id,request_key,digest,name,email) VALUES(?,?,?,?,?) ON CONFLICT(request_key) DO NOTHING',
+        'INSERT INTO crm_inquiries(id,request_key,digest,name,email,answers,received_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(request_key) DO NOTHING',
       )
-      .bind(id, key, hash, name, address),
+      .bind(id, key, hash, name, address, answers),
     db
       .prepare(
         'INSERT INTO crm_outbox(inquiry_id) SELECT id FROM crm_inquiries WHERE id=?',

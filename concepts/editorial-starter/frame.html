@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>{{title}}</title>
+  <link rel="icon" type="image/svg+xml" href="/lily-icon.svg">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/site.css">
+  <script type="module" src="/site.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <nav aria-label="Main">
+      <div>
+        <a href="/about/">about</a>
+        <a href="/weddings/">weddings</a>
+        <a href="/sessions/">sessions</a>
+      </div>
+      <a class="wordmark" href="/" aria-label="Evelyn V Photography home">
+        <span>Evelyn V</span>{{mark}}<span>Photography</span>
+      </a>
+      <div>
+        <a href="/portfolio/">portfolio</a>
+        <a href="/investment/">investment</a>
+        <a href="/faq/">FAQ</a>
+        <a href="/inquire/">inquire</a>
+      </div>
+      <button class="menu-button" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="menu"></button>
+    </nav>
+    <dialog id="menu" aria-label="Site menu">
+      <img src="/images/photo-03.webp" width="1200" height="1800" alt="" loading="lazy">
+      <button class="close" type="button" aria-label="Close menu" autofocus></button>
+      <nav aria-label="Menu"></nav>
+    </dialog>
+  </header>
+  <main id="main" tabindex="-1">
+    {{content}}
+    {{contact}}
+  </main>
+  <footer class="site-footer">
+    <nav aria-label="Footer">
+      <a href="/">home</a>
+      <a href="/about/">about</a>
+      <a href="/weddings/">weddings</a>
+      <a href="/sessions/">sessions</a>
+      <a href="/portfolio/">portfolio</a>
+      <a href="/investment/">investment</a>
+      <a href="/faq/">FAQ</a>
+      <a href="/inquire/">inquire</a>
+    </nav>
+    <a class="seal" href="/" aria-label="Evelyn V Photography home">{{mark}}</a>
+    <a class="back" href="#main">back to top ↑</a>
+    <small>© Evelyn V Photography</small>
+    <form action="/sign-out" method="post"><button class="preview-signout" type="submit">Sign out</button></form>
+  </footer>
+</body>
+</html>

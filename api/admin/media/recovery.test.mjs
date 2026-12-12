@@ -173,7 +173,7 @@ test('restore integrated content, media and CRM records to fresh local bindings'
   await json(content + '/publish', { revision: second.revision })
   const latest = await json(content)
   await json(content, { revision: latest.revision, document: doc('Private draft') })
-  await json('/api/v1/crm/inquiry', { name: 'Fixture', email: 'sample@example.invalid', requestKey: 'recover-1', challenge: 'synthetic-pass' })
+  await json('/api/v1/crm/inquiry', { name: 'Fixture', lastName: 'Client', service: 'Portraits', message: 'Fixture recovery', email: 'sample@example.invalid', requestKey: 'recover-1', challenge: 'synthetic-pass' })
   const [inquiry] = (await json(crm)).inquiries
   const { id: clientId } = await json(crm + '/clients', { inquiryId: inquiry.id, name: 'Test', email: 'sample@example.invalid' })
   const template = await json(crm + '/templates', { version: 0, fields: ['test'] })

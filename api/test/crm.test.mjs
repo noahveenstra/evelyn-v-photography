@@ -30,6 +30,7 @@ test('Phase E local entry exercises private intake, CRM and scoped responses', a
     [cms, 'cms/0002_admin'],
     [db, 'crm/0001_foundation'],
     [db, 'crm/0010_private_crm'],
+    [db, 'crm/0011_inquiry_fields'],
   ])
     for (const sql of (
       await readFile('api/migrations/' + name + '.sql', 'utf8')
@@ -100,7 +101,8 @@ test('Phase E local entry exercises private intake, CRM and scoped responses', a
     )
   }
   const item = {
-    name: 'Fixture',
+    name: 'Fixture', lastName: 'Client', service: 'Wedding', message: 'An outdoor ceremony',
+    flexible: 'No, the date is set', date: 'October', location: 'Garden',
     email: 'fixture@example.invalid',
     requestKey: 'fixture-1',
     challenge: 'synthetic-pass',
@@ -113,9 +115,18 @@ test('Phase E local entry exercises private intake, CRM and scoped responses', a
     (await request(intake, { ...item, challenge: 'invalid' })).status,
     403,
   )
+  for (const invalid of [
+    { name: ' ' }, { lastName: '' }, { message: '' }, { service: 'unknown' },
+    { flexible: 'unknown' }, { date: '' }, { message: 'x'.repeat(1201) }, { phone: 1 },
+  ]) assert.equal((await request(intake, { ...item, ...invalid })).status, 400)
+  assert.equal(await db.prepare('SELECT COUNT(*) FROM crm_inquiries').first('COUNT(*)'), 0)
   await Promise.all([data(intake, item, {}), data(intake, item, {})])
   assert.equal((await request(intake, { ...item, name: 'Other' })).status, 409)
+  assert.equal((await request(intake, { ...item, message: 'Changed' })).status, 409)
   const [inquiry] = (await data(admin)).inquiries
+  assert.equal(inquiry.name, 'Fixture Client')
+  assert.equal(JSON.parse(inquiry.answers).message, item.message)
+  assert.ok(inquiry.received_at)
   assert.equal(
     (await db.prepare('SELECT COUNT(*) AS n FROM crm_outbox').first()).n,
     1,
@@ -231,7 +242,7 @@ test('hosted CRM requires configuration and verifies real provider boundaries wi
   const platform = await getPlatformProxy({ configPath: 'api/wrangler.json', persist: false })
   t.after(() => platform.dispose())
   const db = platform.env.CRM_DB
-  for (const file of ['0001_foundation', '0010_private_crm']) {
+  for (const file of ['0001_foundation', '0010_private_crm', '0011_inquiry_fields']) {
     const sql = await readFile('api/migrations/crm/' + file + '.sql', 'utf8')
     for (const statement of sql.split(';').filter(x => x.trim())) await db.prepare(statement).run()
   }
@@ -260,7 +271,7 @@ test('hosted CRM requires configuration and verifies real provider boundaries wi
     return platformFetch(url, options)
   })
   const route = '/api/v1/crm/inquiry'
-  const item = { name: 'Synthetic name', email: 'client@example.com', requestKey: crypto.randomUUID(), challenge: 'verified' }
+  const item = { name: 'Synthetic name', lastName: 'Visitor', service: 'Portraits', message: 'Session ideas', email: 'client@example.com', requestKey: crypto.randomUUID(), challenge: 'verified' }
   const tasks = []
   const request = (path, method, origin, body, config = env) => crm.fetch(new Request(api + path, {
     method, headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -274,6 +285,7 @@ test('hosted CRM requires configuration and verifies real provider boundaries wi
   assert.equal((await request(route, 'POST', site, {...item, challenge:'bad'})).status, 403)
   const accepted = await request(route, 'POST', site, item)
   assert.equal(accepted.status, 200)
+  assert.deepEqual((await accepted.json()).data, { received: true })
   assert.equal(accepted.headers.get('Access-Control-Allow-Origin'), site)
   assert.equal((await request(route, 'POST', site, item)).status, 200)
   assert.equal((await request(route, 'POST', site, { ...item, name: 'Different' })).status, 409)

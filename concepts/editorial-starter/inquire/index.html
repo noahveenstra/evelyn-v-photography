@@ -1,0 +1,22 @@
+<section class="letter">
+  <img class="letter-photo" src="/images/photo-01.webp" width="1200" height="1800" alt="A couple leaning together in the late afternoon light">
+  <div class="letter-body">
+    <div class="letter-intro">
+      <h1>Tell me <span>what you’re</span> <i>dreaming up.</i></h1>
+      <p>I’d love to hear about the two of you, the portrait you have in mind or the plans you’re still figuring out. I’ll email you personally about the next steps.</p>
+    </div>
+    <form id="letter" method="post" {{inquiryConfig}}>
+      <p>Fields marked * are required. You can leave anything else open.</p>
+      <p id="intake-notice">This preview can’t send inquiries. Please leave personal details out.</p>
+      {{inquiryFields}}
+      <p id="privacy" hidden>When you send this form, your answers are stored in Evelyn’s private client records so she can respond and plan your session. Cloudflare checks for spam. Evelyn gets an email alert with a link to your inquiry.</p>
+      <div id="verification"></div>
+      <button class="ink-button" type="submit" disabled>Send inquiry</button>
+      <p id="delivery" role="status"></p>
+    </form>
+    <div id="receipt" hidden>
+      <h2 tabindex="-1">Thank you!</h2>
+      <p>I’ve received your inquiry. I’ll follow up personally by email about the next steps.</p>
+    </div>
+  </div>
+</section>
