@@ -118,7 +118,23 @@ export function renderSite(root, route, snapshots, editing) {
         if (section.values[label] !== value) update(section.values[label])
         bind(attribute ? node : node.parentElement, section.values, label, label, update)
       }
-      group.photos.forEach((img, i) => photo(img, section.photos, i, img.alt))
+      if (section.id === 'album') {
+        for (const img of group.photos.slice(section.photos.length)) img.closest('button').remove()
+        for (let i = group.photos.length; i < section.photos.length; i++) {
+          const button = make(group.element.querySelector('.prints'), 'button')
+          button.type = 'button'
+          const img = make(button, 'img')
+          const label = 'Photo description ' + (i + 1)
+          const describe = value => {
+            img.alt = value
+            button.setAttribute('aria-label', 'Enlarge photograph: ' + value)
+          }
+          describe(section.values[label])
+          bind(img, section.values, label, label, describe)
+          group.photos.push(img)
+        }
+      }
+      group.photos.slice(0, section.photos.length).forEach((img, i) => photo(img, section.photos, i, img.alt))
     }
   }
   return targets

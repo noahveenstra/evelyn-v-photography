@@ -17,3 +17,9 @@ The photo value is an immutable approval ID returned by D, never an original URL
 Copy and hero use the section ID as the published slot. Gallery items use `section-id:position` with a zero-based position. Every gallery photo has its own usage entry and follows the same approval checks.
 
 The chooser dispatches a cancelable window CustomEvent named evp:choose-photo with detail.pageId, detail.sectionId and detail.select(approvalId). A same-origin D picker can preventDefault(), open its organizer and invoke select once the editor selects an approval.
+
+## Production studio
+
+With EDITOR_ORIGIN configured, the authenticated content route serves Albums and Packages. The generic fixture above remains for isolated development without a connected site. Other website content is edited inline. Albums share site snapshots, approval checks, revision conflicts and published media usage with the inline editor. Cover changes belong to the portfolio index. Each album stores one to seven photos. Removing a placement does not delete a library asset.
+
+If original website photos change, regenerate the placement catalog with `node scripts/catalog.mjs`. Run `node scripts/build-editorial-starter.mjs --worker-assets` followed by `node scripts/studio-previews.mjs`. Sync the generated files from dist/studio-previews to the private DERIVATIVES bucket under studio-previews/ with the same filenames. Keep these thumbnails out of Git and Pages. The authenticated media route only serves filenames listed in the site catalog. Approved uploads already have private derivatives.

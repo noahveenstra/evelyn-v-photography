@@ -24,12 +24,23 @@ export function original(page: string) {
 
 export function validLayout(section: Record<string, unknown>, template: Layout) {
   const { values, photos, hidden } = section
+  // Albums may shrink or grow. Keep the original slots for older snapshots
+  // and require explicit sources and descriptions for additional photographs.
+  const album = template.id === 'album'
+  const expected = { ...template.values }
+  if (album && Array.isArray(photos)) {
+    if (!photos.length || photos.length > 7) return false
+    for (let i = template.photos.length; i < photos.length; i++) {
+      if (!photos[i]) return false
+      expected['Photo description ' + (i + 1)] = ''
+    }
+  }
   if (Object.keys(section).length !== 5 || typeof hidden !== 'boolean' || (hidden && fixed.includes(template.id)) ||
-      !Array.isArray(photos) || photos.length !== template.photos.length ||
+      !Array.isArray(photos) || (!album && photos.length !== template.photos.length) ||
       !photos.every(id => id === null || (typeof id === 'string' && (/^[a-zA-Z0-9_-]{1,64}$/.test(id) || Object.hasOwn(photographs, id)))) ||
       !values || typeof values !== 'object' || Array.isArray(values) ||
-      Object.keys(values).length !== Object.keys(template.values).length) return false
-  return Object.entries(template.values).every(([label, initial]) => {
+      Object.keys(values).length !== Object.keys(expected).length) return false
+  return Object.entries(expected).every(([label, initial]) => {
     const value = (values as Record<string, unknown>)[label]
     if (typeof value !== 'string' || value.length > 8000) return false
     if (label.startsWith('Form label ')) return !!value.trim() && initial.endsWith('*') === value.trim().endsWith('*')

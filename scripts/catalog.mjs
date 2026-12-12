@@ -9,7 +9,7 @@ const browser = await chromium.launch({ executablePath: process.env.MEDIA_CHROMI
 try {
   const tab = await browser.newPage()
   await tab.addScriptTag({ content: layout.toString() })
-  const catalog = {}, photographs = {}
+  const catalog = {}, photographs = {}, placements = {}
   for (const route of Object.keys(pages)) {
     const html = await template(route, pages[route])
     const blocks = await tab.evaluate(({ html, route }) => {
@@ -23,13 +23,15 @@ try {
         if (!/^[\w-]+\.(?:jpg|webp)$/.test(name)) throw Error('Unexpected photograph path')
         photographs['static:' + name] ||= alt
       }
+      if (id === 'album' || id === 'albums')
+        placements[owner] = photos.map(([name]) => 'static:' + name)
       const sections = catalog[owner] ??= {}
       if (sections[id] && JSON.stringify(sections[id]) !== JSON.stringify(values)) throw Error('Inconsistent ' + id)
       sections[id] = values
     }
   }
   const path = 'api/admin/content/site.json'
-  const output = JSON.stringify({ photographs, pages: catalog }, null, 2) + '\n'
+  const output = JSON.stringify({ photographs, placements, pages: catalog }, null, 2) + '\n'
   if (process.argv.includes('--check')) {
     if (output !== await readFile(path, 'utf8')) throw Error('Review template changes and regenerate the site catalog.')
   } else await writeFile(path, output)

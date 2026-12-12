@@ -144,7 +144,8 @@ body.studio { margin: 0; background: var(--paper); color: var(--ink); font: 400 
 
 const navigation = [
   ['overview', '/admin', 'Overview', 'Overview'],
-  ['pages', '/api/v1/admin/content', 'Website pages', 'Pages'],
+  ['pages', '/api/v1/admin/content', 'Albums', 'Albums'],
+  ['packages', '/api/v1/admin/content?page=site-investment', 'Packages', 'Packages'],
   ['photos', '/api/v1/admin/media/library', 'Photo library', 'Photos'],
   ['clients', '/admin/crm', 'Clients', 'Clients'],
 ] as const

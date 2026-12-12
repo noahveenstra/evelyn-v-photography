@@ -132,7 +132,7 @@ const api = {
         }
         const content = '/api/v1/admin/content'
         if (url.pathname === content || url.pathname.startsWith(content + '/')) {
-          const response = await contentRoute(request, env.CMS_DB, auth.actor, requestId, true, !!env.EDITOR_ORIGIN)
+          const response = await contentRoute(request, env.CMS_DB, auth.actor, requestId, true, !!env.EDITOR_ORIGIN, env.EDITOR_ORIGIN)
           console.log(JSON.stringify({ requestId, status: response.status }))
           return response
         }

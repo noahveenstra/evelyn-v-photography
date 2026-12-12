@@ -51,7 +51,7 @@
         <label>Show <select id="filter"><option>All</option><option>Favorites</option><option>Approved</option><option value="Unapproved">Needs review</option></select></label>
         <label>Rating <select id="stars"><option value="0">Any rating</option><option value="1">1 star or higher</option><option value="2">2 stars or higher</option><option value="3">3 stars or higher</option><option value="4">4 stars or higher</option><option value="5">5 stars</option></select></label>
       </div>
-      <details class="collection-tools"><summary>New photo group</summary>
+      <details class="collection-tools"><summary>New library group</summary>
         <form id="newGroup" class="row">
           <label>Group name <input required maxlength="100" id="groupName" /></label>
           <label>Group type <select id="kind"><option value="collection">Collection</option><option value="category">Category</option></select></label>
@@ -59,7 +59,7 @@
         </form>
       </details></div>
       <section id="drop" class="stack" aria-label="Photos">
-        <p class="upload-note">Drop JPEG or PNG files here. Up to 32 MiB and 24 megapixels each.</p>
+        <p class="upload-note">Uploads stay in the library. Approve a photo in Details, then choose it in <a href="/api/v1/admin/content">Albums</a> or on the website.<br>Drop JPEG or PNG files here. Up to 32 MiB and 24 megapixels each.</p>
         <output id="progress" class="status" aria-live="polite"></output>
         <div class="gallery-head"><div class="actions"><h2 id="galleryTitle">All photographs</h2><span id="photoCount" class="badge"></span></div>
           <label>Thumbnail size <input type="range" id="zoom" min="110" max="320" value="195" /></label></div>
@@ -112,7 +112,7 @@
       failed = [],
       dragged
     if(window.opener) document.body.classList.add('picker')
-    else $('pick').textContent='Copy approved reference'
+    else $('pick').hidden=true
     const initialFilter = new URLSearchParams(location.search).get('filter')
     if ([...$('filter').options].some(option => option.value === initialFilter)) $('filter').value = initialFilter
     function updateSelection(){
@@ -258,7 +258,11 @@
         'Published placements: ' +
         (state.usage
           .filter((u) => u.asset_id === a.id)
-          .map((u) => u.page_id + ' / ' + u.slot_id)
+          .map(u => {
+            const name = u.page_id.replace(/^site-(portfolio-)?/, '').replaceAll('-', ' ')
+            const [section, slot] = u.slot_id.split(':')
+            return name.charAt(0).toUpperCase()+name.slice(1)+' · '+(section==='albums'?'cover':section==='album'?'photo':section.replaceAll('-',' '))+(slot?' '+(Number(slot)+1):'')
+          })
           .join(', ') || 'None')
       $('approve').textContent = a.approval_id
         ? 'Withdraw approval'

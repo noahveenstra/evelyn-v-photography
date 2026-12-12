@@ -1,6 +1,7 @@
 import type { Bindings } from '../../worker.ts'
 import { MediaInput, render, sizes } from './render.ts'
 import { retainSource } from './source.ts'
+import { photographs } from '../content/site.ts'
 import library from './library.html'
 import { studioEnd, studioStart, studioStyles } from '../studio.ts'
 
@@ -24,7 +25,7 @@ type Asset = {
 }
 type Input = Record<string, unknown>
 const assetQuery =
-  'SELECT a.*, p.id AS approval_id FROM media_assets a LEFT JOIN media_approvals p ON p.asset_id=a.id'
+  'SELECT a.*, p.id AS approval_id, p.alt AS approved_alt FROM media_assets a LEFT JOIN media_approvals p ON p.asset_id=a.id'
 const key = (id: string, size: number) => id + '/' + size + '.png'
 function clean(value: unknown, max: number) {
   if (typeof value !== 'string' || value.length > max) throw new MediaInput()
@@ -114,6 +115,12 @@ export async function handleMedia(
       id,
     )
   try {
+    const original = /^\/studio-preview\/([\w-]+\.(?:webp|jpg))$/.exec(path)
+    if (method === 'GET' && original && Object.hasOwn(photographs, 'static:' + original[1])) {
+      const thumb = await env.DERIVATIVES.get('studio-previews/' + original[1] + '.webp')
+      if (!thumb) return error('not_found', 404)
+      return new Response(thumb.body, { headers: { ...headers, 'Content-Type': 'image/webp' } })
+    }
     const preview = /^\/approved-preview\/([a-zA-Z0-9_-]{1,64})$/.exec(path)
     if (method === 'GET' && preview) {
       const approval = await sql('SELECT id FROM media_approvals WHERE id=?', preview[1]).first<string>('id')

@@ -1,6 +1,5 @@
 import type { Bindings } from '../worker.ts'
 import { studioEnd, studioStart, studioStyles } from './studio.ts'
-import { key as pageKey } from './content/model.ts'
 
 const cookieName = '__Host-evp-admin'
 const cookieOptions = 'Path=/; HttpOnly; Secure; SameSite=Lax'
@@ -104,10 +103,7 @@ function signInPage(status = 200, error = '') {
 }
 async function dashboard(env: Bindings) {
   const showClients = env.CRM_ENABLED === 'enabled'
-  type Page = { id: string; dirty: number; published: number | null }
-  const [pages, inquiries, photos] = await Promise.all([
-    env.CMS_DB.prepare('SELECT id,dirty,published FROM content_pages ORDER BY dirty DESC,id LIMIT 8')
-      .all<Page>().then(result => result.results.filter(page => pageKey.test(page.id)), () => null),
+  const [inquiries, photos] = await Promise.all([
     showClients ? env.CRM_DB.prepare("SELECT count(*) n FROM crm_inquiries WHERE status='new'").first<number>('n').catch(() => null) : null,
     env.CMS_DB.prepare('SELECT count(*) n FROM media_assets WHERE id NOT IN (SELECT asset_id FROM media_approvals)').first<number>('n').catch(() => null),
   ])
@@ -118,12 +114,13 @@ async function dashboard(env: Bindings) {
   return studioStart('overview', { showClients }) + `
     <header class="lead"><h1>Website admin</h1></header>
     <div class="desk">
-      <section class="desk-index"><header><h2>Website pages</h2><a class="text-link" href="/api/v1/admin/content">Open page editor</a></header>
-      ${pages?.length ? `<ul class="desk-list">${pages.map(page => `
-        <li><a href="/api/v1/admin/content?page=${encodeURIComponent(page.id)}"><strong>${page.id === 'settings' ? 'Site settings' : page.id.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase())}</strong>
-        <small${page.dirty ? ' data-state="pending"' : ''}>${page.published ? (page.dirty ? 'Changes to publish' : 'Published') : 'Draft'}</small></a></li>`).join('')}</ul>` :
-      `<div class="empty"><strong>${pages ? 'No pages in the editor yet' : 'The page list is unavailable'}</strong>
-      <span>${pages ? 'Create a page in the editor to start a draft.' : 'Open the page editor to try again.'}</span></div>`}</section>
+      <section class="desk-index"><header><h2>Work on the website</h2></header>
+        <ul class="desk-list">
+          <li><a href="/api/v1/admin/content"><strong>Albums</strong><small>Arrange portfolio photos and choose covers</small></a></li>
+          <li><a href="/api/v1/admin/media/library"><strong>Photo library</strong><small>Upload, review and approve photos</small></a></li>
+          <li><a href="/api/v1/admin/content?page=site-investment"><strong>Packages</strong><small>Preview prices and inclusions on Investment</small></a></li>
+          ${env.EDITOR_ORIGIN ? '<li><a href="'+env.EDITOR_ORIGIN+'/"><strong>Edit on the website</strong><small>Open a page and select Edit page</small></a></li>' : ''}
+        </ul></section>
       ${tasks ? `<section class="desk-tasks"><header><h2>Needs attention</h2></header><ul class="desk-list">${tasks}</ul></section>` : ''}
     </div>` + studioEnd
 }
