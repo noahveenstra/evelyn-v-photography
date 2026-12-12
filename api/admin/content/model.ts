@@ -1,3 +1,5 @@
+import { original, validLayout, type Layout } from './site.ts'
+
 export const key = /^[a-zA-Z0-9_-]{1,64}$/
 type Text = { label: string, max: number, format?: 'relative' | 'https' | 'email' | 'phone' | 'approval', multiline?: boolean }
 type Fields = Record<string, Field>
@@ -38,7 +40,7 @@ type Value<T> = T extends Text ? string :
 type Kind = keyof typeof sectionFields
 type Section = { [K in Kind]: { id: string, type: K } &
   (K extends 'copy' | 'hero' ? { headline: string, body: string, photo: string | null } : Value<typeof sectionFields[K]>) }[Kind]
-export type Document = { schema: 1, sections: Section[] }
+export type Document = { schema: 1, sections: (Section | Layout)[] }
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -74,17 +76,24 @@ export function validDocument(doc: unknown, page: string): doc is Document {
   if (!object(doc) || Object.keys(doc).length !== 2 || doc.schema !== 1 ||
       !Array.isArray(doc.sections) || doc.sections.length > 64 ||
       (page === 'settings' && doc.sections.length !== 1)) return false
+  const template = original(page)
   const ids = new Set<string>()
   for (const section of doc.sections) {
     if (!object(section)) return false
     const { id, type, ...fields } = section
-    if (typeof id !== 'string' || !key.test(id) || ids.has(id) ||
-        typeof type !== 'string' || !Object.hasOwn(sectionFields, type) ||
+    if (typeof id !== 'string' || !key.test(id) || ids.has(id)) return false
+    const block = template?.sections.find(s => s.id === id)
+    if (type === 'layout') {
+      if (!block || !validLayout(section, block)) return false
+      ids.add(id)
+      continue
+    }
+    if (block || page === 'site-shared' || typeof type !== 'string' || !Object.hasOwn(sectionFields, type) ||
         (type === 'settings') !== (page === 'settings')) return false
     if ((type === 'copy' || type === 'hero') && fields.photo === null) {
       if (Object.keys(fields).length !== 3 || !validField(headline, fields.headline) || !validField(body, fields.body)) return false
     } else if (!validFields(sectionFields[type as Kind], fields)) return false
     ids.add(id)
   }
-  return true
+  return !template || template.sections.every(s => ids.has(s.id))
 }

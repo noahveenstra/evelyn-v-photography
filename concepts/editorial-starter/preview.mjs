@@ -1,3 +1,5 @@
+import { renderSite } from './render.mjs'
+import { adminRequest, editor } from './editor.mjs'
 import routes from './routes.js'
 
 const root = new URL('./', import.meta.url)
@@ -54,26 +56,53 @@ function workerRequest(path, method = 'GET', signal) {
   })
 }
 
-async function render(restoring = false) {
+async function render(restoring = false, editing) {
+  const scroll = window.scrollY
   pending?.abort()
   const request = new AbortController()
   pending = request
   requestedPath = location.pathname
   const staged = []
   const deferred = new Map()
+  const register = blob => {
+    const url = URL.createObjectURL(blob)
+    staged.push(url)
+    return url
+  }
   const loadPhoto = async (photo, source) => {
+    if (source.startsWith('/draft/')) {
+      const blob = await adminRequest('photos/' + source.slice(7), request.signal)
+      if (!request.signal.aborted && !photo.hasAttribute('src')) photo.src = register(blob)
+      return
+    }
     const image = await workerRequest(source, 'GET', request.signal)
     if (image.status === 401 && !request.signal.aborted) showCover('Your session expired. Sign in to continue.')
     if (!image.ok) throw new Error('Preview image unavailable')
     const blob = await image.blob()
     if (request.signal.aborted) return
     photo.removeAttribute('loading')
-    photo.src = URL.createObjectURL(blob)
-    staged.push(photo.src)
+    if (!photo.hasAttribute('src')) photo.src = register(blob)
   }
   try {
     const current = '/' + requestedPath.slice(root.pathname.length).replace(/index\.html$/, '')
-    const response = await workerRequest(paths.has(current) ? current : '/', 'GET', request.signal)
+    const path = paths.has(current) ? current : '/'
+    const route = path.slice(1, -1)
+    const page = 'site-' + (route.replaceAll('/', '-') || 'home')
+    const snapshots = new Map()
+    let draft
+    const load = async id => {
+      if (editing === id) {
+        draft = { id, ...await adminRequest('pages/' + id, request.signal) }
+        snapshots.set(id, draft)
+        return
+      }
+      const response = await workerRequest('/api/v1/public/pages/' + id, 'GET', request.signal)
+      if (response.status === 404 || response.status === 401) return
+      if (!response.ok) throw Error('Published content unavailable')
+      snapshots.set(id, (await response.json()).data)
+    }
+    const [response] = await Promise.all([workerRequest(path, 'GET', request.signal),
+      ...[page, 'site-shared', 'settings'].map(load)])
     if (response.status === 401) {
       if (restoring) return showCover('', false)
       if (remembersSignIn && !signedIn) return showCover('Allow cookies for this site and try signing in again.')
@@ -83,6 +112,7 @@ async function render(restoring = false) {
     const template = document.createElement('template')
     template.innerHTML = await response.text()
     const content = template.content
+    const targets = renderSite(content, route, snapshots, editing)
     for (const link of content.querySelectorAll('a[href^="/"]:not([href^="//"])')) {
       link.href = new URL(link.getAttribute('href').slice(1), root).href
     }
@@ -105,7 +135,14 @@ async function render(restoring = false) {
     const anchor = document.getElementById(location.hash.slice(1))
     const focusTarget = anchor ?? preview.querySelector('main')
     focusTarget?.focus({ preventScroll: true })
-    if (anchor) anchor.scrollIntoView()
+    const original = async filename => {
+      const response = await workerRequest('/images/' + filename, 'GET', request.signal)
+      if (!response.ok) throw Error('Photograph unavailable')
+      return response.blob()
+    }
+    void editor({ page, targets, draft, register, original, signal: request.signal, render: id => render(false, id) })
+    if (editing) window.scrollTo(0, scroll)
+    else if (anchor) anchor.scrollIntoView()
     else window.scrollTo(0, 0)
 
     if (deferred.size) {
@@ -128,7 +165,12 @@ async function render(restoring = false) {
       }
     }
   } catch {
-    if (!request.signal.aborted) showCover('The preview couldn’t load. Sign in to try again.')
+    if (request.signal.aborted) return
+    if (editing) {
+      alert('Couldn’t load this draft. Check your admin sign-in and try again.')
+      return render()
+    }
+    showCover('The preview couldn’t load. Sign in to try again.')
   } finally {
     if (staged !== imageUrls) releaseImages(staged)
   }

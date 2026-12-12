@@ -39,11 +39,11 @@ function configured(request: Request, env: Bindings) {
 function token(request: Request) {
   return /(?:^|;\s*)__Host-evp-admin=([A-Za-z0-9_-]{43})(?:;|$)/.exec(request.headers.get('Cookie') ?? '')?.[1]
 }
-export async function authenticatePassword(request: Request, env: Bindings) {
+export async function authenticatePassword(request: Request, env: Bindings, writeOrigin = env.ADMIN_ORIGIN) {
   if (!configured(request, env)) return { status: 503 } as const
   const session = token(request)
   if (!session) return { status: 401 } as const
-  if (!['HEAD','GET'].includes(request.method) && request.headers.get('Origin') !== env.ADMIN_ORIGIN)
+  if (!['HEAD','GET'].includes(request.method) && request.headers.get('Origin') !== writeOrigin)
     return { status: 403 } as const
   const actor = await env.CMS_DB.prepare(`
     SELECT a.id FROM admin_password_sessions s JOIN admins a ON a.id=s.actor_id

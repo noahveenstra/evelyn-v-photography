@@ -1,0 +1,119 @@
+import { layout } from './layout.mjs'
+
+const safeLink = value => /^(?:\/(?!\/)|#[\w-]+$|https:\/\/)/.test(value) && !/[\\\s\x00-\x1f\x7f]/.test(value)
+const make = (parent, tag, text) => {
+  const element = parent.ownerDocument.createElement(tag)
+  if (text !== undefined) element.textContent = text
+  parent.append(element)
+  return element
+}
+
+// Render new CMS sections with the same plain-text and placement rules as
+// the original spreads. Never transfer CMS strings into markup or styles.
+function addition(parent, section, photo, bind) {
+  const block = make(parent, 'section')
+  block.className = 'cms-section cms-' + section.type
+  function text(parent, tag, source, key, label) {
+    const node = make(parent, tag, source[key])
+    bind(node, source, key, label, value => { node.textContent = value })
+    return node
+  }
+  if ('headline' in section) text(block, 'h2', section, 'headline', 'Headline')
+  if ('body' in section) text(block, 'p', section, 'body', 'Body')
+  if (section.photo) photo(make(block, 'img'), section, 'photo')
+  if (section.type === 'gallery') {
+    const grid = make(block, 'div')
+    section.photos.forEach((_, i) => photo(make(grid, 'img'), section.photos, i))
+  }
+  if (section.type === 'cta') {
+    const anchor = text(block, 'a', section, 'linkLabel', 'Link text')
+    if (safeLink(section.href)) anchor.setAttribute('href', section.href)
+    bind(anchor, section, 'href', 'Site path', () => {})
+  }
+  if (section.type === 'faq') for (const group of section.groups) {
+    text(block, 'h3', group, 'title', 'Group title')
+    for (const item of group.items) {
+      const entry = make(block, 'details')
+      text(entry, 'summary', item, 'q', 'Question')
+      const answer = make(entry, 'div')
+      answer.className = 'answer'
+      text(answer, 'p', item, 'a', 'Answer')
+    }
+  }
+  if (section.type === 'packages') for (const item of section.items) {
+    const entry = make(block, 'article')
+    text(entry, 'h3', item, 'name', 'Package')
+    text(entry, 'strong', item, 'price', 'Price')
+    text(entry, 'p', item, 'hours', 'Hours')
+    const list = make(entry, 'ul')
+    item.includes.forEach((_, i) => text(list, 'li', item.includes, i, 'Inclusion'))
+    text(entry, 'p', item, 'note', 'Note')
+  }
+  if (section.type === 'testimonials') for (const item of section.items) {
+    const entry = make(block, 'figure')
+    text(entry, 'blockquote', item, 'quote', 'Quote')
+    text(entry, 'figcaption', item, 'attribution', 'Attribution')
+  }
+}
+
+export function renderSite(root, route, snapshots, editing) {
+  const { groups, page } = layout(root, route)
+  const main = root.querySelector('main')
+  const targets = new Map()
+  for (const id of [page, 'site-shared', 'settings']) {
+    const data = snapshots.get(id)
+    if (!data) continue
+    const bind = (element, source, key, label, update, image = false) => {
+      if (editing !== id) return
+      if (!targets.has(element)) targets.set(element, [])
+      targets.get(element).push({ source, key, label, update, image })
+    }
+    const photo = (img, source, key, alt) => {
+      const approval = source[key]
+      if (approval) {
+        const meta = data.photos?.find(item => item.approvalId === approval)
+        img.alt = alt ?? meta?.alt ?? ''
+        img.loading = 'lazy'
+        const size = innerWidth * devicePixelRatio <= 320 ? 320 : 1280
+        const src = /^static:[\w-]+\.(jpg|webp)$/.test(approval) ? '/images/' + approval.slice(7)
+          : editing === id ? '/draft/' + approval + '/1280' : '/api/v1/public/media/' + approval + '/' + size
+        img.setAttribute('src', src)
+      }
+      bind(img, source, key, 'Photograph', () => {}, alt === undefined ? 'library' : 'layout')
+    }
+    for (const section of data.document.sections) {
+      if (section.type === 'settings') {
+        const footer = root.querySelector('footer')
+        const links = make(footer, 'div')
+        links.className = 'cms-links'
+        for (const [name, value, prefix] of [
+          [section.email, section.email, 'mailto:'], [section.phone, section.phone, 'tel:'],
+          ['Instagram',section.instagram,''], ['TikTok',section.tiktok,''], ['Pixieset',section.pixiesetUrl,''],
+        ]) if (value && (prefix || safeLink(value))) make(links, 'a', name).setAttribute('href', prefix + value)
+        if (!links.childElementCount) links.remove()
+        continue
+      }
+      if (section.type !== 'layout') {
+        addition(main, section, photo, bind)
+        continue
+      }
+      const group = groups.get(section.id)
+      if (!group || group.owner !== id) continue
+      if (section.hidden) { group.element.remove(); continue }
+      if (group.element.parentNode === main) main.append(group.element)
+      for (const [label, field] of group.fields) {
+        const { node, attribute, value } = field
+        if (!Object.hasOwn(section.values, label)) continue
+        const whitespace = !attribute && /^(\s*)[\s\S]*?(\s*)$/.exec(node.data)
+        const update = next => {
+          if (!attribute) node.data = whitespace[1] + next + whitespace[2]
+          else if (attribute !== 'href' || safeLink(next)) node.setAttribute(attribute, next)
+        }
+        if (section.values[label] !== value) update(section.values[label])
+        bind(attribute ? node : node.parentElement, section.values, label, label, update)
+      }
+      group.photos.forEach((img, i) => photo(img, section.photos, i, img.alt))
+    }
+  }
+  return targets
+}

@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { extname } from 'node:path'
+import { build } from 'esbuild'
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
+import { unstable_splitSqlQuery } from 'wrangler'
+import { chromium } from '../admin/media/node_modules/playwright-core/index.mjs'
+import { original, siteIds } from '../admin/content/site.ts'
+import { validDocument } from '../admin/content/model.ts'
+import { hashPreviewPassword } from '../preview/worker.mjs'
+import { pages } from '../../concepts/editorial-starter/pages.mjs'
+import { template } from '../../concepts/editorial-starter/template.mjs'
+import config from '../wrangler.json' with { type: 'json' }
+
+const { ADMIN_ORIGIN: admin, EDITOR_ORIGIN: site } = config.env.production.vars
+const preview = JSON.parse(await readFile('api/preview/wrangler.jsonc', 'utf8')).vars.PREVIEW_COOKIE_API_ORIGIN
+const browserPath = process.env.MEDIA_CHROMIUM || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync)
+
+test('site document boundaries, destinations and required marks', () => {
+  for (const id of siteIds.filter(id => id !== 'settings')) assert.ok(validDocument(original(id), id))
+  const doc = original('site-home')
+  const cover = doc.sections[1]
+  for (const invalid of ['javascript:alert(1)', '//foreign.invalid', '/\\foreign.invalid', 'https://user@foreign.invalid']) {
+    cover.values['Destination 1'] = invalid
+    assert.equal(validDocument(doc, 'site-home'), false)
+  }
+  cover.values['Destination 1'] = '/about/'
+  cover.photos.push('overflow')
+  assert.equal(validDocument(doc, 'site-home'), false)
+  const inquiry = original('site-inquire')
+  inquiry.sections[1].values['Form label 2'] = 'First name'
+  assert.equal(validDocument(inquiry, 'site-inquire'), false)
+})
+
+test('protected site and admin share drafts, published snapshots and approved photos', { skip: !browserPath && !process.env.CI }, async t => {
+  execFileSync(process.execPath, ['scripts/catalog.mjs', '--check'], { env: { ...process.env, MEDIA_CHROMIUM: browserPath } })
+  execFileSync(process.execPath, ['scripts/build-github-preview.mjs'])
+  const bundle = await build({ entryPoints: ['api/entry.ts'], external: ['cloudflare:workers'],
+    bundle: true, loader: { '.html': 'text' }, write: false, format: 'esm' })
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yRZkAAAAASUVORK5CYII=', 'base64')
+  const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{
+    name: 'site', routes:[preview+'/*'], modules: true, scriptPath: 'api/preview/worker.mjs', compatibilityDate: '2026-11-29',
+    d1Databases: ['PREVIEW_DB'], bindings: { CUSTOM_FRONTEND_ORIGIN: site, PREVIEW_COOKIE_API_ORIGIN: preview },
+    serviceBindings: {
+      SITE: { name: 'admin', entrypoint: 'PublishedSite' },
+      ASSETS: async request => {
+        const path = new URL(request.url).pathname
+        if (path.startsWith('/images/')) return new Response(pixel, { headers: { 'Content-Type': 'image/png' } })
+        const route = path.slice(1, -1)
+        return new Response(await template(route, pages[route]), { headers: { 'Content-Type': 'text/html' } })
+      },
+    },
+  }, {
+    name: 'admin', routes:[admin+'/*'], modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-11-23',
+    d1Databases: ['CMS_DB'], r2Buckets: ['DERIVATIVES'],
+    bindings: { APP_ENV: 'production', ADMIN_AUTH_MODE: 'password', ADMIN_ORIGIN: admin, EDITOR_ORIGIN: site },
+  }] }))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('CMS_DB', 'admin')
+  const gate = await mf.getD1Database('PREVIEW_DB', 'site')
+  for (const migration of ['0001_foundation','0002_admin','0003_admin_passwords','0010_content','0020_media']) {
+    for (const sql of unstable_splitSqlQuery(await readFile('api/migrations/cms/' + migration + '.sql', 'utf8'))) await db.prepare(sql).run()
+  }
+  for (const sql of unstable_splitSqlQuery(await readFile('api/preview/schema.sql','utf8'))) await gate.prepare(sql).run()
+  const email = 'editor@example.invalid', password = crypto.randomUUID()
+  await gate.prepare('INSERT INTO preview_accounts VALUES (?,?)').bind(email, await hashPreviewPassword(password)).run()
+  await db.prepare("INSERT INTO admins(id,subject) VALUES('editor','editor')").run()
+  await db.prepare("INSERT INTO admin_passwords VALUES('editor',?,?)").bind(email, await hashPreviewPassword(password)).run()
+  await db.prepare("INSERT INTO media_assets(id,checksum,name,width,height,render_id) VALUES('a','a','a',320,320,'a')").run()
+  await db.prepare("INSERT INTO media_approvals VALUES ('approved','a','a','Test photo','','[0.5,0.5]')").run()
+  const bucket = await mf.getR2Bucket('DERIVATIVES','admin')
+  for (const size of [320,1280]) await bucket.put('approved/' + size + '.png', pixel)
+  const call = (path, init = {}) => mf.dispatchFetch(admin + path, { redirect:'manual', ...init })
+  const resource = '/api/v1/admin/inline/pages/site-home'
+  assert.equal((await call(resource, { headers: { Origin: site } })).status, 401)
+  assert.equal((await mf.dispatchFetch(preview + '/api/v1/public/pages/site-home', { headers: { Origin: site } })).status, 401)
+  const login = await call('/admin/sign-in', { method: 'POST', headers: { Origin: admin, 'CF-Connecting-IP':'192.0.2.1' },
+    body: new URLSearchParams({email,password}) })
+  const cookie = login.headers.get('Set-Cookie').split(';')[0]
+  const headers = { Cookie: cookie, Origin: site, 'Content-Type':'application/json' }
+  assert.equal((await call(resource, { headers: { ...headers, Origin:'https://foreign.invalid' } })).status,403)
+  assert.equal((await call(resource.replace('site-home','unlinked'), { headers })).status,404)
+  assert.equal((await call(resource, { method:'POST', headers:{ ...headers, 'Content-Type':'text/plain' }, body:'{}' })).status,403)
+  assert.equal((await call('/api/v1/admin/content/pages/site-home',{method:'POST',headers,body:'{}'})).status,403)
+  const browser = await chromium.launch({ executablePath: browserPath, args:['--no-sandbox'] })
+  t.after(() => browser.close())
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', err => errors.push(err.message))
+  page.setDefaultTimeout(7000)
+  const types = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.ttf':'font/ttf','.webp':'image/webp' }
+  await context.route('**/*', async route => {
+    const req = route.request(), url = new URL(req.url())
+    if (url.origin === site) {
+      const path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname
+      return route.fulfill({ contentType:types[extname(path)], body:await readFile('dist/github-preview'+path) })
+    }
+    if (![admin,preview].includes(url.origin)) return route.abort()
+    const init = { method:req.method(), headers:await req.allHeaders(), body:req.postDataBuffer(), redirect:'manual' }
+    const res = url.origin === admin ? await call(url.pathname,init) : await mf.dispatchFetch(req.url(),init)
+    const headers = Object.fromEntries(res.headers)
+    delete headers['content-length']
+    delete headers['content-encoding']
+    await route.fulfill({ status:res.status, headers, body:Buffer.from(await res.arrayBuffer()) })
+  })
+  await page.goto(site)
+  const gateForm = page.frameLocator('#preview-sign-in')
+  await gateForm.getByLabel('Email').fill(email)
+  await gateForm.getByLabel('Password').fill(password)
+  await gateForm.getByRole('button',{name:'Sign in'}).click()
+  const heading = page.locator('.cover h1 span').first()
+  await heading.waitFor()
+  assert.equal(await page.locator('.edit-bar').count(),0)
+  const [name,value] = cookie.split('=')
+  await context.addCookies([{name,value,url:admin,httpOnly:true,secure:true,sameSite:'Lax'}])
+  await page.reload()
+  const click = name => page.getByRole('button',{name,exact:true}).click()
+  await click('Edit page')
+  await page.locator('.cover h1 span[data-editable]').first().click()
+  const edited = '<em>Draft only</em>'
+  await heading.fill(edited)
+  assert.equal(await heading.textContent(),edited)
+  await heading.press('Enter')
+  await page.locator('.cover img').first().click()
+  await click('Choose photo')
+  await page.locator('.edit-photos img[data-photo^="static:"]').first().click()
+  await page.locator('.edit-photos').waitFor({state:'detached'})
+  await click('Choose photo')
+  await page.locator('.edit-photos img[data-photo="approved"]').click()
+  await page.locator('.cover img[alt="Test photo"]').waitFor()
+  await click('Save draft')
+  await page.getByText('Draft saved',{exact:true}).waitFor()
+  const draft = (await (await call(resource,{headers})).json()).data
+  assert.equal(draft.revision,1)
+  assert.equal((await call(resource,{method:'POST',headers,body:JSON.stringify({...draft,revision:0})})).status,409)
+  await click('Exit')
+  await page.locator('.edit-bar').getByText('Edit page',{exact:true}).waitFor()
+  assert.notEqual(await heading.textContent(),edited)
+  const desk = await context.newPage()
+  desk.setDefaultTimeout(7000)
+  await desk.goto(admin+'/api/v1/admin/content')
+  await desk.locator('summary').filter({hasText:'Cover'}).first().click()
+  assert.equal(await desk.getByLabel('Heading 1',{exact:true}).nth(1).inputValue(),edited)
+  await desk.getByLabel('Heading 2',{exact:true}).first().fill('Updated in Studio')
+  await desk.getByText('Draft saved',{exact:true}).waitFor()
+  await click('Edit page')
+  await click('Publish page')
+  await page.locator('.edit-bar').getByText('Edit page',{exact:true}).waitFor()
+  assert.equal(await heading.textContent(),edited)
+  assert.equal(await page.locator('.cover h1 em').count(),0)
+  assert.ok((await page.locator('.cover h1').textContent()).includes('Updated in Studio'))
+  await page.waitForFunction(() => document.querySelector('.cover img[alt="Test photo"]')?.naturalWidth === 1)
+  assert.equal((await call('/api/v1/public/pages/site-home')).status,404)
+  await page.setViewportSize({width:390,height:844})
+  await click('Edit navigation & footer')
+  await page.locator('footer small[data-editable]').fill('Shared test credit')
+  await click('Publish site links')
+  await page.locator('.edit-bar').getByText('Edit page',{exact:true}).waitFor()
+  await page.goto(site + '/faq/')
+  await page.getByText('Shared test credit',{exact:true}).waitFor()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await db.prepare('DELETE FROM admin_password_sessions').run()
+  assert.equal((await call(resource,{headers})).status,401)
+  await page.goto(site)
+  await heading.waitFor()
+  assert.equal(await heading.textContent(),edited)
+  assert.equal(await page.locator('.edit-bar').count(),0)
+  assert.deepEqual(errors,[])
+})

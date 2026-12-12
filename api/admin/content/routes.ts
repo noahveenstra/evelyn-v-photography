@@ -1,3 +1,4 @@
+import { original, siteIds } from './site.ts'
 import { harness, client } from './ui.ts'
 import { key, validDocument, type Document } from './model.ts'
 
@@ -9,7 +10,7 @@ const emptySettings = { schema: 1, sections: [{
 }] }
 
 // The foundation router supplies the authenticated actor and generated request ID.
-export async function contentRoute(req: Request, db: D1Database, actor: {id:string}, requestId: string, mediaUsage = false) {
+export async function contentRoute(req: Request, db: D1Database, actor: {id:string}, requestId: string, mediaUsage = false, site = false) {
   const headers = { 'Cache-Control': 'private, no-store', 'X-Request-Id': requestId, 'X-Content-Type-Options': 'nosniff' }
   const data = (value: unknown) => Response.json({ data: value, requestId }, { headers })
   const fail = (status: number, code: string) => Response.json({ error: {code}, requestId }, {status, headers})
@@ -24,12 +25,19 @@ export async function contentRoute(req: Request, db: D1Database, actor: {id:stri
       ...(route ? {} : { 'Referrer-Policy': 'same-origin' }),
       'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" } })
     if (route !== 'pages') return fail(404,'not_found')
-    if (!id) return data((await sql('SELECT id,revision,published,dirty FROM content_pages ORDER BY id').all()).results)
+    if (!id) {
+      const rows = (await sql('SELECT id,revision,published,dirty FROM content_pages ORDER BY id').all<{id:string}>()).results
+      if (!site) return data(rows)
+      return data([...siteIds.map(id => rows.find(row => row.id === id) ?? {id, revision:0, dirty:0, published:null}),
+        ...rows.filter(row => !siteIds.includes(row.id))])
+    }
     if (action === 'history') return data((await sql('SELECT revision,actor,created FROM content_versions WHERE page=? ORDER BY revision DESC',id).all()).results)
     if (action && action !== 'published') return fail(404,'not_found')
     const row = action ? await sql('SELECT v.revision,v.document FROM content_versions v JOIN content_pages p ON p.id=v.page AND p.published=v.revision WHERE p.id=?',id).first()
-      : await sql('SELECT revision,draft AS document FROM content_pages WHERE id=?',id).first()
-    return row ? data({...row, document: JSON.parse(String(row.document))}) : fail(404,'not_found')
+      : await sql('SELECT revision,dirty,draft AS document FROM content_pages WHERE id=?',id).first()
+    if (!row && site && !action && siteIds.includes(id))
+      return data({revision:0, document:original(id) ?? emptySettings})
+    return row ? data({revision:row.revision, ...(site && !action ? {dirty:row.dirty} : {}), document: JSON.parse(String(row.document))}) : fail(404,'not_found')
   }
   if (req.method !== 'POST') return fail(405,'method_not_allowed')
   if (!req.headers.get('Content-Type')?.startsWith('application/json')) return fail(415,'json_required')
@@ -67,7 +75,7 @@ export async function contentRoute(req: Request, db: D1Database, actor: {id:stri
       guard('EXISTS(SELECT 1 FROM content_versions WHERE page=? AND revision=?)',id,input.version)
       batch.push(sql('UPDATE content_pages SET draft=(SELECT document FROM content_versions WHERE page=? AND revision=?),revision=revision+1,dirty=1 WHERE id=?',id,input.version,id))
     } else if (action === 'discard') {
-      batch.push(sql('UPDATE content_pages SET draft=COALESCE((SELECT document FROM content_versions WHERE page=id AND revision=published),?),revision=revision+1,dirty=0 WHERE id=?',JSON.stringify(id === 'settings' ? emptySettings : empty),id))
+      batch.push(sql('UPDATE content_pages SET draft=COALESCE((SELECT document FROM content_versions WHERE page=id AND revision=published),?),revision=revision+1,dirty=0 WHERE id=?',JSON.stringify(original(id) ?? (id === 'settings' ? emptySettings : empty)),id))
     } else if (action !== 'publish') return fail(404,'not_found')
   } else return fail(404,'not_found')
   if (audit === 'publish' || audit === 'publish-all') {
@@ -78,7 +86,7 @@ export async function contentRoute(req: Request, db: D1Database, actor: {id:stri
     const photos = `SELECT p.id,json_extract(s.value,'$.id'),json_extract(s.value,'$.photo')${sections}
         WHERE ${where} AND json_extract(s.value,'$.photo') IS NOT NULL
       UNION ALL SELECT p.id,json_extract(s.value,'$.id') || ':' || photo.key,photo.value${sections},
-        json_each(s.value,'$.photos') photo WHERE ${where}`
+        json_each(s.value,'$.photos') photo WHERE ${where} AND photo.value IS NOT NULL AND photo.value NOT LIKE 'static:%' AND COALESCE(json_extract(s.value,'$.hidden'),0)=0`
     if (mediaUsage) {
       // D's foreign key resolves an immutable active approval in the same commit.
       batch.push(sql('DELETE FROM media_published_usage WHERE page_id IN (SELECT p.id FROM content_pages p WHERE '+where+')',...args),
