@@ -41,14 +41,20 @@ function addition(parent, section, photo, bind) {
     }
   }
   if (section.type === 'packages') for (const item of section.items) {
-    const entry = make(block, 'article')
+    if (![item.name, item.price, item.hours, item.note, ...item.includes].some(value => value.trim())) continue
+    const article = make(block, 'article')
+    const entry = make(article, 'div')
     text(entry, 'h3', item, 'name', 'Package')
     text(entry, 'strong', item, 'price', 'Price')
     text(entry, 'p', item, 'hours', 'Hours')
-    const list = make(entry, 'ul')
-    item.includes.forEach((_, i) => text(list, 'li', item.includes, i, 'Inclusion'))
-    text(entry, 'p', item, 'note', 'Note')
+    const details = make(article, 'div')
+    text(details, 'p', item, 'note', 'Package details')
+    const list = make(details, 'ul')
+    item.includes.forEach((value, i) => {
+      if (value.trim()) text(list, 'li', item.includes, i, 'Inclusion')
+    })
   }
+  if (section.type === 'packages' && !block.childElementCount) block.remove()
   if (section.type === 'testimonials') for (const item of section.items) {
     const entry = make(block, 'figure')
     text(entry, 'blockquote', item, 'quote', 'Quote')

@@ -16,8 +16,8 @@ export const sectionFields = {
   hero: copy,
   gallery: { headline, photos: list('Photos', 24, approval) },
   packages: { items: list('Packages', 12, {
-    name: text('Name', 120), price: text('Price', 80), hours: text('Hours', 80),
-    includes: list('Inclusions', 24, text('Inclusion', 240)), note: text('Note', 1000, { multiline: true }),
+    name: text('Package name', 120), price: text('Price', 80), hours: text('Hours', 80),
+    includes: list('Inclusions', 24, text('Inclusion', 240)), note: text('Package details', 1000, { multiline: true }),
   }) },
   faq: { groups: list('FAQ groups', 12, {
     title: text('Title', 120),
