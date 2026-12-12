@@ -9,6 +9,8 @@ on:
       - 'api/preview/wrangler.jsonc'
       - 'concepts/editorial-starter/**'
       - 'scripts/build-editorial-starter.mjs'
+      - 'scripts/inquiry-config.mjs'
+      - 'api/admin/crm/inquiry.ts'
       - 'scripts/build-github-preview.mjs'
   workflow_dispatch:
     inputs:
@@ -34,6 +36,9 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      INQUIRY_API_ORIGIN: ${{ vars.INQUIRY_API_ORIGIN }}
+      TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
     permissions:
       contents: read
       pages: read

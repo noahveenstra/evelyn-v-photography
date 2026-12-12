@@ -641,18 +641,21 @@ summary::after {
   padding: .55rem .2rem;
 }
 .letter textarea { resize: vertical; border: 1px solid #35130d88; padding: .7rem; margin-top: .85rem; }
-.letter form p, #draft p { font: .98rem/1.55 var(--sans); }
+.letter form p, #receipt p { font: .98rem/1.55 var(--sans); }
 .letter .ink-button { background: var(--ink); color: var(--paper); padding: .85rem 1.65rem; margin-top: 1.75rem; text-decoration: none; }
-.letter pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; user-select: all; }
-.letter #draft { min-width: 0; }
 .letter input:focus, .letter textarea:focus, .letter select:focus { background-color: #fffdef; border-color: var(--ink); }
-.letter-body:has(#draft:not([hidden])) .letter-intro { display: none; }
-#draft [hidden] { display: none; }
-#draft button { min-height: 44px; margin-right: 1em; text-decoration: underline; }
-#draft .ink-button:not([hidden]) { display: flex; width: fit-content; margin-bottom: 1rem; }
-#draft p a { display: inline; overflow-wrap: anywhere; }
-#draft, #letter, .letter input, .letter textarea, .letter select, summary, .letter h2 { scroll-margin-top: 1.5rem; }
-#draft p { margin: 1rem 0 2rem; }
+.letter-body:has(#receipt:not([hidden])) .letter-intro { display: none; }
+#receipt, #letter, .letter input, .letter textarea, .letter select, summary, .letter h2 { scroll-margin-top: 1.5rem; }
+#receipt p, #delivery, #intake-notice, #verification:not(:empty) { margin-top: 1.5rem; }
+#receipt h2 { font: italic clamp(2.5rem,5vw,5rem)/1 var(--serif); text-transform: none; }
+.field-error { display: block; color: #852819; margin-top: .5rem; }
+.letter [aria-invalid="true"] { border-color: #852819; }
+.letter button:disabled { cursor: wait; }
+@media (prefers-reduced-motion:no-preference) {
+  .letter label > span { display: inline-block; transition: translate .2s var(--ease); }
+  .letter label:focus-within > span { translate: .25rem 0; }
+  .field-error, #delivery:not(:empty) { animation: ink .2s var(--ease); }
+}
 
 @media (hover:hover) and (pointer:fine) {
   .albums a:hover span, .ink-button:hover, summary:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -664,7 +667,7 @@ summary::after {
   .albums a:nth-child(2), .cover .kiss-print { animation-delay: .1s; }
   .albums a:nth-child(3), .cover .field-print { animation-delay: .05s; }
   .albums img, .prints button, .wordmark svg, .pair .loose-print { transition: transform .32s var(--ease); }
-  #menu[open] nav, #draft:not([hidden]), .letter-body.revising { animation: ink .23s var(--ease); }
+  #menu[open] nav, #receipt:not([hidden]) { animation: ink .23s var(--ease); }
   @media (hover:hover) and (pointer:fine) {
     .albums a:hover img { transform: translateY(-4px) rotate(-1deg); }
     .albums a:nth-child(2):hover img { transform: translateY(-4px) rotate(1deg); }

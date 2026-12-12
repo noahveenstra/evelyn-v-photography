@@ -5,61 +5,18 @@
       <h1>Tell me <span>what you’re</span> <i>dreaming up.</i></h1>
       <p>I’d love to hear about the two of you, the portrait you have in mind or the plans you’re still figuring out. I’ll email you personally about the next steps.</p>
     </div>
-    <form id="letter" method="post">
+    <form id="letter" method="post" {{inquiryConfig}}>
       <p>Fields marked * are required. You can leave anything else open.</p>
-      <fieldset>
-        <legend>About you</legend>
-        <div class="names">
-          <label>First name *<input name="name" autocomplete="given-name" required maxlength="100"></label>
-          <label>Last name *<input name="lastName" autocomplete="family-name" required maxlength="100"></label>
-        </div>
-        <label>Your pronouns<input name="pronouns" maxlength="60"></label>
-        <label>Instagram handle<input name="instagram" maxlength="60" autocapitalize="none" spellcheck="false"></label>
-        <label>Email *<input name="email" type="email" autocomplete="email" required maxlength="200" autocapitalize="none"></label>
-        <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
-        <div class="names">
-          <label>Partner’s first name<input name="partner" autocomplete="off" maxlength="100"></label>
-          <label>Partner’s last name<input name="partnerLastName" autocomplete="off" maxlength="100"></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>What you’re planning</legend>
-        <label>What’s the occasion? *
-          <select name="service" required>
-            <option value="">Choose a session</option>
-            <option>Wedding</option><option>Elopement</option><option>Engagement</option><option>Couples session</option><option>Portraits</option><option>Something else</option>
-          </select>
-        </label>
-        <label>Date or time of year<input name="date" maxlength="80"></label>
-        <label>Is the date flexible?
-          <select name="flexible">
-            <option value="">Choose an answer</option>
-            <option>Yes, we can move it</option>
-            <option>No, the date is set</option>
-            <option>We haven’t picked a date yet</option>
-          </select>
-        </label>
-        <label>Venue or city<input name="location" maxlength="140"></label>
-        <label>What budget do you have in mind?<input name="budget" maxlength="80"></label>
-      </fieldset>
-      <fieldset>
-        <legend>A little more</legend>
-        <label>What’s your vision for the photos? *<textarea name="message" rows="5" maxlength="1200" required></textarea></label>
-        <label>What drew you to my work?<textarea name="why" rows="3" maxlength="800"></textarea></label>
-        <label>How did you hear about me?<input name="referral" maxlength="100"></label>
-        <label>What questions do you have for me?<textarea name="questions" rows="3" maxlength="800"></textarea></label>
-      </fieldset>
-      <p>This form prepares an email for you to review. The site doesn’t save your answers or send them to Evelyn. Your email app may save a draft. Once you send the email, Evelyn uses those details to reply.</p>
-      <button class="ink-button" type="submit">Review inquiry</button>
+      <p id="intake-notice">This preview can’t send inquiries. Please leave personal details out.</p>
+      {{inquiryFields}}
+      <p id="privacy" hidden>When you send this form, your answers are stored in Evelyn’s private client records so she can respond and plan your session. Cloudflare checks for spam. Evelyn gets an email alert with a link to your inquiry.</p>
+      <div id="verification"></div>
+      <button class="ink-button" type="submit" disabled>Send inquiry</button>
+      <p id="delivery" role="status"></p>
     </form>
-    <div id="draft" hidden>
-      <h2 tabindex="-1">Your inquiry</h2>
-      <p>Nothing has been sent yet. Open your email app, check the message and press Send. You can also copy the text below into an email to <a href="mailto:evelynveenstra@gmail.com">evelynveenstra@gmail.com</a>.</p>
-      <pre></pre>
-      <a class="ink-button" id="compose">Open email app</a>
-      <button type="button" id="copy-inquiry">Copy message</button>
-      <button type="button" id="revise">Edit answers</button>
-      <p role="status"></p>
+    <div id="receipt" hidden>
+      <h2 tabindex="-1">Thank you!</h2>
+      <p>I’ve received your inquiry. I’ll follow up personally by email about the next steps.</p>
     </div>
   </div>
 </section>

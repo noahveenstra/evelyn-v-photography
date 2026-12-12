@@ -20,6 +20,7 @@ for (const route of Object.keys(pages)) {
   titles[key] = html.match(/<title>(.*?)<\/title>/)[1]
   let body = html.split('<body>')[1].split('</body>')[0]
     .replace(/<form action="\/sign-out".*?<\/form>/, '')
+    .replace(/data-api="[^"]+" data-sitekey="[^"]+"/, '')
     .replaceAll('href="#main"', 'href="#' + key + ':main"')
     .replaceAll('href="/"', 'href="#home"')
     .replace(/href="\/([a-z/]+)\/(?:#([a-z]+))?"/g, (_, page, anchor) =>

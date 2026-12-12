@@ -73,8 +73,7 @@ const printObserver = 'IntersectionObserver' in window && new IntersectionObserv
 }, { threshold: .12 })
 
 function preparePage() {
-  const form = document.querySelector('#letter')
-  if (form && ['#wedding', '#inquire:wedding'].includes(location.hash)) form.elements.service.value = 'Wedding'
+  prepareInquiry(document.querySelector('#letter'))
   if (!printObserver) return
   printObserver.disconnect()
   if (reduced.matches) return
@@ -82,8 +81,6 @@ function preparePage() {
     printObserver.observe(print)
   }
 }
-document.addEventListener('pagechange', preparePage)
-preparePage()
 
 // Leave native details in charge of semantics, keyboard activation and no-motion mode.
 const reveals = new WeakMap()
@@ -116,77 +113,190 @@ document.addEventListener('click', event => {
   }
 })
 
-const labels = {
-  name: 'First name', lastName: 'Last name', email: 'Email', service: 'Session',
-  partner: 'Partner’s first name', partnerLastName: 'Partner’s last name',
-  date: 'Date', flexible: 'Flexible date', location: 'Location', message: 'Vision',
-  pronouns: 'Pronouns', phone: 'Phone', instagram: 'Instagram', budget: 'Budget',
-  why: 'Why Evelyn', referral: 'Referred by', questions: 'Questions',
+let challengeScript
+let widget
+
+function loadChallenge() {
+  if (window.turnstile) return Promise.resolve()
+  if (!challengeScript) {
+    challengeScript = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+      script.onload = resolve
+      script.onerror = () => {
+        challengeScript = null
+        script.remove()
+        reject(new Error('Verification unavailable'))
+      }
+      document.head.append(script)
+    })
+  }
+  return challengeScript
 }
 
-document.addEventListener('input', event => {
-  if (event.target.closest('#letter')) event.target.setCustomValidity('')
-})
+function prepareInquiry(form) {
+  if (widget !== undefined) {
+    window.turnstile.remove(widget)
+    widget = undefined
+  }
+  if (!form) return
+  const { api, sitekey } = form.dataset
+  const testMode = !api && ['127.0.0.1', 'localhost'].includes(location.hostname)
+  const submit = form.querySelector('button')
+  const status = form.querySelector('#delivery')
+  const notice = form.querySelector('#intake-notice')
+  const verification = form.querySelector('#verification')
+  const fields = form.elements
+  const receipt = document.querySelector('#receipt')
+  let challenge = testMode ? 'synthetic-pass' : ''
+  let previous, requestKey
+  let sending = false
 
-document.addEventListener('submit', event => {
-  const form = event.target
-  if (form.id !== 'letter') return
-  event.preventDefault()
-  for (const field of form.querySelectorAll('[required]')) {
-    if (!field.value.trim()) {
-      field.setCustomValidity('Please fill in this field.')
-      field.reportValidity()
+  function clearError(field) {
+    field.removeAttribute('aria-invalid')
+    field.removeAttribute('aria-describedby')
+    field.parentElement.querySelector('.field-error')?.remove()
+  }
+  function syncQuestions() {
+    const wedding = ['Wedding', 'Elopement'].includes(fields.service.value)
+    const fixed = fields.flexible.selectedIndex === 2
+    fields.date.required = fixed
+    fields.date.previousElementSibling.textContent = fixed ? 'Your date *' : 'Date or time of year'
+    fields.location.previousElementSibling.textContent = wedding ? 'Venue or city' : 'Where would you like to shoot?'
+  }
+  if (['#wedding', '#inquire:wedding'].includes(location.hash)) fields.service.value = 'Wedding'
+  syncQuestions()
+  form.addEventListener('input', event => {
+    clearError(event.target)
+    if (event.target === fields.flexible) clearError(fields.date)
+    syncQuestions()
+  })
+
+  function feedback(message) {
+    status.textContent = message
+    status.scrollIntoView({ block: 'nearest' })
+  }
+
+  form.noValidate = true
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (sending || submit.disabled) return
+    let firstError
+    const answers = {}
+    for (const field of form.querySelectorAll('fieldset :is(input,textarea,select)')) {
+      clearError(field)
+      const value = field.value.trim()
+      let message = ''
+      if (!value && field.required) message = field.tagName === 'SELECT' ? 'Choose an option.' : 'Please fill in this field.'
+      else if (field === fields.email && (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value) || !field.validity.valid))
+        message = 'Enter a complete email address.'
+      else if (field === fields.email && testMode && !/\.invalid$/i.test(value))
+        message = 'Use a test address ending in .invalid.'
+      else if (!field.validity.valid) message = field.validationMessage
+      if (message) {
+        const error = document.createElement('small')
+        error.className = 'field-error'
+        error.id = 'error-' + field.name
+        error.textContent = message
+        field.setAttribute('aria-invalid', 'true')
+        field.setAttribute('aria-describedby', error.id)
+        field.after(error)
+        firstError ??= field
+      }
+      if (value) answers[field.name] = value
+    }
+    if (firstError) {
+      status.textContent = 'Check the marked fields above.'
+      firstError.focus()
       return
     }
-  }
-  const draft = document.querySelector('#draft')
-  const lines = []
-  for (const [name, value] of new FormData(form)) {
-    if (value.trim()) lines.push(labels[name] + ' — ' + value.trim())
-  }
-  const body = lines.join('\r\n')
-  const email = draft.querySelector('a[href^="mailto:"]').getAttribute('href')
-  draft.querySelector('pre').textContent = body
-  const mailto = email + '?subject=' + encodeURIComponent(form.elements.service.value + ' inquiry') +
-    '&body=' + encodeURIComponent(body)
-  const compose = draft.querySelector('#compose')
-  // Some email clients silently truncate long URLs. Keep a plain-text route available.
-  const long = mailto.length > 1800
-  compose.hidden = long
-  if (long) compose.removeAttribute('href')
-  else compose.href = mailto
-  draft.querySelector('[role=status]').textContent = long
-    ? 'Your message is long. Copy it into a new email so every answer reaches Evelyn.' : ''
-  form.closest('.letter-body').classList.remove('revising')
-  form.hidden = true
-  draft.hidden = false
-  draft.querySelector('h2').focus()
-  draft.scrollIntoView({ block: 'start' })
-})
+    if (!challenge) {
+      feedback('Complete the spam check before sending.')
+      if (widget === undefined) await verify()
+      return
+    }
+    const normalized = JSON.stringify(answers)
+    if (previous !== normalized) requestKey = crypto.randomUUID()
+    previous = normalized
+    sending = true
+    submit.disabled = true
+    submit.textContent = 'Sending…'
+    status.textContent = ''
+    for (const group of form.querySelectorAll('fieldset')) group.disabled = true
+    try {
+      const response = await fetch((api || '') + '/api/v1/crm/inquiry', {
+        method: 'POST', credentials: 'omit', redirect: 'error',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...answers, requestKey, challenge }),
+        signal: AbortSignal.timeout(20000),
+      })
+      if (response.ok && (await response.json()).data?.received === true) {
+        form.reset()
+        form.hidden = true
+        receipt.hidden = false
+        if (testMode) receipt.querySelector('p').textContent = 'Test inquiry saved to the local CRM. No email was sent.'
+        receipt.querySelector('h2').focus()
+        receipt.scrollIntoView({ block: 'center' })
+        return
+      }
+      status.textContent = response.status === 429 ? 'Please wait a minute, then try again.'
+        : response.status === 403 ? 'Verification failed. Please try sending your inquiry again.'
+        : response.status === 400 ? 'Check your answers and try again.'
+        : 'I couldn’t confirm delivery. Please try again with the same answers.'
+    } catch {
+      status.textContent = 'I couldn’t confirm delivery. Check your connection and try again with the same answers.'
+    } finally {
+      sending = false
+      if (form.isConnected && !form.hidden) {
+        for (const group of form.querySelectorAll('fieldset')) group.disabled = false
+        submit.disabled = false
+        submit.textContent = 'Send inquiry'
+        status.scrollIntoView({ block: 'nearest' })
+        if (!testMode && widget !== undefined) {
+          challenge = ''
+          window.turnstile.reset(widget)
+        }
+      }
+    }
+  })
 
-document.addEventListener('click', event => {
-  if (event.target.id !== 'revise') return
-  const form = document.querySelector('#letter')
-  document.querySelector('#draft').hidden = true
-  form.closest('.letter-body').classList.add('revising')
-  form.hidden = false
-  form.elements.namedItem('name').focus()
-  form.scrollIntoView({ block: 'start' })
-})
-
-document.addEventListener('click', async event => {
-  if (event.target.id !== 'copy-inquiry') return
-  const draft = event.target.closest('#draft')
-  const text = draft.querySelector('pre')
-  const status = draft.querySelector('[role=status]')
-  try {
-    await navigator.clipboard.writeText(text.textContent)
-    status.textContent = 'Copied. Paste your message into a new email to Evelyn.'
-  } catch {
-    window.getSelection().selectAllChildren(text)
-    status.textContent = 'Your answers are selected. Use Copy, then paste them into a new email.'
+  async function verify() {
+    try {
+      await loadChallenge()
+      if (!form.isConnected || widget !== undefined) return
+      widget = window.turnstile.render(verification, {
+        sitekey, action: 'evp-inquiry', size: verification.clientWidth < 300 ? 'compact' : 'flexible',
+        'response-field': false,
+        callback(token) {
+          challenge = token
+          if (status.textContent.includes('spam check')) status.textContent = 'Spam check complete. You can send your inquiry now.'
+        },
+        'expired-callback'() { challenge = '' },
+        'error-callback'() {
+          challenge = ''
+          status.textContent = 'The spam check failed. Please check your connection and try again.'
+        },
+      })
+    } catch {
+      status.textContent = 'The spam check couldn’t load. Check your connection and try again.'
+    }
   }
-})
+
+  if (testMode) {
+    notice.textContent = 'Test inquiries are saved in the local CRM. Use sample details and an email ending in .invalid. No email will be sent.'
+  } else if (api && sitekey) {
+    notice.hidden = true
+    form.querySelector('#privacy').hidden = false
+    verify()
+  } else {
+    submit.hidden = true
+    return
+  }
+  submit.disabled = false
+}
+
+document.addEventListener('pagechange', preparePage)
+preparePage()
 
 let touchStart
 document.addEventListener('touchstart', event => {
