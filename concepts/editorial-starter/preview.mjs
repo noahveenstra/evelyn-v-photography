@@ -106,16 +106,23 @@ async function render(restoring = false) {
     else window.scrollTo(0, 0)
 
     if (deferred.size) {
+      const loadDeferred = target => {
+        if (!deferred.has(target)) return
+        observer.unobserve(target)
+        void loadPhoto(target, deferred.get(target)).catch(() => {})
+        deferred.delete(target)
+      }
       const observer = new IntersectionObserver(entries => {
         for (const { target, isIntersecting } of entries) {
-          if (!isIntersecting) continue
-          observer.unobserve(target)
-          void loadPhoto(target, deferred.get(target)).catch(() => {})
-          deferred.delete(target)
+          if (isIntersecting) loadDeferred(target)
         }
       }, { rootMargin: '450px 0px' })
       request.signal.addEventListener('abort', () => observer.disconnect(), { once: true })
-      for (const photo of deferred.keys()) observer.observe(photo)
+      for (const photo of deferred.keys()) {
+        // The lightbox can advance beyond the visible part of the photo strip.
+        photo.addEventListener('requestphoto', () => loadDeferred(photo), { once: true })
+        observer.observe(photo)
+      }
     }
   } catch {
     if (!request.signal.aborted) showCover('The preview couldn’t load. Sign in to try again.')

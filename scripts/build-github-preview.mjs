@@ -25,5 +25,6 @@ await writeFile(path.join(out, 'about/index.html'), shell.replaceAll('%%ROOT%%',
 await writeFile(path.join(out, '.nojekyll'), '')
 await cp(path.join(source, 'preview.mjs'), path.join(out, 'preview.js'))
 await cp(path.join(source, 'site.css'), path.join(out, 'site.css'))
+await cp(path.join(source, 'site.js'), path.join(out, 'site.js'))
 await cp(path.join(root, 'public/fonts'), path.join(out, 'fonts'), { recursive: true })
 console.log(`Prepared the public GitHub Pages shell at ${out}`)
