@@ -853,3 +853,15 @@ a.ink-loop {
   .keepsake.placed path:last-child { animation-delay: 1.4s; animation-duration: .32s; }
 }
 @keyframes memory-ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.keepsake svg.pointer {
+  left: .65rem;
+  top: .65rem;
+  bottom: auto;
+  width: calc(100% - 1.3rem);
+  transform: none;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #422719aa);
+}
+.keepsake svg:first-of-type { width: 48%; left: 31%; bottom: .25rem; }
+.keepsake.placed svg.pointer path { animation-delay: 1.35s; animation-duration: .8s; }
+.keepsake .film::after { background-blend-mode: multiply; }
