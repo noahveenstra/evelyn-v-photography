@@ -64,7 +64,7 @@ document.addEventListener('keydown', event => {
 })
 
 // Let the small prints settle once, as each group comes into view.
-const revealThreshold = .2
+const revealThreshold = .5
 const printObserver = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting || entry.intersectionRatio < revealThreshold) continue
@@ -78,12 +78,13 @@ function preparePage() {
   if (!printObserver) return
   printObserver.disconnect()
   if (reduced.matches) return
-  for (const print of document.querySelectorAll('.pair .loose-print, .albums a, .keepsake, .stamp, .spread .loose-print, .index a, .wedding-study > *, .strip article, .story .loose-print')) {
+  for (const print of document.querySelectorAll('.cover a, .pair .loose-print, .albums a, .keepsake, .stamp, .spread .loose-print, .index a, .wedding-study > *, .strip article, .story .loose-print')) {
+    if (print.matches('.keepsake')) print.classList.add('ink-ready')
     const photo = print.matches('img') ? print : print.querySelector('img')
     const observe = () => {
       if (print.isConnected && !reduced.matches) printObserver.observe(print)
     }
-    if (photo && !photo.naturalWidth) photo.addEventListener('load', observe, { once: true })
+    if (photo && (!photo.complete || !photo.naturalWidth)) photo.addEventListener('load', observe, { once: true })
     else observe()
   }
 }

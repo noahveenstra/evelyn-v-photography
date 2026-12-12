@@ -663,7 +663,7 @@ summary::after {
 @media (prefers-reduced-motion:no-preference) {
   @keyframes settle { from { opacity: .4; translate: 0 9px; } }
   @keyframes ink { from { opacity: .35; } }
-  .pair .loose-print.placed, .albums a.placed, .cover a { animation: settle .8s var(--ease) .14s backwards; }
+  .pair .loose-print.placed, .albums a.placed, .cover a.placed { animation: settle .8s var(--ease) .14s backwards; }
   .albums a:nth-child(2), .cover .kiss-print { animation-delay: .24s; }
   .albums a:nth-child(3), .cover .field-print { animation-delay: .19s; }
   .albums img, .prints button, .wordmark svg, .pair .loose-print { transition: transform .32s var(--ease); }
@@ -848,11 +848,24 @@ a.ink-loop {
 }
 .keepsake svg { position: absolute; width: 43%; bottom: .45rem; left: 28%; transform: rotate(-6deg); }
 @media (prefers-reduced-motion: no-preference) {
-  .keepsake.placed path { animation: memory-ink .85s ease-out backwards; stroke-dasharray: 1; }
-  .keepsake.placed path:nth-child(2) { animation-delay: .72s; }
-  .keepsake.placed path:last-child { animation-delay: 1.4s; animation-duration: .32s; }
+  .keepsake.ink-ready path { stroke-dasharray: 1 2; stroke-dashoffset: 1.05; opacity: 0; }
+  .keepsake.placed path { animation: memory-ink .08s linear var(--start) both; }
+  .keepsake path:nth-child(1) { --start: .58s; animation-duration: .64s; }
+  .keepsake path:nth-child(2) { --start: 1.22s; }
+  .keepsake path:nth-child(3) { --start: 1.3s; }
+  .keepsake path:nth-child(4) { --start: 1.38s; }
+  .keepsake path:nth-child(5) { --start: 1.46s; animation-duration: .14s; }
+  .keepsake path:nth-child(6) { --start: 1.66s; animation-duration: .4s; }
+  .keepsake path:nth-child(7) { --start: 2.06s; }
+  .keepsake path:nth-child(8) { --start: 2.14s; }
+  .keepsake .pointer path:first-child { --start: 2.3s; animation-duration: .48s; animation-timing-function: ease-in-out; }
+  .keepsake .pointer path:last-child { --start: 2.78s; animation-duration: .14s; }
 }
-@keyframes memory-ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes memory-ink {
+  from { stroke-dashoffset: 1.05; opacity: 0; }
+  5% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
 .keepsake svg.pointer {
   left: .65rem;
   top: .65rem;
@@ -860,8 +873,6 @@ a.ink-loop {
   width: calc(100% - 1.3rem);
   transform: none;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1px #422719aa);
 }
 .keepsake svg:first-of-type { width: 48%; left: 31%; bottom: .25rem; }
-.keepsake.placed svg.pointer path { animation-delay: 1.35s; animation-duration: .8s; }
 .keepsake .film::after { background-blend-mode: multiply; }
