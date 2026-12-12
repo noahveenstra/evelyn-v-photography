@@ -55,38 +55,12 @@ document.addEventListener('click', event => {
     if (arrow.closest('#viewer')) stepPhoto(step)
     else stepCollection(step)
   }
-  const print = target.closest('.keepsake')
-  if (print && !print.hasAttribute('data-dragged')) print.classList.toggle('left')
 })
 
 document.addEventListener('keydown', event => {
   if (!document.querySelector('#viewer[open]')) return
   if (event.key === 'ArrowRight') stepPhoto(1)
   if (event.key === 'ArrowLeft') stepPhoto(-1)
-})
-
-// The small flower print can be slid from one corner to the other, or tapped.
-document.addEventListener('pointerdown', event => {
-  const print = event.target.closest('.keepsake')
-  if (!print || !event.isPrimary || event.button !== 0) return
-  const distance = print.parentElement.clientWidth
-  const start = event.clientX
-  const initial = print.classList.contains('left') ? -distance : 0
-  print.setPointerCapture(event.pointerId)
-  print.onpointermove = move => {
-    const dx = move.clientX - start
-    if (Math.abs(dx) < 5 && !print.hasAttribute('data-dragged')) return
-    print.setAttribute('data-dragged', '')
-    print.style.translate = Math.max(-distance, Math.min(0, initial + dx)) + 'px'
-  }
-  print.onlostpointercapture = end => {
-    if (print.hasAttribute('data-dragged')) {
-      print.classList.toggle('left', initial + end.clientX - start < -distance / 2)
-      print.style.removeProperty('translate')
-      setTimeout(() => print.removeAttribute('data-dragged'), 0)
-    }
-    print.onpointermove = print.onlostpointercapture = null
-  }
 })
 
 // Let the small prints settle once, as each group comes into view.

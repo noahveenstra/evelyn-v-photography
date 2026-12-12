@@ -44,7 +44,7 @@ nav a, .back { text-decoration: none; }
 ::selection { background: var(--ink); color: var(--paper); }
 
 /* The paper lives behind the page. No grain or color treatment on photographs. */
-main, .masthead, .quote blockquote, .keepsake, .loose-print {
+main, .masthead, .quote blockquote, .loose-print {
   --wash: rgb(255 254 242 / 89%);
   background-image: linear-gradient(var(--wash), var(--wash)), var(--fiber);
   background-size: auto, 46rem;
@@ -241,29 +241,10 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
   opacity: .28;
 }
 .bio figure > img, .method img, .about-lead img { box-shadow: var(--print-shadow); }
-.bio figure { position: relative; width: min(60%, 16rem); margin: 0 0 2rem; }
+.bio figure { width: min(60%, 16rem); margin: 0 0 2rem; }
 .bio h2, .method h2 { margin-bottom: 1.5rem; }
 .bio a { margin-top: 1.5rem; }
 .bio > div:first-child p { letter-spacing: .06em; }
-.keepsake {
-  position: absolute;
-  bottom: -4%;
-  right: -20%;
-  width: 40%;
-  display: grid;
-  padding: 5px 5px 2px;
-  background-color: var(--paper);
-  box-shadow: 1px 3px 6px #30180040;
-  transform: rotate(7deg);
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
-  font: italic 1rem/1.6 var(--serif);
-}
-
-.keepsake img { aspect-ratio: 1; }
-.keepsake.left { translate: -250%; transform: rotate(-7deg); }
-.keepsake:active { cursor: grabbing; }
 .quote { position: relative; }
 .quote img { height: clamp(26rem, 42vw, 46rem); object-position: center 47%; }
 .quote blockquote {
@@ -684,7 +665,6 @@ summary::after {
   .albums a:nth-child(3), .cover .field-print { animation-delay: .05s; }
   .albums img, .prints button, .wordmark svg, .pair .loose-print { transition: transform .32s var(--ease); }
   #menu[open] nav, #draft:not([hidden]), .letter-body.revising { animation: ink .23s var(--ease); }
-  .keepsake:not([data-dragged]) { transition: translate .34s var(--ease), transform .34s var(--ease); }
   @media (hover:hover) and (pointer:fine) {
     .albums a:hover img { transform: translateY(-4px) rotate(-1deg); }
     .albums a:nth-child(2):hover img { transform: translateY(-4px) rotate(1deg); }
@@ -820,7 +800,6 @@ a.ink-loop {
     }
     .seal:is(:hover,:focus-visible) svg { transform: rotate(6deg) scale(1.05); }
     .wedding-study a:is(:hover,:focus-visible) img { transform: translateY(-5px) rotate(1deg); }
-    .keepsake:hover:not([data-dragged],.left) { transform: rotate(2deg); }
     .masthead nav div a:not([aria-current]) {
       text-decoration: none;
       background: linear-gradient(currentColor,currentColor) no-repeat left calc(50% + .76em) / 0 1px;
