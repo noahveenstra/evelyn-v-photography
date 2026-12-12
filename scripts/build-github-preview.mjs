@@ -2,6 +2,8 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
+import { pages } from '../concepts/editorial-starter/pages.mjs'
+
 const root = fileURLToPath(new URL('../', import.meta.url))
 const source = path.join(root, 'concepts/editorial-starter')
 const out = path.join(root, 'dist/github-preview')
@@ -16,12 +18,17 @@ const api = workerOrigin(process.env.PREVIEW_API_URL ?? 'https://evp-editorial-p
 const cookieApi = workerOrigin(process.env.PREVIEW_COOKIE_API_URL ?? 'https://preview-auth.evelynvphotography.com')
 
 await rm(out, { recursive: true, force: true })
-await mkdir(path.join(out, 'about'), { recursive: true })
+
 const shell = (await readFile(path.join(source, 'preview-shell.html'), 'utf8'))
   .replaceAll('%%PREVIEW_API%%', api)
   .replaceAll('%%PREVIEW_COOKIE_API%%', cookieApi)
-await writeFile(path.join(out, 'index.html'), shell.replaceAll('%%ROOT%%', './'))
-await writeFile(path.join(out, 'about/index.html'), shell.replaceAll('%%ROOT%%', '../'))
+for (const route of Object.keys(pages)) {
+  const directory = path.join(out, route)
+  const prefix = route ? '../'.repeat(route.split('/').length) : './'
+  await mkdir(directory, { recursive: true })
+  await writeFile(path.join(directory, 'index.html'), shell.replaceAll('%%ROOT%%', prefix))
+}
+await writeFile(path.join(out, 'routes.js'), 'export default ' + JSON.stringify(Object.keys(pages)))
 await writeFile(path.join(out, '.nojekyll'), '')
 await cp(path.join(source, 'preview.mjs'), path.join(out, 'preview.js'))
 await cp(path.join(source, 'paper'), path.join(out, 'paper'), { recursive: true })

@@ -1,3 +1,5 @@
+import routes from './routes.js'
+
 const root = new URL('./', import.meta.url)
 const cookieApiValue = document.querySelector('meta[name="preview-cookie-api"]')?.content
 const cookieApi = cookieApiValue && new URL(cookieApiValue)
@@ -8,7 +10,7 @@ const cover = preview.firstElementChild
 const status = document.querySelector('#preview-status')
 const signIn = document.querySelector('#preview-sign-in')
 const secureLink = document.querySelector('#preview-secure-link')
-const paths = new Set(['/', '/about/'])
+const paths = new Set(routes.map(route => route ? '/' + route + '/' : '/'))
 
 let signedIn = false
 let bearerToken
@@ -95,10 +97,11 @@ async function render(restoring = false) {
     if (photos.some(photo => photo.status === 'rejected')) throw new Error('Preview images unavailable')
     if (request.signal.aborted) return
     signedIn = true
+    document.title = content.querySelector('title').textContent
     preview.replaceChildren(...content.querySelectorAll('header, main, footer'))
+    document.dispatchEvent(new Event('pagechange'))
     releaseImages(imageUrls)
     imageUrls = staged
-    document.title = current === '/about/' ? 'About Evelyn | Evelyn V Photography' : 'Evelyn V Photography'
     const anchor = document.getElementById(location.hash.slice(1))
     const focusTarget = anchor ?? preview.querySelector('main')
     focusTarget?.focus({ preventScroll: true })
