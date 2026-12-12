@@ -1,4 +1,5 @@
 import { original, siteIds } from './site.ts'
+import { workspace, workspaceClient } from './workspace.ts'
 import { harness, client } from './ui.ts'
 import { key, validDocument, type Document } from './model.ts'
 
@@ -10,7 +11,7 @@ const emptySettings = { schema: 1, sections: [{
 }] }
 
 // The foundation router supplies the authenticated actor and generated request ID.
-export async function contentRoute(req: Request, db: D1Database, actor: {id:string}, requestId: string, mediaUsage = false, site = false) {
+export async function contentRoute(req: Request, db: D1Database, actor: {id:string}, requestId: string, mediaUsage = false, site = false, editorOrigin?: string) {
   const headers = { 'Cache-Control': 'private, no-store', 'X-Request-Id': requestId, 'X-Content-Type-Options': 'nosniff' }
   const data = (value: unknown) => Response.json({ data: value, requestId }, { headers })
   const fail = (status: number, code: string) => Response.json({ error: {code}, requestId }, {status, headers})
@@ -20,7 +21,9 @@ export async function contentRoute(req: Request, db: D1Database, actor: {id:stri
   if (extra.length || (id !== undefined && !key.test(id))) return fail(404,'not_found')
   const sql = (q: string, ...args: (number|string)[]) => db.prepare(q).bind(...args)
   if (req.method === 'GET') {
-    if ((route === '' || route === 'client.js') && !id) return new Response(route ? client : harness, { headers: {...headers,
+    if ((route === '' || route === 'client.js') && !id) return new Response(editorOrigin
+      ? (route ? workspaceClient : workspace(editorOrigin, new URL(req.url).searchParams.get('page') === 'site-investment'))
+      : (route ? client : harness), { headers: {...headers,
       'Content-Type': route ? 'text/javascript' : 'text/html;charset=utf-8',
       ...(route ? {} : { 'Referrer-Policy': 'same-origin' }),
       'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" } })

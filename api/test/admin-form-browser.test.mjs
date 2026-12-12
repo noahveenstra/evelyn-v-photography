@@ -79,7 +79,7 @@ test('admin form submits and signs out through normal Chromium navigation', { sk
   await heading.waitFor()
   const navigation = page.getByRole('navigation', { name: 'Admin navigation' })
   const overview = navigation.getByRole('link', { name: 'Overview' })
-  const pages = navigation.getByRole('link', { name: /^(Website pages|Pages)$/ })
+  const pages = navigation.getByRole('link', { name: 'Albums' })
   assert.equal(await overview.getAttribute('aria-current'), 'page')
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 850 })

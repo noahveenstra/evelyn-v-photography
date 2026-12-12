@@ -21,6 +21,36 @@
     "static:detail.jpg": "Fruit and cheese at the reception",
     "static:photo-06.webp": "An evening portrait in a red dress"
   },
+  "placements": {
+    "site-portfolio": [
+      "static:photo-16.webp",
+      "static:photo-12.webp",
+      "static:photo-08.webp"
+    ],
+    "site-portfolio-weddings": [
+      "static:vows.jpg",
+      "static:wave.jpg",
+      "static:detail.jpg",
+      "static:table.jpg",
+      "static:photo-16.webp"
+    ],
+    "site-portfolio-couples": [
+      "static:photo-03.webp",
+      "static:photo-12.webp",
+      "static:photo-14.webp",
+      "static:photo-07.webp",
+      "static:photo-19.webp",
+      "static:photo-01.webp"
+    ],
+    "site-portfolio-portraits": [
+      "static:photo-15.webp",
+      "static:photo-08.webp",
+      "static:photo-22.webp",
+      "static:photo-20.webp",
+      "static:photo-05.webp",
+      "static:photo-06.webp"
+    ]
+  },
   "pages": {
     "site-home": {
       "browser-title": {
