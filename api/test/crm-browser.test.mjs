@@ -143,11 +143,12 @@ test(
         const send = client.getByRole('button', { name: 'Send inquiry' })
         await send.click()
         assert.equal(await client.locator(':focus').getAttribute('name'), 'name')
+        assert.equal(await client.locator('[name=pronouns]').count(), 0)
         const answers = {
           name: 'Fixture', lastName: String(viewport.width), email: 'fixture@example.invalid',
           message: 'Dinner outdoors <b>with friends</b>', why: 'The portraits', questions: 'What if it rains?',
           budget: 'Undecided', location: 'Garden', partner: 'Test', partnerLastName: 'Partner',
-          referral: 'A friend', instagram: 'sample', pronouns: 'they/them', phone: 'Test',
+          referral: 'A friend', instagram: 'sample', phone: 'Test',
         }
         for (const [key, value] of Object.entries(answers)) await client.fill('[name="' + key + '"]', value)
         await client.selectOption('[name=service]', 'Wedding')
@@ -168,7 +169,7 @@ test(
         await admin.locator('#records-inquiries').getByRole('heading', { name, exact: true }).waitFor()
         const inquiry = admin.locator('#records-inquiries article').filter({ hasText: name })
         await inquiry.locator('summary').click()
-        assert.equal(await inquiry.locator('dd').count(), 18)
+        assert.equal(await inquiry.locator('dd').count(), 17)
         assert.ok((await inquiry.innerText()).includes(answers.message))
         assert.equal(await inquiry.locator('b').count(), 0)
         assert.equal(await inquiry.getByRole('link', { name: 'Reply by email' }).getAttribute('href'), 'mailto:fixture@example.invalid')

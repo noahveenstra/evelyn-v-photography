@@ -33,6 +33,9 @@ export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><me
 #canvas { min-width: 0; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1fr); background: var(--white) }
 #canvas section { min-width: 0; display: grid; gap: .75rem; padding: clamp(.75rem,2vw,1.5rem); border-top: 1px solid var(--rule) }
 #canvas section:last-child { border-bottom: 1px solid var(--rule) }
+#canvas .package-row { display: grid; gap: .85rem; padding: 1rem; min-width: 0 }
+#canvas .package-row textarea { min-height: 7rem; resize: vertical }
+#canvas .package-row fieldset { min-width: 0 }
 #canvas h3 { font-size: 1.11rem }
 #canvas img { display: block; max-width: min(100%,32rem); max-height: 16rem; object-fit: contain; aspect-ratio: 3/2; background: var(--paper) }
 #canvas summary { cursor: pointer; font-weight: 650; padding: .45rem 0 }
@@ -68,7 +71,7 @@ export const harness = `<!doctype html><html lang="en"><meta charset="utf-8"><me
     <div class="page-editor">
       <header class="editor-head">
         <div><h2 id="pageTitle">Page editor</h2><span id="pageState" class="badge" hidden></span></div>
-        <div class="actions" id="release" hidden><button class="primary" id="publish">Publish page</button></div>
+        <div class="actions" id="release" hidden><button id="addPackage" hidden>Add package</button><button class="primary" id="publish">Publish page</button></div>
       </header>
       <div class="actions">
         <label class="editor-view" id="widthField" hidden>Preview width <select id="width"><option value="1200">Desktop</option><option value="768">Tablet</option><option value="375">Mobile</option></select></label>
@@ -190,7 +193,8 @@ function fieldControl(parent,field,owner,name,photoSection){
     const entries=owner[name]
     entries.forEach((item,index)=>{
       const row=document.createElement('fieldset'), title=document.createElement('legend')
-      title.textContent=field.item.label || field.label+' '+(index+1)
+      if(field===fields.packages.items)row.className='package-row'
+      title.textContent=field.item.label || (row.className==='package-row'?'Package':field.label)+' '+(index+1)
       row.append(title)
       box.append(row)
       if(field.item.label)fieldControl(row,field.item,entries,index)
@@ -206,7 +210,8 @@ function fieldControl(parent,field,owner,name,photoSection){
         edit(()=>entries.push(id));render()
       }),entries.length>=field.count)
     } else {
-      button(box,'Add item',()=>{edit(()=>entries.push(initial(field.item)));render()},entries.length>=field.count)
+      const action=field===fields.packages.items?'Add another package':field===fields.packages.items.item.includes?'Add inclusion':'Add item'
+      button(box,action,()=>{edit(()=>entries.push(initial(field.item)));render()},entries.length>=field.count)
     }
     return
   }
@@ -314,6 +319,8 @@ function render(){
   canvas.replaceChildren()
   canvas.style.width=el('width').value+'px'
   el('release').hidden=!page
+  el('addPackage').hidden=page!=='site-investment'
+  el('addPackage').disabled=doc?.sections.find(s=>s.type==='packages')?.items.length>=fields.packages.items.count
   el('history').hidden=!page
   el('widthField').hidden=!page
   el('editorTools').hidden=!page||page==='settings'||page==='site-shared'
@@ -418,6 +425,20 @@ command('reload',async()=>{if(saving)await saving.catch(()=>{});await load(page)
 command('pages',()=>load(el('pages').value),false,'onchange')
 command('create',async()=>{const id=el('newId').value;if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id))throw Error('Use letters, digits, underscores or hyphens');await api('/pages/'+id,{revision:0,document:{schema:1,sections:id==='settings'?[newSection('settings')]:[]}});await load(id)})
 el('width').onchange=render
+el('addPackage').onclick=()=>{
+  let packages=doc.sections.find(s=>s.type==='packages')
+  edit(()=>{
+    if(!packages){
+      packages=newSection('packages')
+      const intro=doc.sections.findIndex(s=>s.id==='investment')
+      doc.sections.splice(intro+1,0,packages)
+    }
+    packages.items.push(initial(fields.packages.items.item))
+  })
+  render()
+  const section=el('canvas').children[doc.sections.indexOf(packages)]
+  section.querySelectorAll('.package-row')[packages.items.length-1].querySelector('input').focus()
+}
 function addSection(type){
   if(el('add').disabled)return
   edit(()=>doc.sections.push(newSection(type)))

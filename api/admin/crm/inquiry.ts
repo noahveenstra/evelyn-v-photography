@@ -4,13 +4,13 @@ import { email, requireValue, string } from './common.ts'
 export const services = ['Wedding', 'Elopement', 'Engagement', 'Couples session', 'Portraits', 'Something else']
 export const flexibility = ['Yes, we can move it', 'No, the date is set', 'We haven’t picked a date yet']
 const limits = {
-  name: 100, lastName: 99, pronouns: 60, instagram: 60, email: 200, phone: 40,
+  name: 100, lastName: 99, instagram: 60, email: 200, phone: 40,
   partner: 100, partnerLastName: 100, service: 50, date: 80, flexible: 50,
   location: 140, budget: 80, message: 1200, why: 800, referral: 100, questions: 800,
 }
 const required = new Set(['name', 'lastName', 'email', 'service', 'message'])
 export const labels = {
-  name: 'First name', lastName: 'Last name', pronouns: 'Your pronouns', instagram: 'Instagram handle',
+  name: 'First name', lastName: 'Last name', instagram: 'Instagram handle',
   email: 'Email', phone: 'Phone number', partner: 'Partner’s first name', partnerLastName: 'Partner’s last name',
   service: 'What’s the occasion?', date: 'Date or time of year', flexible: 'Is the date flexible?',
   location: 'Venue or city', budget: 'What budget do you have in mind?',
@@ -54,7 +54,6 @@ export const inquiryFields = `
   <fieldset>
     <legend>About you</legend>
     <div class="names">${field('name', 'autocomplete="given-name"')}${field('lastName', 'autocomplete="family-name"')}</div>
-    ${field('pronouns')}
     ${field('instagram', 'autocapitalize="none" spellcheck="false"')}
     ${field('email', 'type="email" autocomplete="email" autocapitalize="none" spellcheck="false"')}
     ${field('phone', 'type="tel" autocomplete="tel"')}
