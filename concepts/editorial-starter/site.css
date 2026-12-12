@@ -714,7 +714,12 @@ summary::after {
   text-transform: none;
 }
 .investment h2 i { margin: .1em 0 0 18%; font-size: 1.12em; white-space: nowrap; }
-.investment p { width: min(100%, 36ch); }
+.investment p { width: min(100%, 36ch); white-space: pre-line; }
+.investment-copy { overflow-wrap: anywhere; }
+.investment-copy h2 i { white-space: normal; }
+.investment-copy p + p, .investment-copy ul { margin-top: 1rem; }
+.investment-copy ul { padding-left: 1.3em; }
+.investment-copy:has(ul) { position: static; }
 .investment-copy a { margin: 2rem 0 0 8%; }
 .wedding-study { padding-top: 4vw; display: grid; gap: clamp(6rem, 12vw, 14rem); }
 .wedding-study img { box-shadow: var(--print-shadow); }

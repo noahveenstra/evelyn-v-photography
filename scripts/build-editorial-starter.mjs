@@ -1,4 +1,4 @@
-import { template } from '../concepts/editorial-starter/template.mjs'
+import { template, missingPage } from '../concepts/editorial-starter/template.mjs'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -35,6 +35,7 @@ await rm(out, { recursive: true, force: true })
 await mkdir(path.join(out, 'images'), { recursive: true })
 await cp(path.join(source, 'marks/lily-icon.svg'), path.join(out, 'lily-icon.svg'))
 const images = new Set()
+await writeFile(path.join(out, '404.html'), await missingPage())
 for (const [route,title] of Object.entries(pages)) {
   const html = await template(route,title)
   for (const [, name] of html.matchAll(/src="\/images\/([^"]+)"/g)) images.add(name)

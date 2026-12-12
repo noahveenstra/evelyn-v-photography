@@ -28,6 +28,9 @@ export function validLayout(section: Record<string, unknown>, template: Layout) 
   // and require explicit sources and descriptions for additional photographs.
   const album = template.id === 'album'
   const expected = { ...template.values }
+  if (template.id === 'investment' && values && typeof values === 'object') {
+    for (const key of ['hours', 'inclusions']) if (Object.hasOwn(values, key)) expected[key] = ''
+  }
   if (album && Array.isArray(photos)) {
     if (!photos.length || photos.length > 7) return false
     for (let i = template.photos.length; i < photos.length; i++) {

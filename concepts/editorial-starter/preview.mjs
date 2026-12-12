@@ -85,7 +85,11 @@ async function render(restoring = false, editing) {
   }
   try {
     const current = '/' + requestedPath.slice(root.pathname.length).replace(/index\.html$/, '')
-    const path = paths.has(current) ? current : '/'
+    if (!paths.has(current)) {
+      location.replace(new URL('404.html', root))
+      return
+    }
+    const path = current
     const route = path.slice(1, -1)
     const page = 'site-' + (route.replaceAll('/', '-') || 'home')
     const snapshots = new Map()
@@ -102,7 +106,7 @@ async function render(restoring = false, editing) {
       snapshots.set(id, (await response.json()).data)
     }
     const [response] = await Promise.all([workerRequest(path, 'GET', request.signal),
-      ...[page, 'site-shared', 'settings'].map(load)])
+      ...[page, 'site-shared', 'settings', ...(route === 'faq' ? ['site-investment'] : [])].map(load)])
     if (response.status === 401) {
       if (restoring) return showCover('', false)
       if (remembersSignIn && !signedIn) return showCover('Allow cookies for this site and try signing in again.')

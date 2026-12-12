@@ -1,3 +1,4 @@
+import { missingPage } from '../concepts/editorial-starter/template.mjs'
 import { inquiryOrigin, challengeOrigin } from './inquiry-config.mjs'
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -38,6 +39,7 @@ for (const route of Object.keys(pages)) {
 }
 await writeFile(path.join(out, 'routes.js'), 'export default ' + JSON.stringify(Object.keys(pages)))
 await writeFile(path.join(out, '.nojekyll'), '')
+await writeFile(path.join(out, '404.html'), await missingPage())
 await cp(path.join(source, 'preview.mjs'), path.join(out, 'preview.js'))
 for (const file of ['layout.mjs', 'render.mjs', 'editor.mjs', 'editor.css']) {
   await cp(path.join(source, file), path.join(out, file))
