@@ -11,10 +11,10 @@
 }
 
 :root {
-  --paper: #fefef2;
+  --paper: #fffef2;
   --ink: #310e07;
   --pear: #c9bf43;
-  --stock: #d9d5b2;
+  --stock: #dbd7b4;
   --night: #142f32;
   --display: Federo, 'Averia Serif Libre', serif;
   --type: 'Cutive Mono', 'Courier New', monospace;
@@ -22,14 +22,15 @@
   --sans: 'Instrument Sans', sans-serif;
   --header: 4.5rem;
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --flower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 900'%3E%3Cg transform='translate(782 188) rotate(-19)' fill='%23493500' opacity='.14'%3E%3Cpath d='M0 0C-54-99-202-284-434-175C-271-174-220 59 0 0M0 0C-175-29-255 125-430 137C-300 164-150 239 0 0M0 0C-33 130-122 197-100 365C-30 295 115 210 0 0M0 0C25 157 217 230 290 228C185 147 248 48 0 0M0 0C153 70 349-96 434-71C298-214 86-94 0 0M0 0C29-106 253-167 165-393C133-217-53-222 0 0'/%3E%3Cpath fill='%23fffed1' d='M-1 7Q-83-68-317-144Q-97-66-1 7 M4-3Q66 27 215 172Q138 65 4-3M0 0Q-127 113-310 135Q-85 113 0 0M-3 0Q12 165-63 286Q20 183-3 0M0-6Q177-77 345-100Q134-83 0-6'/%3E%3Cpath d='M-21 21Q-1-26-37-109M-7 3Q1-70 78-126M-1 3Q55-52 130-55M-6 3Q-105-62-137-15M-6 3Q-37-55-103-61' stroke='%23fffed1' stroke-width='4' fill='none'/%3E%3Cpath d='M-52-119q30-15 31 14t-31-14M58-131q36-24 40-2t-40 2M115-62q50-1 34 15t-34-15M-157-13q16-29 34-9t-34 9M-122-70q36-10 32 9t-32-9' fill='%23fffed1'/%3E%3C/g%3E%3Cpath opacity='.09' fill='%23483d02' d='M754 211Q600 491 475 700Q522 440 343 367Q317 569 466 717Q432 803 329 900H368Q461 804 484 725Q689 767 904 502Q623 535 495 697Q628 463 771 211'/%3E%3C/svg%3E");
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6 .85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.32'/%3E%3C/svg%3E");
+  --fiber: url(./paper/fiber.webp);
+  --lily: url(./paper/lily.webp);
+  --print-shadow: 0 1px 2px #29150620, 1px 4px 9px #2915060c;
   scroll-padding-block-start: var(--header);
 }
 
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, figure, blockquote { margin: 0; }
-body { background: var(--paper); color: var(--ink); font: 1rem/1.35 var(--type); }
+body { background-color: var(--paper); color: var(--ink); font: 1rem/1.35 var(--type); }
 h1, h2 { font: 400 clamp(1.75rem, 2.3vw, 2.5rem)/1.07 var(--display); text-transform: uppercase; text-wrap: balance; }
 p { text-wrap: pretty; }
 img { display: block; width: 100%; height: auto; object-fit: cover; }
@@ -42,11 +43,18 @@ nav a, .back { text-decoration: none; }
 [tabindex="-1"]:focus { outline: none; }
 ::selection { background: var(--ink); color: var(--paper); }
 
+/* The paper lives behind the page. No grain or color treatment on photographs. */
+main, .masthead, .quote blockquote, .keepsake, .loose-print {
+  --wash: rgb(255 254 242 / 89%);
+  background-image: linear-gradient(var(--wash), var(--wash)), var(--fiber);
+  background-size: auto, 46rem;
+}
+
 .masthead {
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--paper);
+  background-color: var(--paper);
 }
 
 .masthead > nav {
@@ -93,7 +101,7 @@ nav a, .back { text-decoration: none; }
 }
 
 .cover a { position: absolute; }
-.cover img { height: 100%; }
+.cover img { height: 100%; box-shadow: var(--print-shadow); }
 .wedding-print { width: 17.5%; aspect-ratio: 3/4; right: 1.6%; top: 9.5%; }
 .wedding-print img { object-position: 50% 80%; }
 .field-print { width: 14.4%; aspect-ratio: 3/4; left: 3.2%; top: 29%; z-index: 1; }
@@ -101,15 +109,34 @@ nav a, .back { text-decoration: none; }
 .kiss-print { width: 17.9%; aspect-ratio: 4/3; left: 14.5%; top: 60%; }
 .kiss-print img { object-position: 50% 61%; }
 
-/* A botanical impression sits on the paper behind the prints. */
-.approach, .story, .contact {
+/* Two inks on the same stock. The lily is a darkroom-style contact print. */
+.approach, .story, .contact, .bio, .method, .site-footer {
+  position: relative;
+  isolation: isolate;
   background-color: var(--pear);
-  background-image: var(--grain), var(--flower);
-  background-position: 0 0, 66% 42%;
-  background-repeat: repeat, no-repeat;
-  background-size: auto, 85rem;
-  background-blend-mode: multiply, normal;
 }
+.approach::before, .story::before, .contact::before,
+.bio::before, .method::before, .site-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--fiber) center / 46rem;
+  mix-blend-mode: overlay;
+  opacity: .58;
+}
+.approach::after, .story::after, .contact::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: var(--lily) 50% 82% / cover no-repeat;
+  mix-blend-mode: soft-light;
+  opacity: .77;
+}
+.story::after { background-position: 62% 50%; transform: scaleX(-1); opacity: .52; }
 
 .spread {
   position: relative;
@@ -123,16 +150,48 @@ nav a, .back { text-decoration: none; }
 }
 
 .stamp {
-  --edge: #81791d;
-  padding: .65rem;
-  border: .45rem dotted var(--edge);
+  position: relative;
+  padding: 1.1rem;
+  isolation: isolate;
+}
+
+.stamp::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 4px;
+  box-shadow: 1px 3px 5px #34230330;
+}
+
+/* Cut the perforations out of the mount, never the image. */
+.stamp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #fbf2ce var(--fiber) center / 38rem;
+  background-blend-mode: soft-light;
+  --holes: radial-gradient(circle, transparent 3.5px, black 4px);
+  mask:
+    linear-gradient(black 0 0) center / calc(100% - 16px) calc(100% - 16px) no-repeat,
+    var(--holes) top -8px left / 16px 16px round no-repeat,
+    var(--holes) bottom -8px left / 16px 16px round no-repeat,
+    var(--holes) left -8px top / 16px 16px no-repeat round,
+    var(--holes) right -8px top / 16px 16px no-repeat round;
 }
 
 .stamp img { aspect-ratio: 5/7; object-position: center 44%; }
 .approach-copy { max-width: 62vw; padding-bottom: 3rem; }
 .approach-copy > div { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-block: 1.5rem .65rem; }
 .approach-copy a, .bio a, .contact a { font-size: 1.08rem; }
-.loose-print { border: .45rem solid var(--paper); aspect-ratio: 2/3; transform: rotate(-1deg); }
+.loose-print {
+  --wash: rgb(255 251 229 / 68%);
+  border: solid transparent;
+  border-width: .5rem .45rem .85rem;
+  aspect-ratio: 2/3;
+  transform: rotate(-1deg);
+  box-shadow: var(--print-shadow);
+}
 .spread .loose-print { position: absolute; right: 10%; bottom: -17%; width: 14.5%; }
 
 #work { padding-block: clamp(8rem, 12vw, 13rem) 9rem; }
@@ -163,9 +222,15 @@ nav a, .back { text-decoration: none; }
   align-items: end;
   gap: 8%;
   padding: 5rem max(14%, (100% - 68rem)/2) 6rem;
-  background: var(--stock) var(--grain);
+  background-color: var(--stock);
 }
 
+.bio::before, .method::before {
+  background-size: 36rem 70rem;
+  mix-blend-mode: multiply;
+  opacity: .28;
+}
+.bio figure > img, .method img, .about-lead img { box-shadow: var(--print-shadow); }
 .bio figure { position: relative; width: min(60%, 16rem); margin: 0 0 2rem; }
 .bio h2, .method h2 { margin-bottom: 1.5rem; }
 .bio a { margin-top: 1.5rem; }
@@ -177,7 +242,8 @@ nav a, .back { text-decoration: none; }
   width: 40%;
   display: grid;
   padding: 5px 5px 2px;
-  background: var(--paper);
+  background-color: var(--paper);
+  box-shadow: 1px 3px 6px #30180040;
   transform: rotate(7deg);
   touch-action: pan-y;
   cursor: grab;
@@ -197,8 +263,9 @@ nav a, .back { text-decoration: none; }
   max-width: 25rem;
   margin-right: 12%;
   padding: 1.1rem 1.5rem;
-  background: var(--paper);
-  border-radius: .6rem;
+  background-color: var(--paper);
+  box-shadow: var(--print-shadow);
+  transform: rotate(-1deg);
 }
 .quote cite { display: block; margin-top: .5rem; font-family: var(--serif); }
 
@@ -227,15 +294,19 @@ nav a, .back { text-decoration: none; }
   color: var(--paper);
   text-align: center;
   background-color: var(--night);
-  background-size: auto, 78rem;
-  background-position: 0 0, right 58vw top -6rem;
-  background-blend-mode: soft-light, luminosity;
+}
+.contact::before { z-index: -3; }
+.contact::after {
+  transform: scaleX(-1);
+  background-position: 100% 100%;
+  mix-blend-mode: screen;
+  opacity: .25;
 }
 
 .contact h2 { max-width: 21ch; margin: auto; }
 .contact p { max-width: 44ch; margin: 1.5rem auto .75rem; }
 .site-footer {
-  background: var(--ink);
+  background-color: var(--ink);
   color: var(--paper);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -244,6 +315,7 @@ nav a, .back { text-decoration: none; }
   row-gap: 3rem;
 }
 
+.site-footer::before { opacity: .35; }
 .site-footer nav { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: start; column-gap: 4vw; }
 .seal {
   width: 5.8rem;
@@ -392,7 +464,7 @@ html:has(dialog[open]) { overflow: hidden; }
     align-items: start;
     gap: 0;
   }
-  .approach { background-position: 0 0, 76% 90%; }
+  .approach::after { background-position: 68% 50%; }
   .spread { padding: 3rem 7% 0; }
   .stamp { width: min(96%, 20rem); margin: 0 auto 3.5rem; }
   .approach-copy { max-width: 100%; padding: 0; }
@@ -422,7 +494,8 @@ html:has(dialog[open]) { overflow: hidden; }
   .strip article:nth-child(2) button + button { margin-top: 6rem; }
   .strip h3 { font-size: clamp(.85rem, 3.9vw, 1rem); }
   .featured > .browse { display: flex; }
-  .contact { padding-block: 6rem; background-size: auto, 46rem; }
+  .contact { padding-block: 6rem; }
+  .contact::after { background-position: 100% 50%; opacity: .22; }
   .site-footer { padding: 3rem 6% 1rem; grid-template-columns: 1fr auto; row-gap: 2rem; }
   .site-footer nav { font-size: .925rem; }
   .site-footer small { grid-column: 1; }

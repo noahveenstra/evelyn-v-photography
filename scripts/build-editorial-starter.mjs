@@ -18,6 +18,7 @@ let html = await readFile(path.join(source, "index.html"), "utf8");
 html = html.replaceAll("../../public/images/", "/images/");
 await writeFile(path.join(out, "index.html"), html);
 await cp(path.join(source, "about"), path.join(out, "about"), { recursive: true });
+await cp(path.join(source, "paper"), path.join(out, "paper"), { recursive: true });
 await cp(path.join(source, "site.css"), path.join(out, "site.css"));
 await cp(path.join(source, "site.js"), path.join(out, "site.js"));
 if (!process.argv.includes("--worker-assets")) {
