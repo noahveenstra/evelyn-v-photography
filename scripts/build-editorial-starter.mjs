@@ -46,14 +46,15 @@ for (const [route, title] of Object.entries(pages)) {
   const selected = route.split('/')[0]
   const page = selected ? '/' + selected + '/' : '/'
   const subject = selected === 'weddings' || route === 'portfolio/weddings' ? '#wedding' : ''
-  const contact = `<section class="contact" id="contact" tabindex="-1" aria-labelledby="contact-title">
-      <h2 id="contact-title">Tell me what you’re dreaming up.</h2>
-      <p>Share a little about what you’re planning. A date and location are helpful if you have them.</p>
-      <a href="/inquire/${subject}">start an inquiry
-        <svg viewBox="0 0 160 10" aria-hidden="true">
-          <path d="M2 6 Q88 -1 158 4 Q101 3 34 9 Q63 5 100 6" pathLength="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.3"/>
+  const invitation = `<a class="ink-loop" href="/inquire/${subject}">start an inquiry
+        <svg viewBox="0 0 264 88" aria-hidden="true">
+          <path d="M192 15 C152 2 52 9 18 35 S34 84 119 79 C207 75 263 52 254 31 C244 6 129 0 65 23 Q54 27 50 31" pathLength="1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
         </svg>
-      </a>
+      </a>`
+  const contact = `<section class="contact" id="contact" tabindex="-1" aria-labelledby="contact-title">
+      <h2 id="contact-title">Tell me what you’re <i>dreaming up.</i></h2>
+      <p>Share a little about what you’re planning. A date and location are helpful if you have them.</p>
+      {{invitation}}
     </section>`
   const html = frame.replace('{{title}}', route ? title + ' | Evelyn V Photography' : title)
     .replaceAll('{{mark}}', mark)
@@ -61,6 +62,7 @@ for (const [route, title] of Object.entries(pages)) {
     .replace('{{content}}', content)
     .replace('{{viewer}}', viewer)
     .replace('{{contact}}', route === 'inquire' ? '' : contact)
+    .replaceAll('{{invitation}}', invitation)
   for (const [, name] of html.matchAll(/src="\/images\/([^"]+)"/g)) images.add(name)
   await mkdir(path.join(out, route), { recursive: true })
   await writeFile(path.join(out, route, 'index.html'), html)

@@ -81,20 +81,30 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
   width: min(100%, 100rem);
   margin: auto;
   min-height: 32rem;
-  aspect-ratio: 1.86;
+  aspect-ratio: 1.74;
   text-align: center;
 }
 
 .cover h1 {
   position: absolute;
-  inset: 22% 0 auto;
-  font-size: min(4.6vw, 4.6rem);
-  letter-spacing: -.03em;
+  inset: 19% 0 auto 21%;
+  width: 57%;
+  text-align: left;
+  font-size: min(4.65vw, 4.65rem);
+  letter-spacing: -.025em;
 }
-
+.cover h1 span { display: block; }
+.cover h1 span:nth-child(2) { margin-left: 12%; }
+.cover h1 span:last-child {
+  margin: .06em 6% 0 0;
+  text-align: right;
+  font: italic 1.2em/1 var(--serif);
+  text-transform: lowercase;
+}
 .cover p {
   position: absolute;
-  inset: 73% 0 auto;
+  inset: 76% auto auto 44%;
+  text-align: left;
   text-transform: uppercase;
   font: .86rem/1.16 var(--type);
   letter-spacing: .09em;
@@ -102,11 +112,11 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
 
 .cover a { position: absolute; }
 .cover img { height: 100%; box-shadow: var(--print-shadow); }
-.wedding-print { width: 17.5%; aspect-ratio: 3/4; right: 1.6%; top: 9.5%; }
+.wedding-print { width: 17.5%; aspect-ratio: 3/4; right: 3%; top: 7%; }
 .wedding-print img { object-position: 50% 80%; }
-.field-print { width: 14.4%; aspect-ratio: 3/4; left: 3.2%; top: 29%; z-index: 1; }
+.field-print { width: 14.4%; aspect-ratio: 3/4; left: 4%; top: 34%; z-index: 1; }
 .field-print img { object-position: 50% 66%; }
-.kiss-print { width: 17.9%; aspect-ratio: 4/3; left: 14.5%; top: 60%; }
+.kiss-print { width: 17.9%; aspect-ratio: 4/3; left: 15.5%; top: 64%; }
 .kiss-print img { object-position: 50% 61%; }
 
 /* Two inks on the same stock. The lily is a darkroom-style contact print. */
@@ -145,7 +155,7 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
   display: grid;
   grid-template-columns: 22% 1fr;
   gap: 5%;
-  padding: 7% 6% 12%;
+  padding: 9% 7% 14%;
   align-items: center;
 }
 
@@ -194,7 +204,7 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
 }
 .spread .loose-print { position: absolute; right: 10%; bottom: -17%; width: 14.5%; }
 
-#work { padding-block: clamp(8rem, 12vw, 13rem) 9rem; }
+#work { padding-block: clamp(10rem, 16vw, 17rem) clamp(9rem, 13vw, 15rem); }
 .index {
   position: relative;
   width: min(64%, 52rem);
@@ -269,8 +279,8 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
 }
 .quote cite { display: block; margin-top: .5rem; font-family: var(--serif); }
 
-.featured { padding: 2rem 2.5% 6rem; }
-.featured h2 { font: 1.1rem/1.2 var(--type); text-transform: none; }
+.featured { padding: 6rem 4% 9rem; }
+.featured h2 { margin-left: 12%; font: italic clamp(2.2rem, 4.1vw, 4rem)/1.15 var(--serif); text-transform: none; }
 .strip { display: flex; margin-top: 3rem; }
 .strip article {
   flex: 0 0 calc(100% / 3);
@@ -290,7 +300,7 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
 .strip article:target h3 { text-decoration: underline; text-underline-offset: .25em; }
 
 .contact {
-  padding: 8rem 1.5rem;
+  padding: clamp(8rem, 11vw, 12rem) 5%;
   color: var(--paper);
   text-align: center;
   background-color: var(--night);
@@ -303,8 +313,9 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
   opacity: .25;
 }
 
-.contact h2 { max-width: 21ch; margin: auto; }
-.contact p { max-width: 44ch; margin: 1.5rem auto .75rem; }
+.contact h2 { font-size: clamp(2rem, 3.65vw, 4rem); }
+.contact h2 i { font-size: 1.08em; margin-left: 14%; }
+.contact p { max-width: 41ch; margin: 2.5rem auto 2rem; }
 .site-footer {
   background-color: var(--ink);
   color: var(--paper);
@@ -330,10 +341,10 @@ main, .masthead, .quote blockquote, .keepsake, .loose-print {
   justify-content: space-between;
   align-items: center;
   max-width: 100rem;
-  padding: 4.5% 7% 7% 12%;
+  padding: 6% 8% 10% 12%;
   margin: auto;
 }
-.about-lead h1 { font-size: clamp(3rem, 5.6vw, 5.75rem); margin-bottom: 2.5rem; }
+.about-lead h1 { font-size: clamp(3rem, 5.6vw, 5.75rem); margin-bottom: 3.5rem; }
 .about-lead nav { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 3rem; }
 .about-lead nav a { border: 1px solid; padding-inline: 1rem; }
 .story { padding: clamp(4rem, 7vw, 8rem) 8%; }
@@ -439,12 +450,14 @@ html:has(dialog[open]) { overflow: hidden; }
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: .5rem 3.5% 2.5rem;
+    padding: .5rem 4% 4rem;
     min-height: auto;
     aspect-ratio: auto;
   }
   .cover h1, .cover a, .cover p { position: static; }
-  .cover h1 { margin-block: 3rem 3.5rem; font-size: clamp(1.38rem, 6.65vw, 2.35rem); line-height: 1.16; }
+  .cover h1 { width: min(95%, 26rem); margin-block: 3rem 3.6rem; font-size: clamp(1.35rem, 7.15vw, 2.35rem); line-height: 1.16; }
+  .cover h1 span:last-child { margin-right: 5%; }
+  .cover p { text-align: center; }
   .cover p { font-size: .77rem; }
   .cover p br:first-child { display: none; }
   .field-print, .kiss-print { display: none; }
@@ -458,7 +471,7 @@ html:has(dialog[open]) { overflow: hidden; }
     gap: 0;
   }
   .approach::after { background-position: 68% 50%; }
-  .spread { padding: 3rem 7% 0; }
+  .spread { padding: 5rem 8% 0; }
   .stamp { width: min(96%, 20rem); margin: 0 auto 3.5rem; }
   .approach-copy { max-width: 100%; padding: 0; }
   .approach-copy > div { gap: 1.5rem; }
@@ -478,8 +491,8 @@ html:has(dialog[open]) { overflow: hidden; }
   .bio > div + div { margin-top: 2rem; }
   .quote img { height: 125vw; max-height: 40rem; }
   .quote blockquote { top: auto; bottom: 7%; left: 5%; margin-right: 5%; padding: 1rem; }
-  .featured { padding: 4rem 0; }
-  .featured h2 { text-align: center; font: 1.75rem var(--display); text-transform: uppercase; }
+  .featured { padding: 6rem 0; }
+  .featured h2 { margin-left: 0; text-align: center; font: 1.75rem var(--display); text-transform: uppercase; }
   .strip { overflow-x: auto; scroll-snap-type: x mandatory; margin: 2rem 0 1rem; }
   .strip article { flex-basis: 85%; padding-inline: 5%; }
   .strip::after { content: ""; flex: 0 0 15%; }
@@ -526,12 +539,12 @@ a.all-work { display: flex; width: fit-content; margin: 4rem auto 0; }
 .strip h3 a { text-decoration: underline; }
 #viewer { touch-action: pan-y pinch-zoom; }
 
-.spread-lead, .process, .questions, .letter, .aside-note {
+.spread-lead, .process, .questions, .aside-note {
   display: grid;
   align-items: center;
   grid-template-columns: 1fr 1fr;
   gap: 10%;
-  padding: clamp(5rem, 9vw, 10rem) max(8%, (100% - 74rem)/2);
+  padding: clamp(6rem, 10vw, 11rem) max(9%, (100% - 74rem)/2);
 }
 .spread-lead h1, .spread-lead h2, .albums h1, .album h1, .questions h1, .letter h1, .process h2 {
   font: 400 clamp(2.35rem, 5.25vw, 5.25rem)/1.03 var(--display);
@@ -545,7 +558,7 @@ h1 i, h2 i {
   font: italic .8em/1.1 var(--serif);
   letter-spacing: -.03em;
 }
-.spread-lead h1 + h2 { font: italic clamp(1.45rem, 2.3vw, 2rem) var(--serif); text-transform: none; margin-bottom: 1.25rem; }
+
 .spread-lead a, .process a, .aside-note p { margin-top: 1.4rem; margin-right: 1.4rem; }
 .spread-lead p, .process p, .aside-note p, .questions p, .letter p { max-width: 45ch; }
 .pair { position: relative; padding: 0 0 9% 16%; }
@@ -558,8 +571,8 @@ h1 i, h2 i {
   background: var(--stock) var(--fiber) center / 42rem;
   background-blend-mode: soft-light;
 }
-.process, .questions, .letter { align-items: start; }
-.process h2, .questions > div:first-child, .letter > div:first-child { position: sticky; top: calc(var(--header) + 4vw); }
+.process, .questions { align-items: start; }
+.process h2, .questions > div:first-child { position: sticky; top: calc(var(--header) + 4vw); }
 .process h3 { font: italic 1.78rem/1.2 var(--serif); margin: 3rem 0 .8rem; }
 .process h3:first-child { margin-top: 0; }
 .aside-note { background-color: var(--paper); padding-block: 7rem; gap: 6%; }
@@ -579,7 +592,9 @@ h1 i, h2 i {
 .prints button:nth-child(3) { width: 76%; justify-self: start; }
 .prints button:nth-child(5):last-child { grid-column: 1/-1; width: 34%; }
 .album nav { display: flex; gap: 1rem; justify-content: space-between; flex-wrap: wrap; margin-top: clamp(4rem, 8vw, 9rem); }
-.questions .stamp { width: min(60%, 16rem); transform: rotate(-4deg); margin: 4rem auto 0; }
+.questions h1 i { margin-left: 21%; }
+.questions .stamp { width: min(52%, 15rem); transform: rotate(-4deg); margin: 5.5rem 0 0 8%; }
+.questions > div + div { margin-top: 5.5rem; }
 details { border-top: 1px solid #35130d66; }
 details:last-child { border-bottom: 1px solid #35130d66; }
 summary {
@@ -592,41 +607,72 @@ summary {
   font: 1.35rem/1.25 var(--serif);
 }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; }
-[open] > summary::after { content: "−"; }
-details[open] { padding-bottom: 1.6rem; }
-details a { margin-top: .65rem; }
-.letter { grid-template-columns: 42% 48%; padding-top: clamp(4rem, 6vw, 6rem); }
-.letter img { margin: 3rem 0 0 12%; width: min(41%, 11rem); transform: rotate(-6deg); }
-.letter h1 { font-size: clamp(2.25rem, 4.55vw, 4.85rem); }
-.letter label { display: block; margin-top: 1.65rem; font: 1rem/1.45 var(--sans); }
-.letter input:not([type=checkbox]), .letter select, .letter textarea {
-  display: block;
-  appearance: auto;
-  color: var(--ink);
-  min-height: 3rem;
-  width: 100%;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  border-bottom: 1px solid #35130d99;
-  font: 1.08rem/1.45 var(--sans);
-  padding: .6rem .14rem;
+summary::after {
+  content: "";
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: .28rem;
+  background: linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat,
+              linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat;
 }
-.letter textarea { resize: vertical; border: 1px solid #35130d99; padding: .6rem; margin-top: .65rem; }
-.letter label.flexible { display: flex; align-items: center; gap: .65rem; min-height: 44px; margin-top: .35rem; }
-.flexible input { width: 1.2rem; height: 1.2rem; accent-color: var(--ink); }
-.letter details { margin: 2rem 0; border-bottom: 1px solid #35130d66; }
-.letter summary { font-size: 1.12rem; }
-.letter details label:first-of-type { margin-top: 0; }
+[open]:not(.closing) > summary::after { transform: rotate(45deg); }
+.answer { padding-right: 1.4rem; }
+.answer::after { content: ""; display: block; height: 2rem; }
+.answer a { margin-top: .65rem; }
+
+/* The photograph stays beside the letter while the questions scroll. */
+.letter {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  align-items: start;
+  gap: 11%;
+  padding-right: max(10%, (100% - 79rem)/2);
+}
+.letter-photo {
+  position: sticky;
+  top: var(--header);
+  height: calc(100svh - var(--header));
+  object-position: 49% 50%;
+}
+.letter-body { min-width: 0; padding: clamp(6rem, 10vw, 12rem) 0; }
+.letter-intro { margin-bottom: clamp(5rem, 8vw, 9rem); }
+.letter h1 { font-size: clamp(2.6rem, 4.9vw, 5rem); }
+.letter h1 span { display: block; margin-left: 9%; }
+.letter h1 i { margin-left: 24%; font-size: 1em; }
+.letter-intro p { max-width: 36ch; margin: 3.5rem 0 0 6%; }
+.letter fieldset { border: none; min-width: 0; margin: 5rem 0; padding: 0; }
+.letter fieldset:first-of-type { margin-top: 2.5rem; }
+.letter legend { padding: 0; font: italic clamp(1.65rem, 2.65vw, 2.4rem)/1.2 var(--serif); }
+.letter label { display: block; margin-top: 2.2rem; font: 1.02rem/1.45 var(--sans); }
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; }
+.names label { min-width: 0; }
+.letter input, .letter select, .letter textarea {
+  display: block;
+  color: var(--ink);
+  width: 100%;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  border-bottom: 1px solid #35130d99;
+  font: 1.05rem/1.45 var(--sans);
+  padding: .55rem .2rem;
+}
+.letter textarea { resize: vertical; border: 1px solid #35130d88; padding: .7rem; margin-top: .85rem; }
 .letter form p, #draft p { font: .98rem/1.55 var(--sans); }
 .letter .ink-button { background: var(--ink); color: var(--paper); padding: .85rem 1.65rem; margin-top: 1.75rem; text-decoration: none; }
-.letter pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.letter pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; user-select: all; }
 .letter #draft { min-width: 0; }
+.letter input:focus, .letter textarea:focus, .letter select:focus { background-color: #fffdef; border-color: var(--ink); }
+.letter-body:has(#draft:not([hidden])) .letter-intro { display: none; }
+#draft [hidden] { display: none; }
+#draft button { min-height: 44px; margin-right: 1em; text-decoration: underline; }
+#draft .ink-button:not([hidden]) { display: flex; width: fit-content; margin-bottom: 1rem; }
+#draft p a { display: inline; overflow-wrap: anywhere; }
+#draft, #letter, .letter input, .letter textarea, .letter select, summary, .letter h2 { scroll-margin-top: 1.5rem; }
 #draft p { margin: 1rem 0 2rem; }
-#revise { margin-left: 1rem; min-height: 44px; text-decoration: underline; }
-#draft a[href^="mailto:evelyn"] { display: inline; overflow-wrap: anywhere; }
-.letter input, .letter textarea, .letter select, summary, .letter h2 { scroll-margin-top: 1.5rem; }
+
 @media (hover:hover) and (pointer:fine) {
   .albums a:hover span, .ink-button:hover, summary:hover { text-decoration: underline; text-underline-offset: .2em; }
 }
@@ -637,7 +683,7 @@ details a { margin-top: .65rem; }
   .albums a:nth-child(2), .cover .kiss-print { animation-delay: .1s; }
   .albums a:nth-child(3), .cover .field-print { animation-delay: .05s; }
   .albums img, .prints button, .wordmark svg, .pair .loose-print { transition: transform .32s var(--ease); }
-  #viewer[open] img, #menu[open] nav, details[open] > p, #draft:not([hidden]) { animation: ink .23s var(--ease); }
+  #menu[open] nav, #draft:not([hidden]), .letter-body.revising { animation: ink .23s var(--ease); }
   .keepsake:not([data-dragged]) { transition: translate .34s var(--ease), transform .34s var(--ease); }
   @media (hover:hover) and (pointer:fine) {
     .albums a:hover img { transform: translateY(-4px) rotate(-1deg); }
@@ -649,12 +695,13 @@ details a { margin-top: .65rem; }
   }
 }
 @media (max-width: 800px) {
-  .spread-lead, .process, .questions, .letter, .aside-note { display: flex; flex-direction: column; align-items: stretch; padding: 4rem 7% 5rem; gap: 3rem; }
-  .process h2, .questions > div:first-child, .letter > div:first-child { position: static; }
+  .spread-lead, .process, .questions, .aside-note { display: flex; flex-direction: column; align-items: stretch; padding: 4rem 7% 5rem; gap: 3rem; }
+  .process h2, .questions > div:first-child { position: static; }
   .spread-lead h1, .spread-lead h2, .questions h1, .process h2, .letter h1 { margin-bottom: 1.5rem; }
   .pair { width: min(100%, 25rem); margin-inline: auto; }
   .aside-note img { align-self: center; max-width: 13rem; }
-  .questions .stamp, .letter img { display: none; }
+  .questions .stamp { display: none; }
+  .questions > div + div { margin-top: 0; }
   .albums nav, .prints { display: flex; flex-direction: column; gap: 4.5rem; align-items: center; margin-top: 3rem; }
   .albums nav a:nth-child(n) { width: min(85%, 21rem); margin: 0; }
   .prints button:nth-child(n) { width: min(100%, 25rem); }
@@ -666,11 +713,104 @@ details a { margin-top: .65rem; }
   .bio, .approach-copy, .letter, .process, .questions { font-size: 1.04rem; }
 }
 
+/* Price and coverage stay together as the three wedding prints move past. */
+.investment {
+  display: grid;
+  grid-template-columns: 45% 47%;
+  gap: 8%;
+  align-items: start;
+  max-width: 106rem;
+  margin: auto;
+  padding: clamp(6rem, 9vw, 10rem) 7% clamp(8rem, 13vw, 14rem);
+}
+.investment-copy { position: sticky; top: calc(var(--header) + min(9vw, 9rem)); }
+.investment h1 { font-size: min(5.85vw, 6.2rem); letter-spacing: -.04em; }
+.investment h2 {
+  margin: clamp(3rem, 5vw, 6rem) 0 2.75rem 19%;
+  font: italic clamp(1.6rem, 2.8vw, 2.9rem)/1.1 var(--serif);
+  text-transform: none;
+}
+.investment h2 i { margin: .1em 0 0 18%; font-size: 1.12em; white-space: nowrap; }
+.investment p { width: min(100%, 36ch); }
+.investment-copy a { margin: 2rem 0 0 8%; }
+.wedding-study { padding-top: 4vw; display: grid; gap: clamp(6rem, 12vw, 14rem); }
+.wedding-study img { box-shadow: var(--print-shadow); }
+.wedding-study > img:first-child { width: 66%; justify-self: end; margin-right: 4%; }
+.wedding-study > img:nth-child(2) { width: 44%; }
+.wedding-study > a { width: 85%; justify-self: end; text-align: right; }
+.wedding-study span { display: inline-block; margin-top: 1rem; text-decoration: underline; }
+.practical h2 i { margin-left: 21%; font-size: 1em; }
+.practical > div { padding-top: 5vw; }
+.practical h3:not(:first-child) { margin-top: 5rem; }
+@media (min-width: 801px) {
+  .spread-lead h1 i, .spread-lead h2 i { margin-left: 13%; }
+  .spread-lead p { margin: 4.5rem 0 0 9%; max-width: 35ch; }
+  .spread-lead a { margin-left: 9%; }
+  .spread-lead .pair { margin-top: 5vw; }
+  .reverse .pair { margin: 0 0 6vw; }
+  .spread-lead .pair img:first-child { width: 90%; margin-left: auto; }
+  .process h2 i { margin-left: 16%; }
+  .about-lead p, .about-lead nav { margin-left: 12%; }
+  .albums nav { margin: clamp(5rem, 8vw, 10rem) 3% 0; gap: 9%; }
+  .albums h1 { text-align: left; margin-left: 14%; }
+  .albums nav a:nth-child(2) { margin-top: 47%; }
+  .albums nav a:last-child { margin-top: -12%; }
+  .albums nav a:nth-child(odd) span { text-align: right; }
+  .albums nav a:nth-child(even) span { text-align: left; }
+  .prints { margin-inline: 4%; column-gap: 14%; }
+}
+@media (max-height: 700px) {
+  .investment-copy, .questions > div:first-child { position: static; }
+}
+@media (max-width: 800px) {
+  .letter { display: block; padding: 0; }
+  .letter-photo { position: static; height: min(56vw, 19rem); width: 72%; object-position: 50% 39%; }
+  .letter-body { padding: 4rem 8% 7rem; }
+  .letter h1 { font-size: clamp(2rem, 9vw, 4rem); }
+  .letter h1 i { margin-left: 15%; }
+  .letter-intro { margin-bottom: 4rem; }
+  .letter-intro p { margin: 2.5rem 0 0 4%; }
+  .letter fieldset { margin-block: 4rem; }
+  .investment { display: block; padding: 4rem 8% 6rem; }
+  .investment-copy { position: static; }
+  .investment h1 { font-size: min(11.5vw, 4.75rem); }
+  .investment h2 { margin: 3.5rem 0 3rem 12%; font-size: clamp(1.65rem, 6vw, 2.3rem); }
+  .investment-copy a { margin-left: 0; }
+  .wedding-study { grid-template-columns: 35% 57%; gap: 4.5rem 8%; padding-top: 4rem; }
+  .wedding-study > img:first-child { width: 100%; grid-area: 1/2; margin: 0; }
+  .wedding-study > img:nth-child(2) { width: 100%; grid-area: 1/1; margin-top: 74%; }
+  .wedding-study > a { grid-column: 1/-1; justify-self: start; text-align: left; }
+  .practical > div { padding-top: 0; }
+  .spread-lead h1 i, .spread-lead h2 i { margin-left: 10%; }
+  .albums nav a:nth-child(odd), .prints button:nth-child(even) { align-self: start; text-align: left; }
+  .albums nav a:nth-child(2) { align-self: end; text-align: right; }
+  .contact h2 i { margin: .15em 0 0 8%; }
+}
+@media (max-width: 440px) {
+  .names { display: block; }
+}
 
-/* A short pen stroke under the invitation, in the same ink as the type. */
-.contact a { flex-direction: column; justify-content: center; position: relative; text-decoration: none; }
-.contact a svg { width: 100%; position: absolute; bottom: .16rem; height: .55rem; }
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .contact a path { stroke-dasharray: 1; stroke-dashoffset: .46; transition: stroke-dashoffset .4s var(--ease); }
-  .contact a:hover path { stroke-dashoffset: 0; }
+/* The pen travels around the invitation once, then rests on the paper. */
+a.ink-loop {
+  position: relative;
+  width: min(100%, 15rem);
+  min-height: 5rem;
+  justify-content: center;
+  text-decoration: none;
+}
+.ink-loop svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ink-loop path { stroke-dasharray: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-loop.waiting path { stroke-dashoffset: 1; }
+  summary::after { transition: transform .26s var(--ease); }
+  .letter input, .letter textarea, .letter select, .ink-button { transition: background-color .18s, border-color .18s; }
+  .ink-button:active { background-color: var(--night); }
+  #viewer[open] img { animation: ink .23s var(--ease); }
+  dialog {
+    opacity: 0;
+    transition: opacity .19s var(--ease), display .19s allow-discrete, overlay .19s allow-discrete;
+  }
+  dialog[open] { opacity: 1; }
+  @starting-style { dialog[open] { opacity: 0; } }
+  main > :is(.investment, .questions, .letter, .about-lead, .album, .spread-lead:first-child) { animation: ink .28s var(--ease); }
 }
