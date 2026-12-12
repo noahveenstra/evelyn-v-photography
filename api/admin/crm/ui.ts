@@ -1,9 +1,11 @@
+import { inquiryFields, labels } from './inquiry.ts'
 import { studioEnd, studioStart, studioStyles } from '../studio.ts'
 
 // All record values enter the DOM as text or form values.
 const adminScript = String.raw`
 const base='/api/v1/admin/crm';
 const by=id=>document.getElementById(id), output=by('crmStatus');
+const inquiryLabels=${JSON.stringify(labels)};
 const sections=['inquiries','clients','bookings','questionnaires'];
 const controls=[
  ['inquiries','status','Update inquiry','Save status',['id:inquiries','status']],
@@ -89,6 +91,27 @@ function showRecords(){
  ]));
  fill('inquiries',state.inquiries.filter(row=>matches(row.name,row.email,row.status)).map(row=>{
   const item=record(row.name,row.email,row.status,()=>reveal('status',{id:row.id,status:row.status},'status'),'Update status');
+  const answers=parse(row.answers,{});
+  if(answers.service){
+   const details=element('details');
+   const when=new Date(row.received_at.replace(' ','T')+'Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+   details.append(element('summary',[answers.service,answers.date,answers.location].filter(Boolean).join(' · ')));
+   const fields=element('dl');
+   function answer(label,value,long=false){
+    const group=element('div','',long?'full-answer':'');
+    group.append(element('dt',label),element('dd',value));
+    fields.append(group);
+   }
+   answer('Received',when);
+   for(const [key,label] of Object.entries(inquiryLabels)){
+    if(answers[key])answer(label,answers[key],['message','why','questions'].includes(key));
+   }
+   details.append(fields);
+   const reply=element('a','Reply by email','text-link');
+   reply.href='mailto:'+encodeURIComponent(row.email).replace('%40','@');
+   details.append(reply);
+   item.append(details);
+  }
   if(!state.clients.some(client=>client.inquiry_id===row.id)){
    const add=element('button','Add as client','record-action');
    add.type='button';
@@ -278,7 +301,11 @@ export function page(admin: boolean, nonce: string, fixture = true) {
     .crm-record:last-child { border-bottom: 1px solid var(--rule) }
     .crm-record details { grid-column: 1/-1; padding-block: .35rem; }
     .crm-record p { overflow-wrap: anywhere }
-    .crm-record summary { font-size: .89rem; font-weight: 600 }
+    .crm-record dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: 1rem 1.5rem; margin: 1.25rem 0 }
+    .crm-record .full-answer { grid-column: 1/-1 }
+    .crm-record dt { font-size: .88rem; font-weight: 600 }
+    .crm-record dd { margin: .2rem 0; white-space: pre-wrap; overflow-wrap: anywhere }
+    .crm-record summary { cursor: pointer; overflow-wrap: anywhere; font-size: .89rem; font-weight: 600 }
     .crm-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .2rem .65rem }
     .studio .record-action { border: 0; background: transparent; color: var(--primary); text-decoration: underline; padding-inline: .3rem }
     .record-note { white-space: pre-wrap; padding: .35rem 0 .45rem }
@@ -291,14 +318,16 @@ export function page(admin: boolean, nonce: string, fixture = true) {
 }
 export function inquiryPage(nonce: string) {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fixture inquiry</title><main><h1>Fixture inquiry</h1><form><label>Fixture name <input name="name" required maxlength="200"></label>
-<label>Fixture email (.invalid) <input name="email" type="email" required></label><button>Submit</button></form><output aria-live="polite"></output></main>
+<title>Fixture inquiry</title><main><h1>Fixture inquiry</h1><p>Test data only. Use an email ending in .invalid.</p>
+<style nonce="${nonce}">label{display:block;margin:1em 0}input,select,textarea{display:block;max-width:95%}</style>
+<form>${inquiryFields}<button>Submit</button></form><output aria-live="polite"></output></main>
 <script nonce="${nonce}">const form=document.querySelector('form'),status=document.querySelector('output');
 let requestKey=crypto.randomUUID();
-form.oninput=()=>{requestKey=crypto.randomUUID()};
+form.oninput=()=>{requestKey=crypto.randomUUID();
+form.elements.date.required=form.elements.flexible.selectedIndex===2};
 form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button');button.disabled=true;
 try{const response=await fetch('/api/v1/crm/inquiry',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({...Object.fromEntries(new FormData(form)),requestKey,challenge:'synthetic-pass'})});
-if(!response.ok)throw Error((await response.json()).error.code);status.textContent='Received';form.reset();requestKey=crypto.randomUUID()
+if(!response.ok)throw Error((await response.json()).error.code);status.textContent='Received';form.reset();form.elements.date.required=false;requestKey=crypto.randomUUID()
 }catch(error){status.textContent=error.message}finally{button.disabled=false}};</script></html>`
 }

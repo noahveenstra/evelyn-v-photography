@@ -1,3 +1,5 @@
+import { inquiryFields } from '../api/admin/crm/inquiry.ts'
+import { inquiryConfig } from './inquiry-config.mjs'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -60,6 +62,8 @@ for (const [route, title] of Object.entries(pages)) {
     .replaceAll('{{mark}}', mark)
     .replaceAll(`href="${page}"`, `href="${page}" aria-current="page"`)
     .replace('{{content}}', content)
+    .replace('{{inquiryFields}}', inquiryFields)
+    .replace('{{inquiryConfig}}', inquiryConfig)
     .replace('{{viewer}}', viewer)
     .replace('{{contact}}', route === 'inquire' ? '' : contact)
     .replaceAll('{{invitation}}', invitation)

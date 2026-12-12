@@ -1,3 +1,4 @@
+import { inquiryOrigin, challengeOrigin } from './inquiry-config.mjs'
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -22,6 +23,8 @@ await rm(out, { recursive: true, force: true })
 const icon = await readFile(path.join(source, 'marks/lily-icon.svg'), 'base64')
 const shell = (await readFile(path.join(source, 'preview-shell.html'), 'utf8'))
   .replace('%%LILY_ICON%%', 'data:image/svg+xml;base64,' + icon)
+  .replaceAll('%%CHALLENGE%%', challengeOrigin)
+  .replaceAll('%%INQUIRY_API%%', inquiryOrigin)
   .replaceAll('%%PREVIEW_API%%', api)
   .replaceAll('%%PREVIEW_COOKIE_API%%', cookieApi)
 for (const route of Object.keys(pages)) {

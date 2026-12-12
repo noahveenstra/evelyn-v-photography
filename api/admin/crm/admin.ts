@@ -1,7 +1,7 @@
 import { digest, email, integer, requireValue, string } from './common.ts'
 
 const lists = {
-  inquiries: 'SELECT id,name,email,status FROM crm_inquiries',
+  inquiries: 'SELECT id,name,email,status,answers,received_at FROM crm_inquiries ORDER BY received_at DESC, rowid DESC',
   clients: 'SELECT * FROM crm_clients',
   notes: 'SELECT * FROM crm_notes',
   bookings: 'SELECT * FROM crm_bookings',

@@ -1,3 +1,4 @@
+import { inquiryFields } from '../admin/crm/inquiry.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
@@ -69,6 +70,7 @@ test(
       ['CMS_DB', 'cms/0002_admin'],
       ['CRM_DB', 'crm/0001_foundation'],
       ['CRM_DB', 'crm/0010_private_crm'],
+      ['CRM_DB', 'crm/0011_inquiry_fields'],
     ]) {
       const db = await mf.getD1Database(binding)
       for (const sql of (
@@ -97,9 +99,18 @@ test(
         const admin = await context.newPage(),
           client = await context.newPage()
         const name = 'Fixture ' + viewport.width
+        const page = (await readFile('concepts/editorial-starter/inquire/index.html', 'utf8'))
+          .replace('{{inquiryFields}}', inquiryFields).replace('{{inquiryConfig}}', '')
+        const keys = []
         await context.route('**/*', async (route) => {
           const req = route.request()
           if (new URL(req.url()).origin !== origin) return route.abort()
+          const path = new URL(req.url()).pathname
+          if (path === '/inquire/') return route.fulfill({ contentType: 'text/html',
+            body: '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+              '<link rel="stylesheet" href="/site.css">' + page + '<script type="module" src="/site.js"></script>' })
+          if (path === '/site.js' || path === '/site.css') return route.fulfill({ path: 'concepts/editorial-starter' + path })
+          if (/^\/(images|paper|fonts)\//.test(path)) return route.abort()
           const headers = { ...req.headers() }
           if (req.frame().page() === admin)
             headers['Cf-Access-Jwt-Assertion'] = jwt
@@ -108,6 +119,12 @@ test(
             headers,
             body: req.postDataBuffer() ?? undefined,
           })
+          if (path === '/api/v1/crm/inquiry') {
+            keys.push(req.postDataJSON().requestKey)
+            assert.equal(response.status, 200)
+            // Simulate losing the first response after D1 has accepted the submission.
+            if (keys.length === 1) return route.abort()
+          }
           await route.fulfill({
             status: response.status,
             headers: Object.fromEntries(response.headers),
@@ -122,15 +139,40 @@ test(
           await client.locator(':focus').getAttribute('name'),
           'name',
         )
-        await client.getByLabel('Fixture name').fill(name)
-        await client.getByLabel('Fixture email').fill('fixture@example.invalid')
-        await client.getByRole('button', { name: 'Submit' }).click()
-        await client
-          .getByRole('status')
-          .filter({ hasText: 'Received' })
-          .waitFor()
+        await client.goto(origin + '/inquire/')
+        const send = client.getByRole('button', { name: 'Send inquiry' })
+        await send.click()
+        assert.equal(await client.locator(':focus').getAttribute('name'), 'name')
+        const answers = {
+          name: 'Fixture', lastName: String(viewport.width), email: 'fixture@example.invalid',
+          message: 'Dinner outdoors <b>with friends</b>', why: 'The portraits', questions: 'What if it rains?',
+          budget: 'Undecided', location: 'Garden', partner: 'Test', partnerLastName: 'Partner',
+          referral: 'A friend', instagram: 'sample', pronouns: 'they/them', phone: 'Test',
+        }
+        for (const [key, value] of Object.entries(answers)) await client.fill('[name="' + key + '"]', value)
+        await client.selectOption('[name=service]', 'Wedding')
+        await client.selectOption('[name=flexible]', { index: 2 })
+        await send.click()
+        assert.equal(await client.locator(':focus').getAttribute('name'), 'date')
+        assert.equal(keys.length, 0)
+        await client.fill('[name=date]', 'Autumn')
+        await send.click()
+        await client.getByRole('status').filter({ hasText: 'confirm delivery' }).waitFor()
+        assert.equal(await client.inputValue('[name=message]'), answers.message)
+        await send.click()
+        await client.locator('#receipt:visible').waitFor()
+        assert.equal(keys.length, 2)
+        assert.equal(keys[0], keys[1])
+        assert.equal(await client.evaluate(() => document.documentElement.scrollWidth), viewport.width)
         await admin.goto(origin + '/admin/crm')
         await admin.locator('#records-inquiries').getByRole('heading', { name, exact: true }).waitFor()
+        const inquiry = admin.locator('#records-inquiries article').filter({ hasText: name })
+        await inquiry.locator('summary').click()
+        assert.equal(await inquiry.locator('dd').count(), 18)
+        assert.ok((await inquiry.innerText()).includes(answers.message))
+        assert.equal(await inquiry.locator('b').count(), 0)
+        assert.equal(await inquiry.getByRole('link', { name: 'Reply by email' }).getAttribute('href'), 'mailto:fixture@example.invalid')
+        assert.equal(await admin.evaluate(() => document.documentElement.scrollWidth), viewport.width)
         async function section(group) {
           const link = admin.getByRole('navigation', { name: 'Admin navigation' }).locator('#tab-' + group)
           await link.click()
