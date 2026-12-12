@@ -77,7 +77,7 @@ function preparePage() {
   if (!printObserver) return
   printObserver.disconnect()
   if (reduced.matches) return
-  for (const print of document.querySelectorAll('.stamp, .spread .loose-print, .index a, .wedding-study > *, .strip article, .story .loose-print')) {
+  for (const print of document.querySelectorAll('.keepsake, .stamp, .spread .loose-print, .index a, .wedding-study > *, .strip article, .story .loose-print')) {
     printObserver.observe(print)
   }
 }

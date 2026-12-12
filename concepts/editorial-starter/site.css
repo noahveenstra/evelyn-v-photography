@@ -822,3 +822,34 @@ a.ink-loop {
   @starting-style { dialog[open] { opacity: 0; } }
   main > :is(.investment, .questions, .letter, .about-lead, .album, .spread-lead:first-child) { animation: ink .28s var(--ease); }
 }
+
+/* The paper and emulsion stay separate from the original family photo. */
+.bio figure.keepsake {
+  position: relative;
+  width: min(85%, 20rem);
+  margin: 0 6% 3.2rem auto;
+  padding: .65rem .65rem 3rem;
+  background: #f4ecd8 var(--fiber) center / 32rem;
+  background-blend-mode: soft-light;
+  box-shadow: inset 1px 1px 2px #fff9, inset -2px -1px 3px #6e462338,
+    0 1px 2px #40230c55, 2px 9px 12px -6px #3a1d104f;
+  transform: rotate(4deg);
+  color: #632a21;
+}
+.keepsake:has(img:not([src])) { visibility: hidden }
+.keepsake .film { position: relative; background: #d5ab76; }
+.keepsake img { aspect-ratio: 4/3; height: auto; filter: sepia(.23) saturate(.84) contrast(.91); }
+.keepsake .film::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 51%, #451f1040),
+    linear-gradient(94deg, #ff974942, transparent 11%), var(--fiber) center / 24rem;
+  opacity: .34; mix-blend-mode: soft-light;
+  box-shadow: inset 0 0 5px #43180499;
+}
+.keepsake svg { position: absolute; width: 43%; bottom: .45rem; left: 28%; transform: rotate(-6deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .keepsake.placed path { animation: memory-ink .85s ease-out backwards; stroke-dasharray: 1; }
+  .keepsake.placed path:nth-child(2) { animation-delay: .72s; }
+  .keepsake.placed path:last-child { animation-delay: 1.4s; animation-duration: .32s; }
+}
+@keyframes memory-ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

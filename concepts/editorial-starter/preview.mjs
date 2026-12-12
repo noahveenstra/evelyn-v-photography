@@ -116,6 +116,7 @@ async function render(restoring = false, editing) {
     for (const link of content.querySelectorAll('a[href^="/"]:not([href^="//"])')) {
       link.href = new URL(link.getAttribute('href').slice(1), root).href
     }
+    for (const empty of content.querySelectorAll('.keepsake img:not([src])')) empty.closest('figure').remove()
     const eager = []
     for (const photo of content.querySelectorAll('img')) {
       const source = photo.getAttribute('src')
