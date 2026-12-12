@@ -69,7 +69,7 @@ const printObserver = 'IntersectionObserver' in window && new IntersectionObserv
   for (const entry of entries) {
     if (!entry.isIntersecting || entry.intersectionRatio < revealThreshold) continue
     printObserver.unobserve(entry.target)
-    if (!reduced.matches) entry.target.classList.add('placed')
+    if (!reduced.matches) entry.target.classList.replace('awaiting-print', 'placed')
   }
 }, { threshold: revealThreshold })
 
@@ -78,16 +78,29 @@ function preparePage() {
   if (!printObserver) return
   printObserver.disconnect()
   if (reduced.matches) return
-  for (const print of document.querySelectorAll('.cover a, .pair .loose-print, .albums a, .keepsake, .stamp, .spread .loose-print, .index a, .wedding-study > *, .strip article, .story .loose-print')) {
+  for (const print of document.querySelectorAll('.cover a, .pair .loose-print, .albums a, .keepsake, .stamp, .spread .loose-print, .index a, .wedding-study > img, .strip button, .story .loose-print')) {
+    if (print.classList.contains('placed')) continue
+    // Reserve the layout immediately, before cached or deferred photos can paint.
+    print.classList.add('awaiting-print')
     if (print.matches('.keepsake')) print.classList.add('ink-ready')
     const photo = print.matches('img') ? print : print.querySelector('img')
     const observe = () => {
       if (print.isConnected && !reduced.matches) printObserver.observe(print)
     }
-    if (photo && (!photo.complete || !photo.naturalWidth)) photo.addEventListener('load', observe, { once: true })
-    else observe()
+    if (photo && (!photo.complete || !photo.naturalWidth)) {
+      photo.addEventListener('load', observe, { once: true })
+      photo.addEventListener('error', () => print.classList.remove('awaiting-print'), { once: true })
+    } else observe()
   }
 }
+
+reduced.addEventListener('change', () => {
+  if (!reduced.matches) return
+  if (printObserver) printObserver.disconnect()
+  for (const print of document.querySelectorAll('.awaiting-print')) {
+    print.classList.remove('awaiting-print', 'ink-ready')
+  }
+})
 
 // Leave native details in charge of semantics, keyboard activation and no-motion mode.
 const reveals = new WeakMap()

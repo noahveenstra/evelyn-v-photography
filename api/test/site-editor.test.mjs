@@ -115,6 +115,21 @@ test('protected site and admin share drafts, published snapshots and approved ph
   await gateForm.getByRole('button',{name:'Sign in'}).click()
   const heading = page.locator('.cover h1 span').first()
   await heading.waitFor()
+  const print = page.locator('.keepsake')
+  await print.evaluate(node => window.scrollBy(0, node.getBoundingClientRect().top - innerHeight + 60))
+  await page.waitForFunction(() => document.querySelector('.keepsake img')?.naturalWidth === 1)
+  assert.equal(await print.evaluate(node => getComputedStyle(node).opacity), '0')
+  await print.scrollIntoViewIfNeeded()
+  await page.waitForSelector('.keepsake.placed')
+  assert.equal(await print.evaluate(node => {
+    const reveal = node.getAnimations().find(animation => animation.animationName === 'place-print')
+    reveal.pause()
+    reveal.currentTime = 70
+    const opacity = getComputedStyle(node).opacity
+    reveal.finish()
+    return opacity
+  }), '0')
+  assert.equal(await print.evaluate(node => getComputedStyle(node).opacity), '1')
   await page.locator('.keepsake img').scrollIntoViewIfNeeded()
   await page.waitForFunction(() => document.querySelector('.keepsake img')?.naturalWidth === 1)
   assert.equal((await call('/api/v1/public/keepsake')).status,404)
