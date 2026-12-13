@@ -82,6 +82,40 @@ function record(title,subtitle,badge,action,label){
  return item;
 }
 function empty(title,hint){const e=element('div','','empty');e.append(element('strong',title),element('span',hint));return e}
+function correspondence(details,row){
+ const names={alert:'New inquiry alert',confirmation:'Client confirmation',reply:'Your reply'};
+ for(const mail of state.mail.filter(m=>m.inquiry_id===row.id)){
+  details.append(element('p',names[mail.kind]+' · '+mail.status+' · '+new Date(mail.created_at.replace(' ','T')+'Z').toLocaleString()));
+  if(mail.body)details.append(element('p',mail.body,'record-note'));
+ }
+ if(!state.replies){
+  details.append(element('p','Client emails are on hold until the reply address is verified.'));
+  return;
+ }
+ const form=element('form','','crm-form'), label=element('label','Reply to '+row.email);
+ const message=element('textarea'), send=element('button','Send reply','primary');
+ const status=element('output');
+ let key=crypto.randomUUID();
+ message.rows=5;message.required=true;message.maxLength=8000;
+ message.oninput=()=>{key=crypto.randomUUID();status.textContent=''};
+ label.append(message);
+ form.append(label,element('small','From '+state.sender+' · This reply is saved with the inquiry.'),send,status);
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(!message.value.trim()||send.disabled)return;
+  send.disabled=true;message.readOnly=true;status.textContent='Sending…';
+  try{
+   const response=await fetch(base+'/reply',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id:row.id,body:message.value,requestKey:key})});
+   if(!response.ok||!(await response.json()).data.queued)throw Error();
+   message.value='';key=crypto.randomUUID();
+   status.textContent='Reply queued. Refresh to check its status.';
+  }catch{
+   status.textContent='Couldn’t confirm sending. Retry with the same message.';
+  }finally{send.disabled=false;message.readOnly=false}
+ };
+ details.append(form);
+}
 function showRecords(){
  const box=id=>by('records-'+id);
  const query=by('recordQuery').value.trim().toLowerCase();
@@ -117,9 +151,12 @@ function showRecords(){
      image.src=link.href;link.append(image);details.append(link);
     }
    }
+   if(state.sender)correspondence(details,row);
+   else {
    const reply=element('a','Reply by email','text-link');
    reply.href='mailto:'+encodeURIComponent(row.email).replace('%40','@');
    details.append(reply);
+   }
    item.append(details);
   }
   if(!state.clients.some(client=>client.inquiry_id===row.id)){

@@ -1,9 +1,10 @@
+import { domainMail } from './mail.ts'
 import type { Bindings, Providers } from '../../worker.ts'
 
 /** Hosted delivery does not reuse the synthetic provider or send client data to Resend. */
 export function hostedProviders(env: Bindings): Providers | null {
   if (env.CRM_INTAKE !== 'enabled' || !env.ADMIN_ORIGIN || !env.TURNSTILE_SECRET ||
-      !env.RESEND_API_KEY || !env.INQUIRY_FROM || !env.INQUIRY_TO) return null
+      (!domainMail(env) && !env.RESEND_API_KEY) || !env.INQUIRY_FROM || !env.INQUIRY_TO) return null
   const hostname = new URL(env.INQUIRY_ORIGIN ?? env.ADMIN_ORIGIN).hostname
   return {
     async verifyChallenge(token) {

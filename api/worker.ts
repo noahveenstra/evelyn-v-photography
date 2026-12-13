@@ -25,6 +25,8 @@ export interface Bindings {
   CRM_ENABLED?: 'enabled'
   CRM_INTAKE?: 'enabled'
   INQUIRY_ORIGIN?: string
+  MAIL?: SendEmail
+  INQUIRY_REPLIES?: 'enabled'
   INQUIRY_FROM?: string
   INQUIRY_TO?: string
 }

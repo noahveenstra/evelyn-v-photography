@@ -379,7 +379,7 @@ function prepareInquiry(form) {
   if (testMode) {
     notice.textContent = 'Test inquiries are saved in the local CRM. Use sample details and an email ending in .invalid. No email will be sent.'
   } else if (privateApi) {
-    notice.textContent = 'Sending saves your answers and resized photos in Evelyn’s private client records on Cloudflare so she can reply and plan your session. Photos stay private. This preview doesn’t send an email alert.'
+    notice.textContent = 'Sending saves your answers and resized photos in Evelyn’s private client records on Cloudflare so she can reply and plan your session. Photos stay private. Evelyn gets an email alert with a link to your inquiry. We use your email address for confirmation and correspondence about your inquiry.'
   } else if (api && sitekey) {
     notice.hidden = true
     form.querySelector('#privacy').hidden = false

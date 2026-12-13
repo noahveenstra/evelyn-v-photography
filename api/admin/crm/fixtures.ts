@@ -1,3 +1,4 @@
+import { enqueue } from './mail.ts'
 import { inquiryAnswers } from './inquiry.ts'
 import type { Providers } from '../../worker.ts'
 import { Failure, digest, integer, rate, requireValue, string } from './common.ts'
@@ -66,6 +67,7 @@ export async function intake(
   providers: Providers | 'authenticated-preview',
   data: Record<string, unknown>,
   local = true,
+  mail = false,
 ) {
   await rate(db, local ? 'local-intake' : 'hosted-intake', 20)
   const key = string(data.requestKey, 100)
@@ -96,7 +98,7 @@ export async function intake(
     ...photos.map((photo, position) => db.prepare(
       'INSERT INTO crm_inquiry_photos SELECT id,?,? FROM crm_inquiries WHERE id=?',
     ).bind(position, photo, id)),
-    ...(providers === 'authenticated-preview' ? [] : [db.prepare(
+    ...(mail ? enqueue(db, id) : providers === 'authenticated-preview' ? [] : [db.prepare(
       'INSERT INTO crm_outbox(inquiry_id) SELECT id FROM crm_inquiries WHERE id=?',
     ).bind(id)]),
   ])
