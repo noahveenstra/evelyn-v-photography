@@ -22,7 +22,7 @@ export function layout(root, route) {
         add(kind, node, value)
         return
       }
-      if (node.nodeType !== 1 || node.matches('[data-coverage],svg,script,style,.skip-link,.preview-signout,#viewer,select,textarea,input,#letter > p,#verification')) return
+      if (node.nodeType !== 1 || node.matches('[data-coverage],svg,script,style,.skip-link,.preview-signout,#viewer,select,textarea,input,#letter > p,#verification,.references,.note-links button')) return
       if (node.matches('img')) {
         photos.push(node)
         add('Photo description', node, node.alt, 'alt')

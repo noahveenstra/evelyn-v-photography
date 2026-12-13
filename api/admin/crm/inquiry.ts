@@ -70,6 +70,14 @@ export const inquiryFields = `
   <fieldset>
     <legend>A little more</legend>
     ${field('message', '', 5)}
+    <div class="references" hidden>
+      <label>Inspiration photos (optional)
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint">
+      </label>
+      <p id="photo-hint">Add up to three JPEG, PNG or WebP images, up to 10 MB each. Only share photos you have permission to send.</p>
+      <div class="thumbnails"></div>
+      <p role="status"></p>
+    </div>
     ${field('why', '', 3)}
     ${field('referral')}
     ${field('questions', '', 3)}

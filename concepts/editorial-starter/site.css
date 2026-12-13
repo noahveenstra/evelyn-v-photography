@@ -11,11 +11,11 @@
 }
 
 :root {
-  --paper: #fffef2;
-  --ink: #310e07;
-  --pear: #c9bf43;
-  --stock: #dbd7b4;
-  --night: #142f32;
+  --paper: #fff8e9;
+  --ink: #391e12;
+  --pear: #ebae63;
+  --stock: #e3cba6;
+  --night: #253222;
   --display: Federo, 'Averia Serif Libre', serif;
   --type: 'Cutive Mono', 'Courier New', monospace;
   --serif: 'Averia Serif Libre', Georgia, serif;
@@ -884,3 +884,61 @@ a.ink-loop {
 }
 .keepsake svg:first-of-type { width: 48%; left: 31%; bottom: .25rem; }
 .keepsake .film::after { background-blend-mode: multiply; }
+
+.cover img, .albums img, .letter-photo, .index img { border-radius: clamp(.5rem,1.1vw,1.2rem) }
+.cover h1 span:last-child { color: #834016 }
+.references { margin: 1rem 0 3rem; padding: 1rem; background: #a66d2812 }
+.references label { margin: 0 }
+.references input { margin: .5rem 0; border: none; font-size: .9rem }
+.references input::file-selector-button { padding: .7rem; background: var(--night); color: var(--paper); border: none; cursor: pointer }
+.thumbnails { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem }
+.thumbnails img { margin-top: 1rem; aspect-ratio: 1; height: auto }
+.thumbnails button { min-height: 44px; padding: .25rem; text-decoration: underline; background: none; border: none; color: inherit }
+
+.replies {
+  display: grid;
+  grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);
+  align-items: center;
+  gap: 7vw;
+  padding: 7vw 8%;
+  background: var(--night) var(--fiber) center/42rem;
+  background-blend-mode: soft-light;
+  color: var(--paper);
+}
+.replies h2 { margin-bottom: .65em; font: italic clamp(3rem,5vw,6rem)/1.1 var(--serif); text-transform: none; color: var(--pear) }
+.contact-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.5rem,1vw,1.2rem); align-items: center }
+.contact-sheet img { height: auto; border-radius: clamp(.65rem,1.5vw,1.7rem); aspect-ratio: 1.1 }
+.contact-sheet img:first-child { grid-row: span 2; aspect-ratio: .55 }
+.contact-sheet img:last-child { aspect-ratio: .72 }
+.thread,.note-links {max-width:68rem;margin:auto}
+.thread {display:grid;gap:clamp(1.4rem,3.2vw,3rem);align-content:space-between;min-height:clamp(25rem,35vw,34rem)}
+.thread blockquote {color:var(--ink);position:relative;width:fit-content;max-width:min(88%,21rem);font:500 clamp(1rem,1.22vw,1.16rem)/1.36 var(--sans);letter-spacing:-.012em}
+.thread p {width:fit-content;max-width:100%;padding:.56em 1.02em;border-radius:1.35em;background:var(--paper);box-shadow:0 2px 4px #26150312;overflow-wrap:anywhere}
+.thread p+p {margin-top:.23em}
+.thread p:last-child {border-bottom-left-radius:.35em}
+.thread blockquote:nth-child(even) {justify-self:end}
+.thread blockquote:first-child {margin-left:1%}
+.thread blockquote:nth-child(2) {margin-right:6%}
+.thread blockquote:last-child {margin-right:2%}
+.thread blockquote:not(:nth-child(2)) p:last-child {position:relative}
+.thread blockquote:not(:nth-child(2)) p:last-child::after {content:"";position:absolute;right:-.87em;top:-.76em;width:1.8em;height:1.8em;border-radius:50%;background:#f6d5c3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 31 Q3 20 10 12 Q15 7 20 16 Q26 5 31 12 Q36 19 20 31Z' fill='%23a33d40'/%3E%3C/svg%3E") center/100%;transform:rotate(12deg);box-shadow: .67em .94em 0 -.7em #f6d5c3}
+.note-links {margin-top:2.3rem;display:flex;justify-content:space-between;align-items:center;gap:.4rem;font-size:1rem}
+.note-links button,.note-links a {padding:.6rem 0;min-height:44px;display:inline-flex;align-items:center;gap:.5rem;color:inherit;text-decoration-thickness:1px}
+.note-links button {border:0;background:none}
+.note-links :is(button,a):focus-visible {outline:2px solid var(--paper);outline-offset:3px}
+.note-links button svg {transition:transform .45s var(--ease)}
+.note-links button:hover svg {transform:rotate(-50deg)}
+
+@media(max-width:760px) {
+  .replies { display: block; padding: 3rem 7% 1.5rem }
+  .contact-sheet { display: flex; gap: 2%; margin: 0 0 2rem }
+  .contact-sheet img:nth-child(n) { width: 32%; aspect-ratio: .76 }
+  .contact-sheet img:nth-child(2) { aspect-ratio: 1 }
+  .thread { min-height: 0; gap: 1.55rem }
+  .thread blockquote { font-size: .95rem }
+  .note-links { margin-top: 1rem }
+}
+@media(prefers-reduced-motion:reduce) {
+  .note-links button { display: none }
+  .note-links { justify-content: end }
+}

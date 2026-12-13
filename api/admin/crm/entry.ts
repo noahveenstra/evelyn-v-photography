@@ -31,7 +31,7 @@ export async function crmRoute(
         "default-src 'none'; script-src 'nonce-" +
         nonce +
         "'; style-src 'nonce-" + nonce +
-        "'; font-src data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "'; img-src 'self'; font-src data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
     })
     const json = (data: unknown) =>
       Response.json({ data, requestId }, { headers })
@@ -84,6 +84,14 @@ export async function crmRoute(
           return html(true)
         if (pathname === base && request.method === 'GET')
           return json(await dashboard(db))
+        const photo = /^\/api\/v1\/admin\/crm\/photos\/([a-f0-9-]{36})\/([0-2])$/.exec(pathname)
+        if (photo && request.method === 'GET') {
+          const bytes = await db.prepare('SELECT photo FROM crm_inquiry_photos WHERE inquiry_id=? AND position=?')
+            .bind(photo[1], Number(photo[2])).first<number[] | ArrayBuffer>('photo')
+          requireValue(bytes, 404, 'not_found')
+          headers.set('Content-Type', 'image/jpeg')
+          return new Response(Array.isArray(bytes) ? Uint8Array.from(bytes) : bytes, { headers })
+        }
         if (pathname === base + '/export' && request.method === 'GET') {
           headers.set('Content-Type', 'text/csv; charset=utf-8')
           headers.set(
@@ -119,7 +127,7 @@ export async function crmRoute(
         requireValue(requestOrigin === (isIntake ? intakeOrigin : origin), 403, 'forbidden')
       if (isIntake && request.method === 'POST') {
         requireValue(providers, 404, 'not_found')
-        const result = await intake(db, providers, await payload(request), local)
+        const result = await intake(db, providers, await payload(request, 800000), local)
         ctx?.waitUntil(drain(db, providers))
         return json(result)
       }

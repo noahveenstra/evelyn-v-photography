@@ -3,6 +3,23 @@ import type { Bindings } from './worker.ts'
 import { published } from './public.ts'
 import { siteIds } from './admin/content/site.ts'
 
+import { intake } from './admin/crm/fixtures.ts'
+import { Failure, payload } from './admin/crm/common.ts'
+
+// Only the password gate has this service binding. Public intake still requires Turnstile.
+export class PreviewIntake extends WorkerEntrypoint<Bindings> {
+  async fetch(request: Request) {
+    if (this.env.CRM_ENABLED !== 'enabled' || request.method !== 'POST' ||
+        new URL(request.url).pathname !== '/api/v1/crm/inquiry') return new Response(null, { status: 404 })
+    try {
+      const data = await intake(this.env.CRM_DB, 'authenticated-preview', await payload(request, 800000), false)
+      return Response.json({ data })
+    } catch (error) {
+      return new Response(null, { status: error instanceof Failure ? error.status : 503 })
+    }
+  }
+}
+
 export { default } from './worker.ts'
 
 // Only accessible via a Worker service binding, never the admin HTTP router.
