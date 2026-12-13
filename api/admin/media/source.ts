@@ -6,7 +6,7 @@ const sourceLimit = 32 * 1024 * 1024
 
 // Inspect dimensions before allowing a browser decode. The Worker never
 // expands the camera file. The prepared path passes only bounded pixels to the renderer.
-function inspect(bytes: Uint8Array, type: string) {
+export function inspect(bytes: Uint8Array, type: string) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let width = 0,
     height = 0

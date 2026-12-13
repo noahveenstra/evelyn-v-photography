@@ -107,6 +107,16 @@ function showRecords(){
     if(answers[key])answer(label,answers[key],['message','why','questions'].includes(key));
    }
    details.append(fields);
+   if(answers.photoCount){
+    details.append(element('h4','Inspiration photos'));
+    for(let i=0;i<answers.photoCount;i++){
+     const link=element('a'), image=element('img');
+     link.href='/api/v1/admin/crm/photos/'+row.id+'/'+i;
+     link.target='_blank';link.rel='noopener';
+     image.alt='Open inspiration photo '+(i+1);image.loading='lazy';
+     image.src=link.href;link.append(image);details.append(link);
+    }
+   }
    const reply=element('a','Reply by email','text-link');
    reply.href='mailto:'+encodeURIComponent(row.email).replace('%40','@');
    details.append(reply);
@@ -299,6 +309,7 @@ export function page(admin: boolean, nonce: string, fixture = true) {
     .crm-form button { justify-self: start }
     .crm-record { border-block-start: 1px solid var(--rule); padding: .65rem 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); align-items: center; gap: .3rem .8rem; min-height: 4.5rem }
     .crm-record:last-child { border-bottom: 1px solid var(--rule) }
+    .crm-record details img { width:min(30%,180px); margin:0 .4rem .75rem 0; vertical-align:top }
     .crm-record details { grid-column: 1/-1; padding-block: .35rem; }
     .crm-record p { overflow-wrap: anywhere }
     .crm-record dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: 1rem 1.5rem; margin: 1.25rem 0 }

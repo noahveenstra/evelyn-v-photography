@@ -53,6 +53,7 @@ test('protected site and admin share drafts, published snapshots and approved ph
     name: 'site', routes:[preview+'/*'], modules: true, scriptPath: 'api/preview/worker.mjs', compatibilityDate: '2026-11-29',
     d1Databases: ['PREVIEW_DB'], bindings: { CUSTOM_FRONTEND_ORIGIN: site, PREVIEW_COOKIE_API_ORIGIN: preview },
     serviceBindings: {
+      INTAKE: { name: 'admin', entrypoint: 'PreviewIntake' },
       SITE: { name: 'admin', entrypoint: 'PublishedSite' },
       ASSETS: async request => {
         const path = new URL(request.url).pathname
@@ -63,11 +64,15 @@ test('protected site and admin share drafts, published snapshots and approved ph
     },
   }, {
     name: 'admin', routes:[admin+'/*'], modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-11-23',
-    d1Databases: ['CMS_DB'], r2Buckets: ['DERIVATIVES'],
-    bindings: { APP_ENV: 'production', ADMIN_AUTH_MODE: 'password', ADMIN_ORIGIN: admin, EDITOR_ORIGIN: site },
+    d1Databases: ['CMS_DB','CRM_DB'], r2Buckets: ['DERIVATIVES'],
+    bindings: { CRM_ENABLED:'enabled', APP_ENV: 'production', ADMIN_AUTH_MODE: 'password', ADMIN_ORIGIN: admin, EDITOR_ORIGIN: site },
   }] }))
   t.after(() => mf.dispose())
   const db = await mf.getD1Database('CMS_DB', 'admin')
+  const crm = await mf.getD1Database('CRM_DB', 'admin')
+  for (const migration of ['0001_foundation','0010_private_crm','0011_inquiry_fields','0012_inquiry_photos']) {
+    for (const sql of unstable_splitSqlQuery(await readFile('api/migrations/crm/' + migration + '.sql', 'utf8'))) await crm.prepare(sql).run()
+  }
   const gate = await mf.getD1Database('PREVIEW_DB', 'site')
   for (const migration of ['0001_foundation','0002_admin','0003_admin_passwords','0010_content','0020_media']) {
     for (const sql of unstable_splitSqlQuery(await readFile('api/migrations/cms/' + migration + '.sql', 'utf8'))) await db.prepare(sql).run()
@@ -156,9 +161,39 @@ test('protected site and admin share drafts, published snapshots and approved ph
   assert.equal((await mf.dispatchFetch(preview + '/api/v1/public/keepsake', { headers: { Origin: site } })).status,401)
   await page.evaluate(() => window.scrollTo(0,0))
   assert.equal(await page.locator('.edit-bar').count(),0)
+  assert.equal(await page.locator('.thread blockquote').count(),4)
+  assert.equal((await mf.dispatchFetch(preview+'/api/v1/crm/inquiry',{
+    method:'POST',headers:{Origin:site,'Content-Type':'application/json'},body:'{}'
+  })).status,401)
+  await page.goto(site+'/inquire/')
+  for (const [key,text] of Object.entries({name:'Test',lastName:'Visitor',email:'visitor@example.invalid',message:'Golden light'}))
+    await page.locator('[name='+key+']').fill(text)
+  await page.locator('[name=service]').selectOption('Wedding')
+  const sample={ name:'sample.png',mimeType:'image/png',buffer:await page.screenshot() }
+  await page.locator('[type=file]').setInputFiles([sample,sample])
+  await page.locator('.thumbnails button').nth(1).click()
+  await page.locator('#letter [type=submit]').click()
+  await page.locator('#receipt').waitFor()
+  const photo=await crm.prepare('SELECT inquiry_id,position FROM crm_inquiry_photos').first()
+  assert.equal(photo.position,0)
+  assert.equal((await crm.prepare('SELECT COUNT(*) AS total FROM crm_inquiry_photos').first()).total,1)
+  const path='/api/v1/admin/crm/photos/'+photo.inquiry_id+'/0'
+  assert.equal((await call(path)).status,401)
+  const download = await call(path,{headers:{Cookie:cookie}})
+  assert.equal(download.headers.get('Content-Type'),'image/jpeg')
+  assert.equal(new DataView(await download.arrayBuffer()).getUint16(0),0xffd8)
   const [name,value] = cookie.split('=')
   await context.addCookies([{name,value,url:admin,httpOnly:true,secure:true,sameSite:'Lax'}])
-  await page.reload()
+  const returning = await call('/admin/sign-in',{headers:{Cookie:cookie}})
+  assert.equal(returning.headers.get('Location'),'/admin')
+  await page.goto(admin+'/admin/crm#inquiries')
+  await page.locator('#records-inquiries summary').first().click()
+  await page.waitForFunction(() => document.querySelector('#records-inquiries img')?.naturalWidth > 0)
+  await page.goto(admin+'/admin')
+  assert.equal(page.url(),admin+'/admin')
+  await page.getByText('Edit on the website').click()
+  await page.getByRole('button',{name:'Exit',exact:true}).click()
+  await page.locator('.cover').waitFor()
   const click = name => page.getByRole('button',{name,exact:true}).click()
   await click('Edit page')
   await page.locator('.cover h1 span[data-editable]').first().click()

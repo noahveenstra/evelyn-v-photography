@@ -201,7 +201,7 @@ async function handle(request, env, frontendOrigins, fromFrontend, cookieSite) {
 
   if (fromFrontend && method === 'OPTIONS') return secureResponse(null, 204, {
     'Access-Control-Allow-Methods': 'GET, HEAD, POST',
-    'Access-Control-Allow-Headers': 'Authorization',
+    'Access-Control-Allow-Headers': useCookie && url.pathname === '/api/v1/crm/inquiry' ? 'Content-Type' : 'Authorization',
   })
 
   if (url.pathname === '/sign-in') {
@@ -222,7 +222,9 @@ async function handle(request, env, frontendOrigins, fromFrontend, cookieSite) {
     return redirect('/sign-in', clearCookie)
   }
 
-  if (!safeMethod) return secureResponse('This action is unavailable.', 405, { Allow: 'GET, HEAD' })
+  const inquiry = method === 'POST' && url.pathname === '/api/v1/crm/inquiry' &&
+    useCookie && fromFrontend && env.INTAKE && request.headers.get('Content-Type') === 'application/json'
+  if (!safeMethod && !inquiry) return secureResponse('This action is unavailable.', 405, { Allow: 'GET, HEAD' })
   const session = token && await db.prepare('SELECT 1 FROM preview_sessions WHERE token_hash = ? AND expires_at > ?')
     .bind(await digest(token), now).first()
   if (!session) {
@@ -230,6 +232,12 @@ async function handle(request, env, frontendOrigins, fromFrontend, cookieSite) {
     const login = new URL('/sign-in', url.origin)
     login.searchParams.set('next', url.pathname + url.search)
     return redirect(login.href)
+  }
+  if (inquiry) {
+    const result = await env.INTAKE.fetch(url.origin + url.pathname, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: request.body,
+    })
+    return secureResponse(result.body, result.status, result.headers)
   }
   if (url.pathname.startsWith('/api/v1/public/')) {
     if (!env.SITE || method !== 'GET') return secureResponse(null, 404)

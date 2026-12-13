@@ -154,6 +154,30 @@ function loadChallenge() {
   return challengeScript
 }
 
+async function inspirationPhoto(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10000000)
+    throw Error('Choose a JPEG, PNG or WebP image up to 10 MB.')
+  const image = await createImageBitmap(file).catch(() => null)
+  if (!image) throw Error('This image couldn’t be opened. Try another photo.')
+  try {
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d', { alpha: false })
+    for (const limit of [1200, 900, 640, 420]) {
+      const scale = Math.min(1, limit / Math.max(image.width, image.height))
+      canvas.width = Math.max(1, Math.round(image.width * scale))
+      canvas.height = Math.max(1, Math.round(image.height * scale))
+      context.fillStyle = 'white'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      const encoded = canvas.toDataURL('image/jpeg', .78).split(',')[1]
+      if (encoded && encoded.length <= 245760) return encoded
+    }
+    throw Error('Choose a smaller photo.')
+  } finally {
+    image.close()
+  }
+}
+
 function prepareInquiry(form) {
   if (widget !== undefined) {
     window.turnstile.remove(widget)
@@ -162,7 +186,51 @@ function prepareInquiry(form) {
   if (!form) return
   const { api, sitekey } = form.dataset
   const testMode = !api && ['127.0.0.1', 'localhost'].includes(location.hostname)
-  const submit = form.querySelector('button')
+  const privateApi = !api && !sitekey && location.origin === document.querySelector('meta[name="editor-site"]')?.content &&
+    document.querySelector('meta[name="preview-cookie-api"]')?.content
+  const submit = form.querySelector('button[type=submit]')
+  const photos = []
+  const box = form.querySelector('.references')
+  const picker = box.querySelector('input')
+  const list = box.querySelector('.thumbnails')
+  const progress = box.querySelector('[role=status]')
+  picker.onchange = async () => {
+    const files = Array.from(picker.files)
+    picker.value = ''
+    if (files.length + photos.length > 3) {
+      progress.textContent = 'You can send up to three photos. Remove one or choose fewer files.'
+      return
+    }
+    submit.disabled = picker.disabled = true
+    progress.textContent = 'Preparing photos…'
+    try {
+      for (const file of files) {
+        const image = new Image()
+        const encoded = await inspirationPhoto(file)
+        image.src = 'data:image/jpeg;base64,' + encoded
+        image.alt = file.name
+        const remove = document.createElement('button')
+        remove.type = 'button'
+        remove.textContent = 'Remove'
+        remove.setAttribute('aria-label', 'Remove ' + file.name)
+        const item = document.createElement('div')
+        remove.onclick = () => {
+          photos.splice([...list.children].indexOf(item), 1)
+          item.remove()
+          progress.textContent = 'Photo removed.'
+          picker.focus()
+        }
+        item.append(image, remove)
+        photos.push(encoded)
+        list.append(item)
+      }
+      progress.textContent = ''
+    } catch (error) {
+      progress.textContent = error.message
+    } finally {
+      submit.disabled = picker.disabled = false
+    }
+  }
   const status = form.querySelector('#delivery')
   const notice = form.querySelector('#intake-notice')
   const verification = form.querySelector('#verification')
@@ -204,6 +272,7 @@ function prepareInquiry(form) {
     let firstError
     const answers = {}
     for (const field of form.querySelectorAll('fieldset :is(input,textarea,select)')) {
+      if (field === picker) continue
       clearError(field)
       const value = field.value.trim()
       let message = ''
@@ -230,11 +299,12 @@ function prepareInquiry(form) {
       firstError.focus()
       return
     }
-    if (!challenge) {
+    if (!challenge && !privateApi) {
       feedback('Complete the spam check before sending.')
       if (widget === undefined) await verify()
       return
     }
+    if (photos.length) answers.photos = photos
     const normalized = JSON.stringify(answers)
     if (previous !== normalized) requestKey = crypto.randomUUID()
     previous = normalized
@@ -244,14 +314,17 @@ function prepareInquiry(form) {
     status.textContent = ''
     for (const group of form.querySelectorAll('fieldset')) group.disabled = true
     try {
-      const response = await fetch((api || '') + '/api/v1/crm/inquiry', {
-        method: 'POST', credentials: 'omit', redirect: 'error',
+      const response = await fetch((api || privateApi || '') + '/api/v1/crm/inquiry', {
+        method: 'POST', credentials: privateApi ? 'include' : 'omit', redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...answers, requestKey, challenge }),
         signal: AbortSignal.timeout(20000),
       })
       if (response.ok && (await response.json()).data?.received === true) {
         form.reset()
+        list.replaceChildren()
+        photos.length = 0
+        previous = undefined
         form.hidden = true
         receipt.hidden = false
         if (testMode) receipt.querySelector('p').textContent = 'Test inquiry saved to the local CRM. No email was sent.'
@@ -260,6 +333,7 @@ function prepareInquiry(form) {
         return
       }
       status.textContent = response.status === 429 ? 'Please wait a minute, then try again.'
+        : response.status === 401 ? 'Your preview session expired. Sign in again in another tab and retry.'
         : response.status === 403 ? 'Verification failed. Please try sending your inquiry again.'
         : response.status === 400 ? 'Check your answers and try again.'
         : 'I couldn’t confirm delivery. Please try again with the same answers.'
@@ -304,6 +378,8 @@ function prepareInquiry(form) {
 
   if (testMode) {
     notice.textContent = 'Test inquiries are saved in the local CRM. Use sample details and an email ending in .invalid. No email will be sent.'
+  } else if (privateApi) {
+    notice.textContent = 'Sending saves your answers and resized photos in Evelyn’s private client records on Cloudflare so she can reply and plan your session. Photos stay private. This preview doesn’t send an email alert.'
   } else if (api && sitekey) {
     notice.hidden = true
     form.querySelector('#privacy').hidden = false
@@ -312,6 +388,7 @@ function prepareInquiry(form) {
     submit.hidden = true
     return
   }
+  box.hidden = false
   submit.disabled = false
 }
 
@@ -329,3 +406,38 @@ document.addEventListener('touchend', event => {
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepPhoto(dx < 0 ? 1 : -1)
   touchStart = null
 }, { passive: true })
+
+function initReplies(){
+  const section=document.querySelector('.replies')
+  if(!section)return
+  const messages=[...section.querySelectorAll('blockquote p')]
+  const replay=section.querySelector('button')
+  let effects=[]
+  const stop=()=>{effects.forEach(a=>a.cancel());effects=[]}
+  function play(){
+    stop()
+    if(reduced.matches)return
+    let delay=50
+    for (const bubble of messages){
+      delay+=bubble.previousElementSibling?330:560
+      effects.push(bubble.animate([{opacity:0,transform:'translateY(12px) scale(.97)'},{opacity:1,transform:'none'}],{delay:delay-460,duration:540,easing:'cubic-bezier(.16,.82,.24,1)',fill:'backwards'}))
+    }
+  }
+  replay.onclick=play
+  if(reduced.matches||!window.IntersectionObserver||!Element.prototype.animate)return
+  const observer=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return
+    observer.disconnect()
+    play()
+    target.style.opacity=''
+  },{threshold:0,rootMargin:'0px 0px -18% 0px'})
+  const target=section.querySelector('.thread')
+  target.style.opacity='0'
+  const fallback=()=>{target.style.opacity='';observer.disconnect();stop()}
+  observer.observe(target)
+  reduced.addEventListener('change',fallback,{once:true})
+  document.addEventListener('pagechange',()=>{reduced.removeEventListener('change',fallback);observer.disconnect();stop()},{once:true})
+}
+document.addEventListener('pagechange',initReplies)
+
+initReplies()

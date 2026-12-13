@@ -9,15 +9,15 @@
     "static:photo-14.webp": "A couple dancing on a city street",
     "static:photo-22.webp": "Hands resting in the folds of a pink dress",
     "static:photo-04.webp": "Evelyn smiling in a garden with her camera",
-    "static:photo-01.webp": "A couple leaning together in the evening sunlight",
+    "static:vows.jpg": "Newlyweds facing each other in black and white",
+    "static:table.jpg": "Laughter around the reception table",
     "static:photo-13.webp": "A couple sharing a quiet moment by a window",
     "static:photo-07.webp": "Black-and-white portrait of a couple leaning together",
     "static:photo-20.webp": "A woman in a graduation stole and long brown coat on brick steps",
     "static:photo-15.webp": "Black-and-white portrait of a woman crossing a city street",
     "static:photo-05.webp": "A woman leaning against a sunlit city wall",
     "static:photo-21.webp": "A pink lily among white flowers",
-    "static:table.jpg": "A laugh at the wedding reception",
-    "static:vows.jpg": "Newlyweds looking at each other in black and white",
+    "static:photo-01.webp": "A couple leaning together in the evening sunlight",
     "static:detail.jpg": "Fruit and cheese at the reception",
     "static:photo-06.webp": "An evening portrait in a red dress"
   },
@@ -106,10 +106,21 @@
         "Destination 1": "/about/",
         "Link text 1": "more about me"
       },
-      "quote": {
-        "Photo description 1": "A couple leaning together in the evening sunlight",
-        "Text 1": "“She made sure I felt comfortable in front of the camera.”",
-        "Text 2": "Reva"
+      "messages": {
+        "Accessible name 1": "Text messages from clients",
+        "Photo description 1": "Newlyweds facing each other in black and white",
+        "Photo description 2": "Laughter around the reception table",
+        "Photo description 3": "Running hand in hand at dusk",
+        "Heading 1": "Gallery day",
+        "Text 1": "OH MY GOODNESS 🥹",
+        "Text 2": "I could cry. They’re so perfect!! Thank you so, so much 💗",
+        "Text 3": "I literally can’t wait to post.",
+        "Text 4": "I can’t contain it.",
+        "Text 5": "GIRL, THE PHOTOS ARE SO GOOD",
+        "Text 6": "I’M EATING IT UP",
+        "Text 7": "Oh my goodness 😭🙌🏻 Ev, these are everything I’ve dreamt of 😭 🩷",
+        "Destination 1": "/portfolio/",
+        "Link text 1": "see the portfolio →"
       },
       "featured": {
         "Heading 1": "Featured work",
@@ -321,6 +332,11 @@
         "Destination 3": "/portfolio/portraits/",
         "Photo description 3": "A woman in a red shirt in a garden",
         "Link text 3": "Portraits"
+      },
+      "quote": {
+        "Photo description 1": "A couple leaning together in the evening sunlight",
+        "Text 1": "“She made sure I felt comfortable in front of the camera.”",
+        "Text 2": "Reva"
       },
       "contact": {
         "Heading 1": "Tell me what you’re",

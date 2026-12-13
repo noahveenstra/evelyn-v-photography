@@ -23,6 +23,7 @@
     }
   ],
   "services": [
+    { "binding": "INTAKE", "service": "evp-api-production", "entrypoint": "PreviewIntake" },
     { "binding": "SITE", "service": "evp-api-production", "entrypoint": "PublishedSite" }
   ],
   "observability": {

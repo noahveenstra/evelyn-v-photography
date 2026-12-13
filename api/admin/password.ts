@@ -119,7 +119,7 @@ async function dashboard(env: Bindings) {
           <li><a href="/api/v1/admin/content"><strong>Albums</strong><small>Arrange portfolio photos and choose covers</small></a></li>
           <li><a href="/api/v1/admin/media/library"><strong>Photo library</strong><small>Upload, review and approve photos</small></a></li>
           <li><a href="/api/v1/admin/content?page=site-investment"><strong>Packages</strong><small>Preview prices and inclusions on Investment</small></a></li>
-          ${env.EDITOR_ORIGIN ? '<li><a href="'+env.EDITOR_ORIGIN+'/"><strong>Edit on the website</strong><small>Open a page and select Edit page</small></a></li>' : ''}
+          ${env.EDITOR_ORIGIN ? '<li><a href="'+env.EDITOR_ORIGIN+'/?edit=1"><strong>Edit on the website</strong><small>Start editing the homepage. Sign in to the private preview if prompted.</small></a></li>' : ''}
         </ul></section>
       ${tasks ? `<section class="desk-tasks"><header><h2>Needs attention</h2></header><ul class="desk-list">${tasks}</ul></section>` : ''}
     </div>` + studioEnd
@@ -155,7 +155,8 @@ export async function adminPasswordRoute(request: Request, env: Bindings) {
       return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } })
     return redirect('/admin')
   }
-  if (request.method === 'GET' && pathname === '/admin/sign-in') return signInPage()
+  if (request.method === 'GET' && pathname === '/admin/sign-in')
+    return (await authenticatePassword(request, env)).status === 200 ? redirect('/admin') : signInPage()
   if (request.method === 'GET' && pathname === '/admin') {
     const auth = await authenticatePassword(request, env)
     if (auth.status !== 200) return redirect('/admin/sign-in')

@@ -24,7 +24,7 @@ export function integer(value: unknown) {
   )
   return value
 }
-export async function payload(req: Request): Promise<Record<string, unknown>> {
+export async function payload(req: Request, limit = 32768): Promise<Record<string, unknown>> {
   requireValue(
     req.headers.get('Content-Type')?.split(';')[0] === 'application/json',
     415,
@@ -38,7 +38,7 @@ export async function payload(req: Request): Promise<Record<string, unknown>> {
     const chunk = await reader.read()
     if (chunk.done) break
     size += chunk.value.length
-    if (size > 32768) {
+    if (size > limit) {
       await reader.cancel()
       throw new Failure(413, 'too_large')
     }
@@ -47,8 +47,10 @@ export async function payload(req: Request): Promise<Record<string, unknown>> {
   try {
     const data = JSON.parse(source + decoder.decode())
     requireValue(data && typeof data === 'object' && !Array.isArray(data))
+    if (size > 32768 && (!Array.isArray(data.photos) || !data.photos.length)) throw new Failure(413, 'too_large')
     return data
-  } catch {
+  } catch (error) {
+    if (error instanceof Failure) throw error
     throw new Failure(400, 'invalid')
   }
 }

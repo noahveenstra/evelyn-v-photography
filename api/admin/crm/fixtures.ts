@@ -1,6 +1,6 @@
 import { inquiryAnswers } from './inquiry.ts'
 import type { Providers } from '../../worker.ts'
-import { digest, integer, rate, requireValue, string } from './common.ts'
+import { Failure, digest, integer, rate, requireValue, string } from './common.ts'
 
 export function localProviders(db: D1Database): Providers {
   return {
@@ -44,16 +44,35 @@ export async function drain(db: D1Database, providers: Providers) {
     .run()
   return { processed: 1 }
 }
+async function referencePhotos(value: unknown) {
+  if (value === undefined) return []
+  requireValue(Array.isArray(value) && value.length <= 3)
+  const { inspect } = await import('../media/source.ts')
+  return value.map(encoded => {
+    requireValue(typeof encoded === 'string' && encoded.length <= 245760)
+    try {
+      const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0))
+      const { width, height } = inspect(bytes, 'image/jpeg')
+      requireValue(Math.max(width, height) <= 1200 && bytes.at(-2) === 255 && bytes.at(-1) === 217)
+      return bytes.buffer
+    } catch {
+      throw new Failure(400, 'invalid_photo')
+    }
+  })
+}
+
 export async function intake(
   db: D1Database,
-  providers: Providers,
+  providers: Providers | 'authenticated-preview',
   data: Record<string, unknown>,
   local = true,
 ) {
   await rate(db, local ? 'local-intake' : 'hosted-intake', 20)
   const key = string(data.requestKey, 100)
-  const { name, address, answers } = inquiryAnswers(data, local)
-  const hash = await digest(answers)
+  const { name, address, answers: raw } = inquiryAnswers(data, local)
+  const photos = await referencePhotos(data.photos)
+  const answers = photos.length ? JSON.stringify({ ...JSON.parse(raw), photoCount: photos.length }) : raw
+  const hash = await digest(photos.length ? JSON.stringify([answers, data.photos]) : answers)
   if (!local) {
     requireValue(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key))
     const existing = await db.prepare('SELECT digest FROM crm_inquiries WHERE request_key=?').bind(key).first()
@@ -62,7 +81,7 @@ export async function intake(
       return { received: true }
     }
   }
-  requireValue(
+  if (providers !== 'authenticated-preview') requireValue(
     await providers.verifyChallenge(string(data.challenge, 2048)),
     403,
     'challenge_failed',
@@ -74,11 +93,12 @@ export async function intake(
         'INSERT INTO crm_inquiries(id,request_key,digest,name,email,answers,received_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(request_key) DO NOTHING',
       )
       .bind(id, key, hash, name, address, answers),
-    db
-      .prepare(
-        'INSERT INTO crm_outbox(inquiry_id) SELECT id FROM crm_inquiries WHERE id=?',
-      )
-      .bind(id),
+    ...photos.map((photo, position) => db.prepare(
+      'INSERT INTO crm_inquiry_photos SELECT id,?,? FROM crm_inquiries WHERE id=?',
+    ).bind(position, photo, id)),
+    ...(providers === 'authenticated-preview' ? [] : [db.prepare(
+      'INSERT INTO crm_outbox(inquiry_id) SELECT id FROM crm_inquiries WHERE id=?',
+    ).bind(id)]),
   ])
   const row = await db
     .prepare('SELECT digest FROM crm_inquiries WHERE request_key=?')
