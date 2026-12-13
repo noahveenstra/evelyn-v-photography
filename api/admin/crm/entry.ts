@@ -1,5 +1,6 @@
 import { authenticate } from '../../auth.ts'
 import type { Bindings } from '../../worker.ts'
+import { domainMail, deliver, queueReply } from './mail.ts'
 import { dashboard, exportCsv, mutate } from './admin.ts'
 import { drain, intake, localProviders, questionnaire } from './fixtures.ts'
 import { Failure, payload, requireValue } from './common.ts'
@@ -83,7 +84,15 @@ export async function crmRoute(
         if (pathname === '/admin/crm' && request.method === 'GET')
           return html(true)
         if (pathname === base && request.method === 'GET')
-          return json(await dashboard(db))
+          return json({
+            ...await dashboard(db),
+            ...(domainMail(env) && {
+              sender: env.INQUIRY_FROM, replies: env.INQUIRY_REPLIES === 'enabled',
+              mail: (await db.prepare(`SELECT inquiry_id,kind,body,created_at,
+                CASE WHEN message_id IS NOT NULL THEN 'Sent' WHEN attempts>=8 THEN 'Failed' ELSE 'Queued' END AS status
+                FROM crm_mail ORDER BY rowid`).all()).results,
+            }),
+          })
         const photo = /^\/api\/v1\/admin\/crm\/photos\/([a-f0-9-]{36})\/([0-2])$/.exec(pathname)
         if (photo && request.method === 'GET') {
           const bytes = await db.prepare('SELECT photo FROM crm_inquiry_photos WHERE inquiry_id=? AND position=?')
@@ -102,6 +111,12 @@ export async function crmRoute(
         }
         requireValue(request.method === 'POST', 405, 'method_not_allowed')
         const data = await payload(request)
+        if (pathname === base + '/reply') {
+          requireValue(requestOrigin === origin, 403, 'forbidden')
+          const result = await queueReply(env, auth.actor.id, data)
+          ctx?.waitUntil(deliver(env))
+          return json(result)
+        }
         if (pathname === base + '/outbox') {
           requireValue(providers, 503, 'notifications_unavailable')
           return json(await drain(db, providers))
@@ -127,8 +142,8 @@ export async function crmRoute(
         requireValue(requestOrigin === (isIntake ? intakeOrigin : origin), 403, 'forbidden')
       if (isIntake && request.method === 'POST') {
         requireValue(providers, 404, 'not_found')
-        const result = await intake(db, providers, await payload(request, 800000), local)
-        ctx?.waitUntil(drain(db, providers))
+        const result = await intake(db, providers, await payload(request, 800000), local, domainMail(env))
+        ctx?.waitUntil(domainMail(env) ? deliver(env) : drain(db, providers))
         return json(result)
       }
       if (
@@ -156,7 +171,8 @@ export async function crmRoute(
 export default {
   fetch: crmRoute,
   async scheduled(_event: ScheduledController, env: Bindings) {
-    if (env.APP_ENV === 'local')
+    if (domainMail(env)) await deliver(env, 10)
+    else if (env.APP_ENV === 'local')
       await drain(env.CRM_DB, localProviders(env.CRM_DB))
     else if (env.CRM_ENABLED === 'enabled') {
       const providers = hostedProviders(env)

@@ -3,6 +3,7 @@ import type { Bindings } from './worker.ts'
 import { published } from './public.ts'
 import { siteIds } from './admin/content/site.ts'
 
+import { domainMail, deliver } from './admin/crm/mail.ts'
 import { intake } from './admin/crm/fixtures.ts'
 import { Failure, payload } from './admin/crm/common.ts'
 
@@ -12,7 +13,8 @@ export class PreviewIntake extends WorkerEntrypoint<Bindings> {
     if (this.env.CRM_ENABLED !== 'enabled' || request.method !== 'POST' ||
         new URL(request.url).pathname !== '/api/v1/crm/inquiry') return new Response(null, { status: 404 })
     try {
-      const data = await intake(this.env.CRM_DB, 'authenticated-preview', await payload(request, 800000), false)
+      const data = await intake(this.env.CRM_DB, 'authenticated-preview', await payload(request, 800000), false, domainMail(this.env))
+      if (domainMail(this.env)) this.ctx.waitUntil(deliver(this.env))
       return Response.json({ data })
     } catch (error) {
       return new Response(null, { status: error instanceof Failure ? error.status : 503 })
