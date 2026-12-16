@@ -102,28 +102,29 @@ reduced.addEventListener('change', () => {
   }
 })
 
-// Leave native details in charge of semantics, keyboard activation and no-motion mode.
+// Keep native details semantics and keyboard activation; animate and enforce one open answer at a time.
 const reveals = new WeakMap()
-document.addEventListener('click', event => {
-  const summary = event.target.closest('.questions summary')
-  if (!summary || event.defaultPrevented) return
-  const details = summary.parentElement
+function transitionQuestion(details, expand) {
   const answer = details.querySelector('.answer')
-  if (!answer.animate) return
   const previous = reveals.get(details)
-  if (reduced.matches && !previous) return
-  event.preventDefault()
-  const expand = !details.open || details.classList.contains('closing')
-  const height = details.open ? answer.getBoundingClientRect().height : 0
-  const opacity = details.open ? getComputedStyle(answer).opacity : 0
+  const height = details.open && answer ? answer.getBoundingClientRect().height : 0
+  const opacity = details.open && answer ? getComputedStyle(answer).opacity : 0
   previous?.cancel()
+
+  if (!answer || reduced.matches || typeof answer.animate !== 'function') {
+    details.open = expand
+    details.classList.remove('closing')
+    reveals.delete(details)
+    return
+  }
+
   details.open = true
   details.classList.toggle('closing', !expand)
   const end = answer.getBoundingClientRect().height
   const reveal = answer.animate([
     { height: height + 'px', opacity, overflow: 'hidden' },
     { height: (expand ? end : 0) + 'px', opacity: expand ? 1 : 0, overflow: 'hidden' },
-  ], { duration: reduced.matches ? 0 : (expand ? 290 : 230), easing: 'cubic-bezier(.22,.68,.24,1)' })
+  ], { duration: expand ? 290 : 230, easing: 'cubic-bezier(.22,.68,.24,1)' })
   reveals.set(details, reveal)
   reveal.onfinish = () => {
     if (reveals.get(details) !== reveal) return
@@ -131,6 +132,21 @@ document.addEventListener('click', event => {
     details.classList.remove('closing')
     reveals.delete(details)
   }
+}
+
+document.addEventListener('click', event => {
+  const summary = event.target.closest('.questions summary')
+  if (!summary || event.defaultPrevented) return
+  const details = summary.parentElement
+  event.preventDefault()
+  const expand = !details.open || details.classList.contains('closing')
+  if (expand) {
+    details.closest('.questions').querySelectorAll('details').forEach(other => {
+      if (other !== details && (other.open || other.classList.contains('closing')))
+        transitionQuestion(other, false)
+    })
+  }
+  transitionQuestion(details, expand)
 })
 
 let challengeScript
