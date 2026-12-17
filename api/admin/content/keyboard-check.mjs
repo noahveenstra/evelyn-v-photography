@@ -25,7 +25,7 @@ export async function checkEditorKeyboard(page, origin) {
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => document.querySelector('#pages').value === 'keyboard-fixture' && !document.querySelector('#controls').disabled)
   assert.ok(await focused(button('Create page')), 'Create should retain focus when controls are re-enabled')
-  for (const [width, endKey, preview] of [[1440, 'Home', '1200'], [768, 't', '768'], [320, 'End', '375']]) {
+  for (const [width, endKey, preview] of [[1440, 'Home', '1200'], [768, 't', '768'], [320, 'm', '375']]) {
     await page.setViewportSize({width, height: 850})
     const select = page.getByRole('combobox', { name: 'Preview width' })
     await tabTo(select)

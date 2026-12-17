@@ -72,8 +72,8 @@ dialog::backdrop { background:#241b1cc4 }
 <section class="proof stack" id="proof"><div class="actions toggle"><button id="draft">Draft preview</button><button id="live">Published</button></div>
 <div id="preview"></div><p id="scope"></p><a class="jump text-link" href="#edit">Back to editing</a></section></div>
 <dialog id="picker" aria-labelledby="choose"><header class="lead"><h2 id="choose">Choose a photo</h2><button id="close">Cancel</button></header>
-<div class="stack"><h3>Approved uploads</h3><div id="uploads"></div>
-<a href="/api/v1/admin/media/library" target="_blank" rel="noopener">Upload or approve photos in the library</a>
+<div class="stack"><h3>Uploaded photos</h3><div id="uploads"></div>
+<a href="/api/v1/admin/media/library" target="_blank" rel="noopener">Upload photos in the library</a>
 <h3>Original site photos</h3><div id="originals" class="choices"></div></div></dialog>
 ${studioEnd}<script type="module" src="/api/v1/admin/content/client.js"></script></body></html>`
 }
@@ -132,7 +132,7 @@ async function request(url,body){
   if(response.status===401)throw Error('Sign in again to continue.')
   if(!response.ok){
     const code=(await response.json()).error.code
-    throw Error(code==='unresolved_reference'?'A photo is no longer approved. Replace it before publishing.':
+    throw Error(code==='unresolved_reference'?'A photo is unavailable. Replace it before publishing.':
       response.status===409?'This draft changed elsewhere. Reload before editing.':
       code==='invalid_document'?'Check your fields and use a full https:// link.':'Could not complete this change. Reload and try again.')
   }
@@ -283,12 +283,13 @@ async function choose(index){
   let active=true
   const refresh=async()=>{
     try{
+      while((await request(media+'/ready',{})).remaining){}
       const {assets}=await request(media)
       if(!active)return
       uploads.className='choices'
       uploads.replaceChildren()
       for(const a of assets)if(a.approval_id)option(uploads,a.approval_id,a.approved_alt)
-      if(!uploads.childElementCount){uploads.className=''; uploads.textContent='No approved uploads yet.'}
+      if(!uploads.childElementCount){uploads.className=''; uploads.textContent='No uploaded photos yet.'}
     }catch(e){if(active)uploads.textContent=e.message}
   }
   window.addEventListener('focus',refresh)

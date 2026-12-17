@@ -103,13 +103,11 @@ function signInPage(status = 200, error = '') {
 }
 async function dashboard(env: Bindings) {
   const showClients = env.CRM_ENABLED === 'enabled'
-  const [inquiries, photos] = await Promise.all([
+  const [inquiries] = await Promise.all([
     showClients ? env.CRM_DB.prepare("SELECT count(*) n FROM crm_inquiries WHERE status='new'").first<number>('n').catch(() => null) : null,
-    env.CMS_DB.prepare('SELECT count(*) n FROM media_assets WHERE id NOT IN (SELECT asset_id FROM media_approvals)').first<number>('n').catch(() => null),
   ])
   const tasks = [
     inquiries ? `<li><a href="/admin/crm#inquiries"><strong>${inquiries} new ${inquiries === 1 ? 'inquiry' : 'inquiries'}</strong></a></li>` : '',
-    photos ? `<li><a href="/api/v1/admin/media/library?filter=Unapproved"><strong>${photos} ${photos === 1 ? 'photo' : 'photos'} to review</strong></a></li>` : '',
   ].join('')
   return studioStart('overview', { showClients }) + `
     <header class="lead"><h1>Website admin</h1></header>
@@ -117,7 +115,7 @@ async function dashboard(env: Bindings) {
       <section class="desk-index"><header><h2>Work on the website</h2></header>
         <ul class="desk-list">
           <li><a href="/api/v1/admin/content"><strong>Albums</strong><small>Arrange portfolio photos and choose covers</small></a></li>
-          <li><a href="/api/v1/admin/media/library"><strong>Photo library</strong><small>Upload, review and approve photos</small></a></li>
+          <li><a href="/api/v1/admin/media/library"><strong>Photo library</strong><small>Upload and organize photos</small></a></li>
           <li><a href="/api/v1/admin/content?page=site-investment"><strong>Packages</strong><small>Preview prices and inclusions on Investment</small></a></li>
           ${env.EDITOR_ORIGIN ? '<li><a href="'+env.EDITOR_ORIGIN+'/?edit=1"><strong>Edit on the website</strong><small>Start editing the homepage. Sign in to the private preview if prompted.</small></a></li>' : ''}
         </ul></section>

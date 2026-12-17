@@ -1,6 +1,6 @@
 # Evelyn V Photography admin design
 
-The private admin keeps Overview, Website pages, Photo library, and Clients in persistent left navigation. The labels shorten at narrow widths, and the client sections appear directly below Clients. The overview lists saved page work and links to new inquiries and photos that need review when they exist. Page history is available above the editor. The photo library shows each photo’s full composition, and client actions stay next to the record they affect.
+The private admin keeps Overview, Website pages, Photo library, and Clients in persistent left navigation. The labels shorten at narrow widths, and the client sections appear directly below Clients. The overview lists saved page work and links to new inquiries when they exist. Page history is available above the editor. The photo library shows each photo’s full composition, and client actions stay next to the record they affect.
 
 Averia Serif Libre carries the wordmark and headings. Instrument Sans is used for controls, records, and body text. The sidebar uses charcoal `#2c292c`, the workspace uses a neutral `#f6f6f4` and white, and plum `#713149` marks primary actions. Photographs provide the visual detail in the library. The sign-in screen keeps the wordmark and form together.
 
@@ -22,3 +22,7 @@ The community links lead to the recommendations. The skill links lead to the sou
 | Animation Vocabulary | Used state changes for feedback. A chosen photo gets a visible selection edge, and upload progress and save confirmation stay near their controls. | [Emil’s skill collection on Reddit](https://www.reddit.com/r/LovingAIAgents/comments/1wt6sz1/our_top_viewed_resource_listing_ai_coding_agents/), [skill](https://github.com/emilkowalski/skills/blob/main/skills/animation-vocabulary/SKILL.md) |
 | Taste Skill | Kept the photography in full color and used equal content edges. Chose the photographic composition to suit an image library. | [Reddit](https://www.reddit.com/r/claudeskills/comments/1xp1uzk/tried_the_taste_skill_on_the_same_landing_page/), [skill](https://github.com/leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) |
 | Anthropic Web App Testing | Rendered the actual bundled Worker with synthetic pages, photos, and client records in Chromium. Exercised the guarded sign-in, editor, photo picker, and CRM flows. | [Reddit](https://www.reddit.com/r/ClaudeAI/comments/1xpvk88/tried_anthropics_webapptesting_skill_on_a_tiny/), [skill](https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md) |
+
+## Photo availability — December 17, 2026
+
+Uploading a photo makes it ready to use. There is no separate approval or review task. Existing unapproved uploads become available automatically. Choosing a photo for a page and publishing that page remain separate actions; uploading alone never publishes it. The library keeps Details for captions, alt text and crop edits.

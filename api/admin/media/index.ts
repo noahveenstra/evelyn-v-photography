@@ -25,7 +25,7 @@ type Asset = {
 }
 type Input = Record<string, unknown>
 const assetQuery =
-  'SELECT a.*, p.id AS approval_id, p.alt AS approved_alt FROM media_assets a LEFT JOIN media_approvals p ON p.asset_id=a.id'
+  'SELECT a.*, p.id AS approval_id, p.alt AS approved_alt FROM media_assets a LEFT JOIN media_approvals p ON p.asset_id=a.id AND p.render_id=a.render_id AND p.alt=a.alt AND p.caption=a.caption AND p.focal=a.focal'
 const key = (id: string, size: number) => id + '/' + size + '.png'
 function clean(value: unknown, max: number) {
   if (typeof value !== 'string' || value.length > max) throw new MediaInput()
@@ -114,7 +114,41 @@ export async function handleMedia(
       'media.' + action,
       id,
     )
+  // Snapshots stay immutable: later edits create a new selection without changing
+  // images already referenced by a draft or published page.
+  const ready = async (id: string) => {
+    const asset = await sql(assetQuery + ' WHERE a.id=?', id).first<Asset & { approval_id: string | null }>()
+    if (!asset) throw new Error('missing_asset')
+    if (asset.approval_id) return asset.approval_id
+    const approval = crypto.randomUUID()
+    try {
+      for (const size of sizes) {
+        const object = await env.STAGING.get(key(asset.render_id, size))
+        if (!object) throw new Error('missing_variant')
+        await env.DERIVATIVES.put(key(approval, size), await object.arrayBuffer())
+      }
+      await db.batch([
+        sql('INSERT INTO media_write_guard SELECT EXISTS(SELECT 1 FROM media_assets WHERE id=? AND revision=?)', id, asset.revision),
+        db.prepare('DELETE FROM media_write_guard'),
+        sql('INSERT INTO media_approvals VALUES(?,?,?,?,?,?)', approval, id, asset.render_id, asset.alt, asset.caption, asset.focal),
+        audit('ready', id),
+      ])
+      return approval
+    } catch (error) {
+      await env.DERIVATIVES.delete(sizes.map(size => key(approval, size)))
+      // A concurrent upload/readiness request may have completed the same version.
+      const current = await sql(assetQuery + ' WHERE a.id=?', id).first<{ approval_id: string | null }>()
+      if (current?.approval_id) return current.approval_id
+      throw error
+    }
+  }
   try {
+    if (method === 'POST' && path === '/ready') {
+      const pending = await db.prepare(assetQuery + ' WHERE p.id IS NULL ORDER BY a.rowid LIMIT 10').all<Asset>()
+      for (const asset of pending.results) await ready(asset.id)
+      const remaining = await db.prepare('SELECT count(*) n FROM (' + assetQuery + ' WHERE p.id IS NULL)').first<number>('n')
+      return reply({ prepared: pending.results.length, remaining })
+    }
     const original = /^\/studio-preview\/([\w-]+\.(?:webp|jpg))$/.exec(path)
     if (method === 'GET' && original && Object.hasOwn(photographs, 'static:' + original[1])) {
       const thumb = await env.DERIVATIVES.get('studio-previews/' + original[1] + '.webp')
@@ -169,6 +203,7 @@ export async function handleMedia(
         source[1],
       ).first<{ id: string }>()
       const dimensions = await retainSource(request, env, source[1], Boolean(existing))
+      if (existing) await ready(existing.id)
       return reply(existing ? { ...existing, duplicate: true } : dimensions)
     }
     const prepared = /^\/prepared\/([a-f0-9]{64})$/.exec(path)
@@ -193,7 +228,10 @@ export async function handleMedia(
           id: string
         }>()
       const found = await existing()
-      if (found) return reply({ ...found, duplicate: true })
+      if (found) {
+        await ready(found.id)
+        return reply({ ...found, duplicate: true })
+      }
       const id = crypto.randomUUID(),
         name = clean(url.searchParams.get('name') ?? 'Photo', 180)
       const renderId = prepared ? id : hash
@@ -240,9 +278,13 @@ export async function handleMedia(
         ])
       } catch (e) {
         const winner = await existing()
-        if (winner) return reply({ ...winner, duplicate: true })
+        if (winner) {
+          await ready(winner.id)
+          return reply({ ...winner, duplicate: true })
+        }
         throw e
       }
+      await ready(id)
       return reply({ id, duplicate: false }, 201)
     }
     if (method === 'POST' && path === '/groups') {
@@ -370,7 +412,7 @@ export async function handleMedia(
           Boolean(asset.working_key),
         )
       }
-      // Published approvals retain their immutable snapshot until deliberately withdrawn.
+      // Existing selections retain their immutable snapshot; saving prepares a new selection.
       statements.push(
         sql(
           'UPDATE media_assets SET caption=?,alt=?,favorite=?,rating=?,crop=?,focal=?,render_id=? WHERE id=?',
@@ -408,33 +450,10 @@ export async function handleMedia(
         )
       }
     } else if (op === 'approve') {
-      if (asset.approval_id) return error('already_approved', 409)
-      const approval = crypto.randomUUID()
-      for (const size of sizes) {
-        const obj = await env.STAGING.get(key(asset.render_id, size))
-        if (!obj) return error('unavailable', 503)
-        await env.DERIVATIVES.put(key(approval, size), await obj.arrayBuffer())
-      }
-      statements.push(
-        sql(
-          'INSERT INTO media_approvals VALUES(?,?,?,?,?,?)',
-          approval,
-          id,
-          asset.render_id,
-          asset.alt,
-          asset.caption,
-          asset.focal,
-        ),
-      )
+      // Compatibility with older open admin tabs; preparation is automatic.
+      await ready(id)
     } else if (op === 'withdraw') {
-      if (asset.approval_id)
-        statements.push(
-          sql(
-            'INSERT INTO media_derivative_cleanup VALUES(?,?)',
-            asset.approval_id,
-            id,
-          ),
-        )
+      statements.push(sql('INSERT OR IGNORE INTO media_derivative_cleanup SELECT id,asset_id FROM media_approvals WHERE asset_id=?', id))
       statements.push(sql('DELETE FROM media_approvals WHERE asset_id=?', id))
     } else return error('not_found', 404)
     statements.push(
@@ -443,6 +462,7 @@ export async function handleMedia(
     )
     await db.batch(statements)
     if (op === 'withdraw') await drain()
+    if (op === 'edit') await ready(id)
     return reply({ id, revision: asset.revision + 1 })
   } catch (e) {
     if (e instanceof MediaInput) return error('invalid_input', 400)

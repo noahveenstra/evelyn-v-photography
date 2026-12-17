@@ -53,7 +53,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
     stores = {}
   for (const name of ['ORIGINALS', 'STAGING', 'DERIVATIVES'])
     stores[name] = await mf.getR2Bucket(name)
-  for (const migration of ['0001_foundation', '0002_admin', '0010_content', '0020_media', '0021_media_preparation']) {
+  for (const migration of ['0001_foundation', '0002_admin', '0010_content', '0020_media', '0021_media_preparation', '0022_media_snapshots']) {
     for (const statement of (
       await readFile('api/migrations/cms/' + migration + '.sql', 'utf8')
     )
@@ -143,7 +143,16 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
         await page.locator('#alt').inputValue(),
         'Generated UI rectangle',
       )
-      await page.locator('#approve').click()
+      assert.equal(await page.locator('#approve').count(), 0)
+      assert.equal(await page.getByText('Needs review', {exact:true}).count(), 0)
+      if (process.env.EVP_SCREENSHOT_DIR) {
+        await page.screenshot({path:process.env.EVP_SCREENSHOT_DIR+'/photo-details.png'})
+        await page.locator('#dismiss').click()
+        for (const width of [390,1440]) {
+          await page.setViewportSize({width,height:900})
+          await page.screenshot({path:process.env.EVP_SCREENSHOT_DIR+'/library-'+width+'.png'})
+        }
+      }
       await page.goto(origin + '/api/v1/admin/content')
       await page.locator('#newId').fill('picker-fixture')
       await page.locator('#create').click()
@@ -249,10 +258,9 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
 
       await page.goto(root + '/library')
       await page.getByRole('button', { name: 'Details' }).click()
-      await page.locator('#approve').click()
-      await page.waitForFunction(
-        () => !document.querySelector('#inspector').open,
-      )
+      const uploaded = (await data(get(''))).assets[0]
+      await data(post('/' + uploaded.id + '/withdraw', {revision: uploaded.revision}))
+      await page.locator('#dismiss').click()
       assert.equal(
         (await mf.dispatchFetch(draftPreview, { headers })).status,
         404,
@@ -408,7 +416,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
     (await stores.ORIGINALS.list()).objects.length,
     initialOriginals + 1,
   )
-  assert.equal((await stores.DERIVATIVES.list()).objects.length, 0)
+  assert.ok((await stores.DERIVATIVES.list()).objects.length > 0)
   const preview = await get('/' + id + '/preview/320'),
     thumb = Buffer.from(await preview.arrayBuffer())
   assert.equal(thumb.readUInt32BE(16), 320)
@@ -479,7 +487,7 @@ test('authenticated media workflow through bundled Worker, local D1 and three pr
   await change('withdraw')
   assert.equal((await mf.dispatchFetch(imageUrl, { headers })).status, 404)
   assert.equal(await placed(), null)
-  assert.equal((await stores.DERIVATIVES.list()).objects.length, 0)
+  for (const size of [320,1280]) assert.equal(await stores.DERIVATIVES.head(approval+'/'+size+'.png'), null)
   assert.equal((await data(get(''))).usage.length, 0)
   assert.deepEqual(
     Buffer.from(await (await stores.ORIGINALS.get(checksum)).arrayBuffer()),
