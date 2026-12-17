@@ -74,7 +74,7 @@ test('protected site and admin share drafts, published snapshots and approved ph
     for (const sql of unstable_splitSqlQuery(await readFile('api/migrations/crm/' + migration + '.sql', 'utf8'))) await crm.prepare(sql).run()
   }
   const gate = await mf.getD1Database('PREVIEW_DB', 'site')
-  for (const migration of ['0001_foundation','0002_admin','0003_admin_passwords','0010_content','0020_media']) {
+  for (const migration of ['0001_foundation','0002_admin','0003_admin_passwords','0010_content','0020_media','0021_media_preparation','0022_media_snapshots']) {
     for (const sql of unstable_splitSqlQuery(await readFile('api/migrations/cms/' + migration + '.sql', 'utf8'))) await db.prepare(sql).run()
   }
   for (const sql of unstable_splitSqlQuery(await readFile('api/preview/schema.sql','utf8'))) await gate.prepare(sql).run()
@@ -82,7 +82,7 @@ test('protected site and admin share drafts, published snapshots and approved ph
   await gate.prepare('INSERT INTO preview_accounts VALUES (?,?)').bind(email, await hashPreviewPassword(password)).run()
   await db.prepare("INSERT INTO admins(id,subject) VALUES('editor','editor')").run()
   await db.prepare("INSERT INTO admin_passwords VALUES('editor',?,?)").bind(email, await hashPreviewPassword(password)).run()
-  await db.prepare("INSERT INTO media_assets(id,checksum,name,width,height,render_id) VALUES('a','a','a',320,320,'a')").run()
+  await db.prepare("INSERT INTO media_assets(id,checksum,name,width,height,render_id,alt) VALUES('a','a','a',320,320,'a','Test photo')").run()
   await db.prepare("INSERT INTO media_approvals VALUES ('approved','a','a','Test photo','','[0.5,0.5]')").run()
   const bucket = await mf.getR2Bucket('DERIVATIVES','admin')
   for (const id of Object.keys(photographs)) await bucket.put('studio-previews/'+id.slice(7)+'.webp', pixel)

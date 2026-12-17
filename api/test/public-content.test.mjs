@@ -10,7 +10,7 @@ test('public preview reads published snapshots and only currently placed derivat
   t.after(() => platform.dispose())
   const env = { ...platform.env, APP_ENV: 'preview', PUBLIC_CONTENT: 'enabled', PUBLIC_SITE_ORIGIN: 'https://site.example.invalid' }
   const { CMS_DB: db, DERIVATIVES: derivatives, ORIGINALS: originals } = env
-  for (const migration of ['0001_foundation', '0002_admin', '0010_content', '0020_media']) {
+  for (const migration of ['0001_foundation', '0002_admin', '0010_content', '0020_media','0021_media_preparation','0022_media_snapshots']) {
     const sql = await readFile('api/migrations/cms/' + migration + '.sql', 'utf8')
     for (const statement of unstable_splitSqlQuery(sql)) await db.prepare(statement).run()
   }

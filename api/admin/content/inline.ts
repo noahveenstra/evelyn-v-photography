@@ -25,7 +25,7 @@ export async function inlineRoute(request: Request, env: Bindings, requestId: st
   if (auth.status !== 200) return empty(auth.status)
   if (read && path === 'session') return Response.json({ data: true }, { headers })
   if (read && path === 'photos') {
-    const rows = await env.CMS_DB.prepare('SELECT id,alt FROM media_approvals ORDER BY alt,id').all()
+    const rows = await env.CMS_DB.prepare('SELECT p.id,p.alt FROM media_approvals p JOIN media_assets a ON a.id=p.asset_id AND a.render_id=p.render_id AND a.alt=p.alt AND a.caption=p.caption AND a.focal=p.focal ORDER BY p.alt,p.id').all()
     const originals = Object.entries(photographs).map(([id,alt]) => ({ id, alt }))
     return Response.json({ data: [...rows.results, ...originals] }, { headers })
   }

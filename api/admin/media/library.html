@@ -48,7 +48,7 @@
       <div class="library-tools"><div class="media-toolbar" aria-label="Photo filters">
         <label>Search <input id="query" type="search" /></label>
         <label>Group <select id="group"></select></label>
-        <label>Show <select id="filter"><option>All</option><option>Favorites</option><option>Approved</option><option value="Unapproved">Needs review</option></select></label>
+        <label>Show <select id="filter"><option>All</option><option>Favorites</option></select></label>
         <label>Rating <select id="stars"><option value="0">Any rating</option><option value="1">1 star or higher</option><option value="2">2 stars or higher</option><option value="3">3 stars or higher</option><option value="4">4 stars or higher</option><option value="5">5 stars</option></select></label>
       </div>
       <details class="collection-tools"><summary>New library group</summary>
@@ -59,7 +59,7 @@
         </form>
       </details></div>
       <section id="drop" class="stack" aria-label="Photos">
-        <p class="upload-note">Uploads stay in the library. Approve a photo in Details, then choose it in <a href="/api/v1/admin/content">Albums</a> or on the website.<br>Drop JPEG or PNG files here. Up to 32 MiB and 24 megapixels each.</p>
+        <p class="upload-note">Uploads are ready to use. Choose photos in <a href="/api/v1/admin/content">Albums</a> or on the website.<br>Drop JPEG or PNG files here. Up to 32 MiB and 24 megapixels each.</p>
         <output id="progress" class="status" aria-live="polite"></output>
         <div class="gallery-head"><div class="actions"><h2 id="galleryTitle">All photographs</h2><span id="photoCount" class="badge"></span></div>
           <label>Thumbnail size <input type="range" id="zoom" min="110" max="320" value="195" /></label></div>
@@ -97,8 +97,7 @@
         </fieldset></details>
         <p id="usage"></p>
         <output id="photoError" class="status" aria-live="polite"></output>
-        <div class="actions"><button class="primary">Save edits</button><button type="button" id="approve"></button
-        ><button type="button" id="pick">Select approved photo</button
+        <div class="actions"><button class="primary">Save edits</button><button type="button" id="pick">Select photo</button
         ><button type="button" id="dismiss">Close</button></div>
       </form>
     </dialog>
@@ -107,7 +106,7 @@
     const root = '/api/v1/admin/media',
       $ = (id) => document.getElementById(id),
       selected = new Set()
-    let state,
+    let state = { assets: [], groups: [], members: [], usage: [] },
       active,
       failed = [],
       dragged
@@ -145,6 +144,7 @@
       return b
     }
     async function load() {
+      while ((await post('/ready', {})).remaining) {}
       state = await api('')
       const prev = $('group').value
       $('group').replaceChildren(
@@ -183,9 +183,7 @@
         if (
           !(a.name + ' ' + a.caption + ' ' + a.alt).toLowerCase().includes(q) ||
           (a.rating ?? 0) < Number($('stars').value) ||
-          (f === 'Favorites' && !a.favorite) ||
-          (f === 'Approved' && !a.approval_id) ||
-          (f === 'Unapproved' && a.approval_id)
+          (f === 'Favorites' && !a.favorite)
         )
           continue
         const card = document.createElement('article'),
@@ -205,15 +203,13 @@
         card.append(img,label)
         const actions=document.createElement('div')
         actions.className='photo-actions'
-        const approval=document.createElement('small')
-        approval.textContent=a.approval_id?'Approved':''
         actions.append(
           btn('View', () => {
             $('large').src = root + '/' + a.id + '/preview/1280'
             $('large').alt = a.alt
             $('viewer').showModal()
           }),
-          btn('Details', () => inspect(a)),approval,
+          btn('Details', () => inspect(a)),
         )
         card.append(actions)
         if (group) {
@@ -264,9 +260,6 @@
             return name.charAt(0).toUpperCase()+name.slice(1)+' · '+(section==='albums'?'cover':section==='album'?'photo':section.replaceAll('-',' '))+(slot?' '+(Number(slot)+1):'')
           })
           .join(', ') || 'None')
-      $('approve').textContent = a.approval_id
-        ? 'Withdraw approval'
-        : 'Approve for website use'
       $('pick').disabled = !a.approval_id
       $('inspector').showModal()
     }
@@ -289,15 +282,6 @@
         $('photoError').textContent=e.message
       }
     }
-    $('approve').onclick = async () => {
-      try {
-        await mutate(active, active.approval_id ? 'withdraw' : 'approve', {})
-        $('inspector').close()
-        await load()
-      } catch (e) {
-        $('photoError').textContent=e.message
-      }
-    }
     $('pick').onclick = async () => {
       try {
         if (window.opener) {
@@ -314,7 +298,7 @@
         } else {
           await navigator.clipboard.writeText(active.approval_id)
           $('inspector').close()
-          note('Approved reference copied')
+          note('Photo reference copied')
         }
       } catch (e) {
         $('photoError').textContent=e.message
