@@ -251,6 +251,7 @@ test('protected site and admin share drafts, published snapshots and approved ph
   await page.locator('.edit-bar').getByText('Edit page',{exact:true}).waitFor()
   await page.goto(site + '/faq/')
   await page.getByText('Shared test credit',{exact:true}).waitFor()
+  assert.equal(await page.getByText('Website admin',{exact:true}).count(),0)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await desk.goto(admin+'/api/v1/admin/content?page=site-investment')
   const price=desk.getByLabel('Featured price')
