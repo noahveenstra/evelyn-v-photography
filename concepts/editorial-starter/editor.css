@@ -5,16 +5,23 @@
 .cms-section img { width: 100%; height: auto; margin-top: 1.5rem }
 .cms-gallery > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(16rem,100%),1fr)); gap: 1rem }
 .cms-section article, .cms-section details, .cms-section figure { padding-block: 1.4rem; border-top: 1px solid }
-.cms-packages article { display: grid; gap: 1rem 6%; padding-block: clamp(2rem,5vw,4rem) }
-.cms-packages h3 { font-size: clamp(1.8rem,3vw,2.6rem); margin-bottom: .5rem }
-.cms-packages :is(p,ul) { margin: 0 0 1rem }
-.cms-packages ul { padding-left: 1.25em }
-.cms-packages li { margin-block: .4em }
+.investment-copy > .cms-packages { width: 100%; max-width: none; margin: 0; padding: 0; }
+.cms-packages article { display: block; padding: 0; border: 0; }
+.cms-packages article + article { margin-top: clamp(2.5rem,5vw,5rem); }
+.cms-packages h3 {
+  margin: clamp(3rem,5vw,6rem) 0 2.75rem 19%;
+  font: italic clamp(1.6rem,2.8vw,2.9rem)/1.1 var(--serif);
+  text-transform: none;
+}
+.cms-packages article > div:first-child > strong {
+  display: block; margin: .1em 0 1rem 18%;
+  font: italic 1.12em/1.1 var(--serif);
+}
+.cms-packages :is(p,ul) { width: min(100%,36ch); margin: 0 0 1rem; }
+.cms-packages ul { padding-left: 1.3em; }
+.cms-packages li { margin-block: .4em; }
 .cms-packages :is(h3,strong,p,ul):empty:not([data-editable]) { display: none }
 .cms-packages [data-editable]:empty::before { content: attr(aria-label) }
-@media (min-width: 44rem) {
-  .cms-packages article { grid-template-columns: 36% 1fr }
-}
 .cms-links { display: flex; gap: 1em; flex-wrap: wrap; grid-column: 1/-1; overflow-wrap: anywhere }
 
 .edit-bar, .edit-panel {
