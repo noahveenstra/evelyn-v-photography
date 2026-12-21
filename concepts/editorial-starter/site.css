@@ -727,6 +727,14 @@ summary::after {
 .wedding-study > img:nth-child(2) { width: 44%; }
 .wedding-study > a { width: 85%; justify-self: end; text-align: right; }
 .wedding-study span { display: inline-block; margin-top: 1rem; text-decoration: underline; }
+.investment:has(.cms-packages) { align-items: stretch; }
+.investment:has(.cms-packages) .wedding-study { display: block; height: 100%; padding-top: 0; }
+.investment:not(:has(.cms-packages)) .wedding-photo-window { display: contents; }
+.wedding-photo-window { position: sticky; top: calc(var(--header) + 1rem); height: min(72vh, 54rem); overflow: hidden; }
+.wedding-photo-track { padding-top: 4vw; display: grid; gap: clamp(6rem, 12vw, 14rem); will-change: transform; }
+.wedding-photo-track > img:first-child { width: 66%; justify-self: end; margin-right: 4%; }
+.wedding-photo-track > img:nth-child(2) { width: 44%; }
+.wedding-photo-track > a { width: 85%; justify-self: end; text-align: right; }
 .practical h2 i { margin-left: 21%; font-size: 1em; }
 .practical > div { padding-top: 5vw; }
 .practical h3:not(:first-child) { margin-top: 5rem; }
@@ -768,6 +776,12 @@ summary::after {
   .wedding-study > img:first-child { width: 100%; grid-area: 1/2; margin: 0; }
   .wedding-study > img:nth-child(2) { width: 100%; grid-area: 1/1; margin-top: 74%; }
   .wedding-study > a { grid-column: 1/-1; justify-self: start; text-align: left; }
+  .investment:has(.cms-packages) .wedding-study { display: block; height: auto; padding-top: 4rem; }
+  .investment:has(.cms-packages) .wedding-photo-window { position: static; height: auto; overflow: visible; }
+  .wedding-photo-track { display: grid; grid-template-columns: 35% 57%; gap: 4.5rem 8%; padding-top: 4rem; transform: none !important; }
+  .wedding-photo-track > img:first-child { width: 100%; grid-area: 1/2; margin: 0; }
+  .wedding-photo-track > img:nth-child(2) { width: 100%; grid-area: 1/1; margin-top: 74%; }
+  .wedding-photo-track > a { width: 100%; grid-column: 1/-1; justify-self: start; text-align: left; }
   .practical > div { padding-top: 0; }
   .spread-lead h1 i, .spread-lead h2 i { margin-left: 10%; }
   .albums nav a:nth-child(odd), .prints button:nth-child(even) { align-self: start; text-align: left; }
