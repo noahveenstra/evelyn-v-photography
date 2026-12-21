@@ -1,7 +1,5 @@
 import { layout } from './layout.mjs'
 
-const scrollCleanup = new WeakMap()
-
 const safeLink = value => /^(?:\/(?!\/)|#[\w-]+$|https:\/\/)/.test(value) && !/[\\\s\x00-\x1f\x7f]/.test(value)
 const make = (parent, tag, text) => {
   const element = parent.ownerDocument.createElement(tag)
@@ -46,8 +44,10 @@ function addition(parent, section, photo, bind) {
     if (![item.name, item.price, item.hours, item.note, ...item.includes].some(value => value.trim())) continue
     const article = make(block, 'article')
     const entry = make(article, 'div')
-    text(entry, 'h3', item, 'name', 'Package')
-    text(entry, 'strong', item, 'price', 'Price')
+    const heading = make(entry, 'div')
+    heading.className = 'package-heading'
+    text(heading, 'h3', item, 'name', 'Package')
+    text(heading, 'strong', item, 'price', 'Price')
     text(entry, 'p', item, 'hours', 'Hours')
     const details = make(article, 'div')
     text(details, 'p', item, 'note', 'Package details')
@@ -65,8 +65,6 @@ function addition(parent, section, photo, bind) {
 }
 
 export function renderSite(root, route, snapshots, editing) {
-  scrollCleanup.get(root)?.()
-  scrollCleanup.delete(root)
   const { groups, page } = layout(root, route)
   const main = root.querySelector('main')
   const targets = new Map()
@@ -83,7 +81,7 @@ export function renderSite(root, route, snapshots, editing) {
       if (approval) {
         const meta = data.photos?.find(item => item.approvalId === approval)
         img.alt = alt ?? meta?.alt ?? ''
-        img.loading = 'lazy'
+        if (alt === undefined) img.loading = 'lazy'
         const size = innerWidth * devicePixelRatio <= 320 ? 320 : 1280
         const src = /^static:[\w-]+\.(jpg|webp)$/.test(approval) ? '/images/' + approval.slice(7)
           : editing === id ? '/draft/' + approval + '/1280' : '/api/v1/public/media/' + approval + '/' + size
@@ -164,45 +162,6 @@ export function renderSite(root, route, snapshots, editing) {
     budget.textContent = offer.hidden || !price ? '' : /^from\s+/i.test(price)
       ? 'Wedding coverage starts at ' + price.replace(/^from\s+/i, '') + '. '
       : 'Wedding coverage: ' + price + '. '
-  }
-  if (page === 'site-investment' && main.querySelector('.cms-packages article')) {
-    const copy = main.querySelector('.investment-copy')
-    const windowed = main.querySelector('.wedding-photo-window')
-    const track = main.querySelector('.wedding-photo-track')
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    const mobile = matchMedia('(max-width: 800px)')
-    let frame = 0
-    const update = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        if (reduced.matches || mobile.matches) {
-          track.style.transform = ''
-          return
-        }
-        const viewport = windowed.clientHeight
-        const travel = Math.max(0, track.scrollHeight - viewport)
-        const start = copy.getBoundingClientRect().top + window.scrollY
-        const distance = Math.max(0, copy.offsetHeight - viewport)
-        const progress = distance ? Math.max(0, Math.min(1, (window.scrollY - start) / distance)) : 0
-        track.style.transform = `translate3d(0, ${-travel * progress}px, 0)`
-      })
-    }
-    const observer = new ResizeObserver(update)
-    observer.observe(copy)
-    observer.observe(track)
-    window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    reduced.addEventListener('change', update)
-    mobile.addEventListener('change', update)
-    update()
-    scrollCleanup.set(root, () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-      reduced.removeEventListener('change', update)
-      mobile.removeEventListener('change', update)
-    })
   }
   return targets
 }

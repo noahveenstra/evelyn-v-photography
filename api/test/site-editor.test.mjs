@@ -291,16 +291,64 @@ test('protected site and admin share drafts, published snapshots and approved ph
   assert.equal(await page.locator('.cms-packages h3').textContent(),'Fixture package')
   assert.equal(await page.locator('.cms-packages article div + div p').textContent(),'Coverage details')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  await page.setViewportSize({width:1280,height:900})
-  const geometry=await page.evaluate(()=>{
-    const copy=document.querySelector('.investment-copy').getBoundingClientRect()
-    const list=document.querySelector('.cms-packages').getBoundingClientRect()
-    const study=document.querySelector('.wedding-study').getBoundingClientRect()
-    return {copyLeft:copy.left,listLeft:list.left,copyWidth:copy.width,listWidth:list.width,copyHeight:copy.height,studyHeight:study.height}
+  await page.setViewportSize({width:1280,height:640})
+  await desk.getByLabel('Price',{exact:true}).first().fill('$1,200')
+  await desk.getByText('Draft saved',{exact:true}).waitFor()
+  await desk.locator('#publish').click()
+  await desk.locator('#status').getByText('Published',{exact:true}).waitFor()
+  await page.goto(site+'/investment/')
+  await page.getByText('$1,200',{exact:true}).waitFor()
+  await page.waitForFunction(() => [...document.querySelectorAll('.wedding-photo-track img')].every(img => img.complete && img.naturalWidth > 0))
+  const geometry=await page.evaluate(async ()=>{
+    const copy=document.querySelector('.investment-copy')
+    const list=document.querySelector('.cms-packages')
+    const study=document.querySelector('.wedding-study')
+    const track=document.querySelector('.wedding-photo-track')
+    const weddingH2=document.querySelector('.investment h2')
+    const weddingPrice=document.querySelector('.investment h2 i')
+    const customH3=document.querySelector('.cms-packages h3')
+    const customPrice=document.querySelector('.cms-packages .package-heading strong')
+    const copyRect=copy.getBoundingClientRect()
+    const listRect=list.getBoundingClientRect()
+    const h2Rect=weddingH2.getBoundingClientRect()
+    const h3Rect=customH3.getBoundingClientRect()
+    const wpRect=weddingPrice.getBoundingClientRect()
+    const cpRect=customPrice.getBoundingClientRect()
+    const studyOverflow=getComputedStyle(study).overflowY
+    const rowTop=study.getBoundingClientRect().top+window.scrollY
+    const endY=Math.ceil(rowTop+Math.max(copy.offsetHeight,track.offsetHeight)-window.innerHeight)
+    window.scrollTo(0,endY)
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+    const endCopy=copy.getBoundingClientRect()
+    const endTrack=track.getBoundingClientRect()
+    const moved=Boolean(copy.style.transform || track.style.transform)
+    window.scrollTo(0,0)
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+    return {
+      copyLeft:copyRect.left,listLeft:listRect.left,
+      copyWidth:copyRect.width,listWidth:listRect.width,
+      h2Left:h2Rect.left,h3Left:h3Rect.left,
+      h2Size:parseFloat(getComputedStyle(weddingH2).fontSize),
+      h3Size:parseFloat(getComputedStyle(customH3).fontSize),
+      wpLeft:wpRect.left,cpLeft:cpRect.left,
+      wpSize:parseFloat(getComputedStyle(weddingPrice).fontSize),
+      cpSize:parseFloat(getComputedStyle(customPrice).fontSize),
+      studyOverflow,
+      endY,
+      moved,
+      bottomDiff:Math.abs(endCopy.bottom-endTrack.bottom),
+    }
   })
   assert.ok(Math.abs(geometry.copyLeft-geometry.listLeft)<1)
   assert.ok(Math.abs(geometry.copyWidth-geometry.listWidth)<1)
-  assert.ok(Math.abs(geometry.copyHeight-geometry.studyHeight)<2)
+  assert.ok(Math.abs(geometry.h2Left-geometry.h3Left)<1)
+  assert.ok(Math.abs(geometry.h2Size-geometry.h3Size)<1)
+  assert.ok(Math.abs(geometry.wpLeft-geometry.cpLeft)<1)
+  assert.ok(Math.abs(geometry.wpSize-geometry.cpSize)<1)
+  assert.equal(geometry.studyOverflow,'visible')
+  assert.ok(geometry.endY>0, `expected scrollable section, got endY ${geometry.endY}`)
+  assert.ok(geometry.moved, 'expected shorter column parallax transform')
+  assert.ok(geometry.bottomDiff<2, `expected aligned bottoms, got diff ${geometry.bottomDiff}`)
   await page.setViewportSize({width:390,height:844})
   await page.goto(site+'/faq/')
   await page.locator('[data-coverage]').waitFor({state:'attached'})

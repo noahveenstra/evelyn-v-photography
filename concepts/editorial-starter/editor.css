@@ -7,21 +7,35 @@
 .cms-section article, .cms-section details, .cms-section figure { padding-block: 1.4rem; border-top: 1px solid }
 .investment-copy > .cms-packages { width: 100%; max-width: none; margin: 0; padding: 0; }
 .cms-packages article { display: block; padding: 0; border: 0; }
-.cms-packages article + article { margin-top: clamp(2.5rem,5vw,5rem); }
-.cms-packages h3 {
-  margin: clamp(3rem,5vw,6rem) 0 2.75rem 19%;
-  font: italic clamp(1.6rem,2.8vw,2.9rem)/1.1 var(--serif);
+.cms-packages .package-heading {
+  margin: clamp(3rem, 5vw, 6rem) 0 2.75rem 19%;
+  font: italic clamp(1.6rem, 2.8vw, 2.9rem)/1.1 var(--serif);
   text-transform: none;
 }
-.cms-packages article > div:first-child > strong {
-  display: block; margin: .1em 0 1rem 18%;
-  font: italic 1.12em/1.1 var(--serif);
+.cms-packages .package-heading h3 {
+  margin: 0;
+  font: inherit;
+  text-transform: none;
 }
-.cms-packages :is(p,ul) { width: min(100%,36ch); margin: 0 0 1rem; }
+.cms-packages .package-heading strong {
+  display: block;
+  margin: .1em 0 0 18%;
+  font: italic 1.12em/1.1 var(--serif);
+  letter-spacing: -.03em;
+  white-space: normal;
+}
+.cms-packages article:not(:has(p:not(:empty), li, [data-editable])) .package-heading { margin-bottom: 0; }
+.cms-packages .package-heading:not(:has(:not(:empty), [data-editable])) { display: none; }
+.cms-packages :is(p, ul) { width: min(100%, 36ch); margin: 0; line-height: 1.53; }
 .cms-packages ul { padding-left: 1.3em; }
-.cms-packages li { margin-block: .4em; }
-.cms-packages :is(h3,strong,p,ul):empty:not([data-editable]) { display: none }
-.cms-packages [data-editable]:empty::before { content: attr(aria-label) }
+.cms-packages li { margin-block: 0; line-height: 1.53; }
+.cms-packages article > div:first-child:has(> p:not(:empty)) + div:has(> :not(:empty)) { margin-top: 1rem; }
+.cms-packages article > div:last-child > p:not(:empty) + ul:not(:empty) { margin-top: 1rem; }
+.cms-packages :is(h3, strong, p, ul):empty:not([data-editable]) { display: none; }
+.cms-packages [data-editable]:empty::before { content: attr(aria-label); }
+@media (max-width: 800px) {
+  .cms-packages .package-heading { margin: 3.5rem 0 3rem 12%; font-size: clamp(1.65rem, 6vw, 2.3rem); }
+}
 .cms-links { display: flex; gap: 1em; flex-wrap: wrap; grid-column: 1/-1; overflow-wrap: anywhere }
 
 .edit-bar, .edit-panel {
