@@ -22,16 +22,11 @@ function element(parent, tag, text) {
 export async function editor({ page, signal, render, targets, draft, register, original }) {
   if (location.origin !== document.querySelector('meta[name="editor-site"]').content) return
   if (!draft) {
-    const login = element(document.querySelector('#preview footer'), 'a', 'Admin sign in')
-    login.href = admin + '/admin'
-    login.target = '_blank'
-    login.rel = 'noopener'
     let bar
     const refresh = async () => {
       try {
         await adminRequest('session', signal)
         if (signal.aborted || bar) return
-        login.textContent = 'Website admin'
         const url = new URL(location.href)
         if (url.searchParams.get('edit') === '1') {
           url.searchParams.delete('edit')
@@ -42,7 +37,6 @@ export async function editor({ page, signal, render, targets, draft, register, o
         button(bar, 'Edit page', () => render(page))
         button(bar, 'Edit navigation & footer', () => render('site-shared'))
       } catch {
-        login.textContent = 'Admin sign in'
         bar?.remove()
         bar = null
       }
