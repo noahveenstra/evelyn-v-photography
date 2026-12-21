@@ -78,7 +78,7 @@ function preparePage() {
   if (!printObserver) return
   printObserver.disconnect()
   if (reduced.matches) return
-  for (const print of document.querySelectorAll('.cover a, .pair .loose-print, .albums a, .keepsake, .stamp, .spread .loose-print, .index a, .wedding-study > img, .strip button, .story .loose-print')) {
+  for (const print of document.querySelectorAll('.cover a, .pair .loose-print, .albums a, .keepsake, .stamp, .spread .loose-print, .index a, .strip button, .story .loose-print')) {
     if (print.classList.contains('placed')) continue
     // Reserve the layout immediately, before cached or deferred photos can paint.
     print.classList.add('awaiting-print')
@@ -457,3 +457,77 @@ function initReplies(){
 document.addEventListener('pagechange',initReplies)
 
 initReplies()
+
+let investmentCleanup
+function initInvestmentParallax() {
+  investmentCleanup?.()
+  investmentCleanup = null
+  const section = document.querySelector('.investment')
+  const copy = section?.querySelector('.investment-copy')
+  const study = section?.querySelector('.wedding-study')
+  const track = section?.querySelector('.wedding-photo-track')
+  if (!section || !copy || !study || !track) return
+  const mobile = matchMedia('(max-width: 800px)')
+  let frame = 0
+  const apply = () => {
+    frame = 0
+    const active = !reduced.matches && !mobile.matches &&
+      (Boolean(copy.querySelector('.cms-packages article')) || getComputedStyle(copy).position === 'static')
+    if (!active) {
+      copy.style.transform = ''
+      track.style.transform = ''
+      return
+    }
+    const copyHeight = copy.offsetHeight
+    const trackHeight = track.offsetHeight
+    const delta = copyHeight - trackHeight
+    if (Math.abs(delta) < 1) {
+      copy.style.transform = ''
+      track.style.transform = ''
+      return
+    }
+    const rowHeight = Math.max(copyHeight, trackHeight)
+    const headerHeight = document.querySelector('.masthead')?.offsetHeight || 0
+    const sectionTop = section.getBoundingClientRect().top + window.scrollY
+    const rowTop = study.getBoundingClientRect().top + window.scrollY
+    const startY = Math.max(0, sectionTop - headerHeight)
+    const endY = rowTop + rowHeight - window.innerHeight
+    const progress = endY > startY
+      ? Math.max(0, Math.min(1, (window.scrollY - startY) / (endY - startY)))
+      : 0
+    if (delta > 0) {
+      copy.style.transform = ''
+      track.style.transform = `translate3d(0, ${(delta * progress).toFixed(2)}px, 0)`
+    } else {
+      track.style.transform = ''
+      copy.style.transform = `translate3d(0, ${(-delta * progress).toFixed(2)}px, 0)`
+    }
+  }
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(apply)
+  }
+  const observer = 'ResizeObserver' in window ? new ResizeObserver(schedule) : null
+  observer?.observe(copy)
+  observer?.observe(track)
+  const onLoad = event => { if (event.target?.tagName === 'IMG') schedule() }
+  track.addEventListener('load', onLoad, true)
+  window.addEventListener('scroll', schedule, { passive: true })
+  window.addEventListener('resize', schedule)
+  reduced.addEventListener('change', schedule)
+  mobile.addEventListener('change', schedule)
+  apply()
+  investmentCleanup = () => {
+    cancelAnimationFrame(frame)
+    frame = 0
+    observer?.disconnect()
+    track.removeEventListener('load', onLoad, true)
+    window.removeEventListener('scroll', schedule)
+    window.removeEventListener('resize', schedule)
+    reduced.removeEventListener('change', schedule)
+    mobile.removeEventListener('change', schedule)
+    copy.style.transform = ''
+    track.style.transform = ''
+  }
+}
+document.addEventListener('pagechange', initInvestmentParallax)
+initInvestmentParallax()
