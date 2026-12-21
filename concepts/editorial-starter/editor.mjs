@@ -193,7 +193,7 @@ export async function editor({ page, signal, render, targets, draft, register, o
     for (const field of fields) {
       const { source, key, label, update, image } = field
       if (image) {
-        const trigger = button(panel, 'Choose photo', () => choose(target, field, fields, trigger))
+        const trigger = button(panel, 'Replace photo', () => choose(target, field, fields, trigger))
         continue
       }
       const wrapper = element(panel, 'label', label)
