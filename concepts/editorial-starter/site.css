@@ -749,13 +749,15 @@ summary::after {
 .wedding-study img { box-shadow: var(--print-shadow); }
 .wedding-study span { display: inline-block; margin-top: 1rem; text-decoration: underline; }
 .wedding-photo-track { padding-top: 4vw; display: grid; gap: clamp(4.5rem, 8vw, 9.5rem); will-change: transform; }
-.wedding-photo-track > :nth-child(4n + 1) { width: 66%; justify-self: end; margin-right: 4%; transform: rotate(-1.2deg); }
-.wedding-photo-track > :nth-child(4n + 2) { width: 44%; justify-self: start; margin-left: 2%; transform: rotate(1.5deg); }
-.wedding-photo-track > :nth-child(4n + 3) { width: 85%; justify-self: end; transform: rotate(-.8deg); }
-.wedding-photo-track > :nth-child(4n + 4) { width: 58%; justify-self: start; margin-left: 8%; transform: rotate(1.2deg); }
-.wedding-photo-track > a { width: 85%; justify-self: end; margin-inline: 0; text-align: right; }
-.wedding-photo-track > a:nth-child(n) { transform: none; }
-.wedding-photo-track > a img { transform: rotate(-.8deg); }
+.wedding-photo-track > :nth-child(4n + 1) { width: 66%; justify-self: end; margin-right: 4%; text-align: right; }
+.wedding-photo-track > :nth-child(4n + 2) { width: 44%; justify-self: start; margin-left: 2%; text-align: left; }
+.wedding-photo-track > :nth-child(4n + 3) { width: 85%; justify-self: end; text-align: right; }
+.wedding-photo-track > :nth-child(4n + 4) { width: 58%; justify-self: start; margin-left: 8%; text-align: left; }
+.wedding-photo-track > :nth-child(4n + 1):is(img), .wedding-photo-track > :nth-child(4n + 1) > img { transform: rotate(-1.2deg); }
+.wedding-photo-track > :nth-child(4n + 2):is(img), .wedding-photo-track > :nth-child(4n + 2) > img { transform: rotate(1.5deg); }
+.wedding-photo-track > :nth-child(4n + 3):is(img), .wedding-photo-track > :nth-child(4n + 3) > img { transform: rotate(-.8deg); }
+.wedding-photo-track > :nth-child(4n + 4):is(img), .wedding-photo-track > :nth-child(4n + 4) > img { transform: rotate(1.2deg); }
+.wedding-photo-track > a { display: block; text-decoration: none; }
 .practical h2 i { margin-left: 21%; font-size: 1em; }
 .practical > div { padding-top: 5vw; }
 .practical h3:not(:first-child) { margin-top: 5rem; }
@@ -795,11 +797,10 @@ summary::after {
   .investment-copy a { margin-left: 0; }
   .wedding-study { padding-top: 4rem; }
   .wedding-photo-track { display: grid; grid-template-columns: 35% 57%; gap: 4.5rem 8%; padding-top: 0; transform: none !important; }
-  .wedding-photo-track > :nth-child(n) { width: 100%; margin: 0; justify-self: stretch; grid-column: 1 / -1; transform: none; }
-  .wedding-photo-track:has(> img:nth-child(2)) > img:first-child { grid-column: auto; grid-area: 1/2; }
-  .wedding-photo-track:has(> img:nth-child(2)) > img:nth-child(2) { grid-column: auto; grid-area: 1/1; margin-top: 74%; }
-  .wedding-photo-track > a { text-align: left; }
-  .wedding-photo-track > a img { transform: none; }
+  .wedding-photo-track > :nth-child(n) { width: 100%; margin: 0; justify-self: stretch; grid-column: 1 / -1; text-align: left; transform: none; }
+  .wedding-photo-track > :nth-child(n) > img { transform: none; }
+  .wedding-photo-track:has(> :nth-child(3)) > :first-child { grid-column: auto; grid-area: 1/2; }
+  .wedding-photo-track:has(> :nth-child(3)) > :nth-child(2) { grid-column: auto; grid-area: 1/1; margin-top: 74%; }
   .practical > div { padding-top: 0; }
   .spread-lead h1 i, .spread-lead h2 i { margin-left: 10%; }
   .albums nav a:nth-child(odd), .prints button:nth-child(even) { align-self: start; text-align: left; }

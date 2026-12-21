@@ -136,26 +136,25 @@ export function renderSite(root, route, snapshots, editing) {
           link.before(list)
         }
         const track = group.element.querySelector('.wedding-photo-track')
-        const albumLink = track?.querySelector('a')
-        if (track && albumLink && section.photos.length) {
+        if (track && section.photos.length) {
+          const initialLink = track.querySelector('a')
+          if (initialLink) {
+            targets.delete(initialLink)
+            const initialSpan = initialLink.querySelector('span')
+            if (initialSpan) targets.delete(initialSpan)
+          }
           group.photos.forEach(img => {
             const src = img.getAttribute('src')
             if (src?.startsWith('/images/')) img.dataset.staticPhoto = 'static:' + src.slice(8)
           })
           const count = section.photos.length
           if (count < group.photos.length) {
-            for (const img of group.photos.slice(count)) img.remove()
+            for (const img of group.photos.slice(count)) targets.delete(img)
             group.photos.length = count
-            const last = group.photos[count - 1]
-            if (last.parentNode !== albumLink) albumLink.prepend(last)
           } else if (count > group.photos.length) {
-            const previousLast = group.photos[group.photos.length - 1]
-            if (previousLast.parentNode === albumLink) albumLink.before(previousLast)
             for (let i = group.photos.length; i < count; i++) {
-              const img = make(track, 'img')
+              const img = root.ownerDocument.createElement('img')
               img.loading = 'lazy'
-              if (i === count - 1) albumLink.prepend(img)
-              else albumLink.before(img)
               const label = 'Photo description ' + (i + 1)
               const describe = value => { img.alt = value }
               describe(section.values[label] || '')
@@ -163,6 +162,25 @@ export function renderSite(root, route, snapshots, editing) {
               group.photos.push(img)
             }
           }
+          track.replaceChildren()
+          group.photos.forEach((img, i) => {
+            const linkKey = 'Photo link ' + (i + 1)
+            const textKey = 'Photo link text ' + (i + 1)
+            const href = (Object.hasOwn(section.values, linkKey)
+              ? section.values[linkKey]
+              : i === 2 ? (section.values['Destination 2'] || '') : '').trim()
+            const textLabel = Object.hasOwn(section.values, textKey)
+              ? section.values[textKey]
+              : i === 2 ? (section.values['Link text 2'] || '') : ''
+            if (href && safeLink(href)) {
+              const anchor = make(track, 'a')
+              anchor.setAttribute('href', href)
+              anchor.append(img)
+              if (textLabel.trim()) make(anchor, 'span', textLabel)
+            } else {
+              track.append(img)
+            }
+          })
         }
       }
       if (section.id === 'album') {

@@ -31,6 +31,13 @@ export function validLayout(section: Record<string, unknown>, template: Layout) 
   const expected = { ...template.values }
   if (template.id === 'investment' && values && typeof values === 'object') {
     for (const key of ['hours', 'inclusions']) if (Object.hasOwn(values, key)) expected[key] = ''
+    const slotLimit = Array.isArray(photos) ? Math.min(maxPhotos, Math.max(template.photos.length, photos.length)) : template.photos.length
+    for (let i = 1; i <= slotLimit; i++) {
+      for (const prefix of ['Photo link ', 'Photo link text ']) {
+        const key = prefix + i
+        if (Object.hasOwn(values, key)) expected[key] = ''
+      }
+    }
   }
   if (maxPhotos && Array.isArray(photos)) {
     if (!photos.length || photos.length > maxPhotos) return false
@@ -48,8 +55,11 @@ export function validLayout(section: Record<string, unknown>, template: Layout) 
     const value = (values as Record<string, unknown>)[label]
     if (typeof value !== 'string' || value.length > 8000) return false
     if (label.startsWith('Form label ')) return !!value.trim() && initial.endsWith('*') === value.trim().endsWith('*')
-    if (!label.startsWith('Destination ')) return true
-    if (!value || value.length > 1024 || /[\\\s\x00-\x1f\x7f]/.test(value)) return false
+    if (label.startsWith('Photo link text ')) return value.length <= 240
+    if (!label.startsWith('Destination ') && !label.startsWith('Photo link ')) return true
+    const optionalLink = template.id === 'investment' && (label === 'Destination 2' || label.startsWith('Photo link '))
+    if (!value) return optionalLink
+    if (value.length > 1024 || /[\\\s\x00-\x1f\x7f]/.test(value)) return false
     if (/^(?:\/(?!\/)|#[\w-]+$)/.test(value)) return true
     if (!/^https:\/\//.test(value)) return false
     try {

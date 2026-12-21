@@ -29,7 +29,9 @@ export function workspace(origin: string, packages: boolean) {
 #preview img { display:block; width:100%; height:auto }
 #preview a { display:block; margin-top:2rem }
 #preview .study-preview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid }
+#preview .study-preview figure { margin:0 }
 #preview .study-preview img { aspect-ratio:4/5; object-fit:cover }
+#preview .study-preview figcaption { font-size:.82rem; margin-top:.35rem; text-decoration:underline }
 .prints { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem 10%; align-items:center }
 .prints img:is(:nth-child(2),:nth-child(5)) { width:74%; justify-self:center }
 .prints img:nth-child(3) { width:76% }
@@ -200,7 +202,15 @@ function field(parent,title,owner,key,max,multi=false){
 }
 function photoList(d){
   const s=block(d)
-  return s.photos.map((id,i)=>({id:id||placements[page][i],alt:s.values['Photo description '+(i+1)]}))
+  return s.photos.map((id,i)=>{
+    const item={id:id||placements[page][i],alt:s.values['Photo description '+(i+1)]}
+    if(packages){
+      const lk='Photo link '+(i+1), tk='Photo link text '+(i+1)
+      item.link=Object.hasOwn(s.values,lk)?s.values[lk]:i===2?(s.values['Destination 2']||''):''
+      item.linkText=Object.hasOwn(s.values,tk)?s.values[tk]:i===2?(s.values['Link text 2']||''):''
+    }
+    return item
+  })
 }
 function replace(items){
   const s=block(doc)
@@ -209,11 +219,24 @@ function replace(items){
     const key='Photo description '+i
     if(i>items.length){
       if(i>placements[page].length)delete s.values[key]
+      if(packages){delete s.values['Photo link '+i];delete s.values['Photo link text '+i]}
       continue
     }
     const alt=items[i-1].alt
     s.values[key]=alt
+    if(packages){
+      const href=(items[i-1].link||'').trim()
+      const label=items[i-1].linkText||''
+      if(href||i===3)s.values['Photo link '+i]=href
+      else delete s.values['Photo link '+i]
+      if(label||i===3)s.values['Photo link text '+i]=label
+      else delete s.values['Photo link text '+i]
+    }
     if(!covers&&!packages&&i<=placements[page].length)s.values['Accessible name '+i]='Enlarge photograph: '+alt
+  }
+  if(packages){
+    s.values['Destination 2']=(items[2]?.link||'').trim()
+    s.values['Link text 2']=items[2]?.linkText||''
   }
 }
 function preview(){
@@ -248,7 +271,11 @@ function preview(){
     const study=photoList(d)
     if(!hidden&&study.length){
       const grid=add(box,'div',undefined,'study-preview')
-      for(const {id,alt} of study)image(grid,id,alt)
+      for(const {id,alt,link:href,linkText} of study){
+        const fig=add(grid,'figure')
+        image(fig,id,alt)
+        if(href)add(fig,'figcaption',linkText||href)
+      }
     }
     el('proof').scrollTop=oldScroll
     return
@@ -280,7 +307,8 @@ async function choose(index){
   el('originals').replaceChildren()
   function option(parent,id,alt){
     const b=action(parent,'',()=>{
-      items[index]={id,alt}
+      const prev=items[index]
+      items[index]=packages?{id,alt,link:prev?.link||'',linkText:prev?.linkText||''}:{id,alt}
       el('picker').close()
       edit(()=>replace(items))
     })
@@ -354,10 +382,11 @@ function render(){
     const study=add(panel,'fieldset',undefined,'stack')
     const studyPhotos=photoList(doc)
     add(study,'legend','Right-side photos ('+studyPhotos.length+')')
-    studyPhotos.forEach(({id,alt},i)=>{
+    studyPhotos.forEach((item,i)=>{
+      const {id,alt}=item
       const row=add(study,'div',undefined,'shot')
       image(row,id,alt)
-      const info=add(row,'div')
+      const info=add(row,'div',undefined,'stack')
       add(info,'h3','Photo '+(i+1))
       add(info,'small',alt)
       const buttons=add(info,'div',undefined,'actions')
@@ -367,6 +396,20 @@ function render(){
         b.setAttribute('aria-label','Move photo '+(i+1)+(offset<0?' earlier':' later'))
       }
       action(buttons,'Remove',()=>edit(()=>{studyPhotos.splice(i,1);replace(studyPhotos)}),studyPhotos.length<=1)
+      const urlInput=add(add(info,'label','Link URL (optional)'),'input')
+      urlInput.value=item.link||''
+      urlInput.maxLength=1024
+      urlInput.placeholder='/portfolio/weddings/ or https://…'
+      let recUrl=true
+      urlInput.oninput=()=>{if(recUrl)history.push(structuredClone(doc));recUrl=false;item.link=urlInput.value;replace(studyPhotos);changed()}
+      urlInput.onblur=()=>recUrl=true
+      const textInput=add(add(info,'label','Link label (optional)'),'input')
+      textInput.value=item.linkText||''
+      textInput.maxLength=240
+      textInput.placeholder='see the wedding album →'
+      let recText=true
+      textInput.oninput=()=>{if(recText)history.push(structuredClone(doc));recText=false;item.linkText=textInput.value;replace(studyPhotos);changed()}
+      textInput.onblur=()=>recText=true
     })
     if(studyPhotos.length<maxPhotos)action(study,'Add photo',()=>choose(studyPhotos.length)).id='addInvestmentPhoto'
     else add(study,'p','This page has all twelve right-side photos. Replace or remove one to change the selection.')
@@ -446,7 +489,7 @@ async function start(){
     if(!['investment','process-practical'].includes(s.id))return s
     const values={...s.values}
     for(const key of s.id==='investment'?['Heading 2','Heading 3','Text 1','hours','inclusions']:['Heading 3','Text 1'])delete values[key]
-    if(s.id==='investment')for(const key of Object.keys(values))if(key.startsWith('Photo description '))delete values[key]
+    if(s.id==='investment')for(const key of Object.keys(values))if(key.startsWith('Photo description ')||key.startsWith('Photo link ')||key==='Destination 2'||key==='Link text 2')delete values[key]
     return s.id==='investment'?{...s,photos:[],values}:{...s,values}
   }))
   let otherEdits=outside(doc)!==outside(published)
