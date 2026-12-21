@@ -123,46 +123,87 @@ export async function editor({ page, signal, render, targets, draft, register, o
   const investmentTrack = investmentSection ? document.querySelector('.wedding-photo-track') : null
   const investmentDefaults = ['static:vows.jpg', 'static:wave.jpg', 'static:table.jpg']
   const investmentMaxPhotos = 12
+  const safePhotoLink = value => /^(?:\/(?!\/)|#[\w-]+$|https:\/\/)/.test(value) && !/[\\\s\x00-\x1f\x7f]/.test(value)
   let addPhotoButton
-  const syncInvestmentTrack = () => {
-    if (!investmentSection || !investmentTrack) return
-    const albumLink = investmentTrack.querySelector('a')
-    if (!albumLink) return
-    const imgs = [...investmentTrack.querySelectorAll('img')]
-    const last = imgs[imgs.length - 1]
-    for (const img of imgs) {
-      if (img === last) {
-        if (img.parentNode !== albumLink) albumLink.prepend(img)
-      } else {
-        albumLink.before(img)
-      }
-    }
-    imgs.forEach((img, index) => {
-      const label = 'Photo description ' + (index + 1)
-      img.alt = investmentSection.values[label] || ''
-      img.dataset.editable = ''
-      if (img.tabIndex < 0) img.tabIndex = 0
-      targets.set(img, [
-        { source: investmentSection.values, key: label, label, update: value => { img.alt = value }, image: false },
-        { source: investmentSection.photos, key: index, label: 'Photograph', update: () => {}, image: 'layout' },
-      ])
-    })
-    if (addPhotoButton) addPhotoButton.disabled = investmentSection.photos.length >= investmentMaxPhotos
-  }
+  const getInvestmentLink = index => Object.hasOwn(investmentSection.values, 'Photo link ' + (index + 1))
+    ? investmentSection.values['Photo link ' + (index + 1)]
+    : index === 2 ? (investmentSection.values['Destination 2'] || '') : ''
+  const getInvestmentLinkText = index => Object.hasOwn(investmentSection.values, 'Photo link text ' + (index + 1))
+    ? investmentSection.values['Photo link text ' + (index + 1)]
+    : index === 2 ? (investmentSection.values['Link text 2'] || '') : ''
   const resolveInvestmentPhotos = () => {
     if (!investmentSection) return
     investmentSection.photos = investmentSection.photos.map((id, index) => id || investmentDefaults[index])
   }
-  const writeInvestmentDescriptions = descriptions => {
+  const writeInvestmentPhotoMeta = (descriptions, links, linkTexts) => {
     if (!investmentSection) return
     for (let i = 1; i <= investmentMaxPhotos; i++) {
-      const key = 'Photo description ' + i
+      const descKey = 'Photo description ' + i
+      const linkKey = 'Photo link ' + i
+      const textKey = 'Photo link text ' + i
       if (i > descriptions.length) {
-        if (i > investmentDefaults.length) delete investmentSection.values[key]
+        if (i > investmentDefaults.length) delete investmentSection.values[descKey]
+        delete investmentSection.values[linkKey]
+        delete investmentSection.values[textKey]
         continue
       }
-      investmentSection.values[key] = descriptions[i - 1] ?? ''
+      investmentSection.values[descKey] = descriptions[i - 1] ?? ''
+      const href = links[i - 1] ?? ''
+      const label = linkTexts[i - 1] ?? ''
+      if (href || i === 3) investmentSection.values[linkKey] = href
+      else delete investmentSection.values[linkKey]
+      if (label || i === 3) investmentSection.values[textKey] = label
+      else delete investmentSection.values[textKey]
     }
+    investmentSection.values['Destination 2'] = links[2] ?? ''
+    investmentSection.values['Link text 2'] = linkTexts[2] ?? ''
+  }
+  const syncInvestmentSlotNode = (img, index) => {
+    const href = (getInvestmentLink(index) || '').trim()
+    const label = getInvestmentLinkText(index) || ''
+    const currentAnchor = img.parentElement?.matches('a') ? img.parentElement : null
+    if (href && safePhotoLink(href)) {
+      let anchor = currentAnchor
+      if (!anchor) {
+        anchor = document.createElement('a')
+        img.replaceWith(anchor)
+        anchor.append(img)
+      }
+      anchor.setAttribute('href', href)
+      let span = anchor.querySelector('span')
+      if (label.trim()) {
+        if (!span) span = element(anchor, 'span')
+        span.textContent = label
+      } else span?.remove()
+    } else if (currentAnchor) {
+      currentAnchor.replaceWith(img)
+    }
+  }
+  const syncInvestmentTrack = orderedImgs => {
+    if (!investmentSection || !investmentTrack) return
+    const imgs = orderedImgs || [...investmentTrack.querySelectorAll('img')]
+    investmentTrack.replaceChildren()
+    imgs.forEach((img, index) => {
+      const descLabel = 'Photo description ' + (index + 1)
+      img.alt = investmentSection.values[descLabel] || ''
+      img.dataset.editable = ''
+      if (img.tabIndex < 0) img.tabIndex = 0
+      const href = (getInvestmentLink(index) || '').trim()
+      const textLabel = getInvestmentLinkText(index) || ''
+      if (href && safePhotoLink(href)) {
+        const anchor = element(investmentTrack, 'a')
+        anchor.setAttribute('href', href)
+        anchor.append(img)
+        if (textLabel.trim()) element(anchor, 'span', textLabel)
+      } else {
+        investmentTrack.append(img)
+      }
+      targets.set(img, [
+        { source: investmentSection.values, key: descLabel, label: descLabel, update: value => { img.alt = value }, image: false },
+        { source: investmentSection.photos, key: index, label: 'Photograph', update: () => {}, image: 'layout' },
+      ])
+    })
+    if (addPhotoButton) addPhotoButton.disabled = investmentSection.photos.length >= investmentMaxPhotos
   }
   const openAddInvestmentPhoto = async () => {
     if (!investmentSection || !investmentTrack || busy || investmentSection.photos.length >= investmentMaxPhotos) return
@@ -195,15 +236,20 @@ export async function editor({ page, signal, render, targets, draft, register, o
             const blob = await load(id, 1280)
             if (!pick.isConnected || busy || investmentSection.photos.length >= investmentMaxPhotos) return
             resolveInvestmentPhotos()
+            const imgs = [...investmentTrack.querySelectorAll('img')]
             const descriptions = investmentSection.photos.map((_, i) => investmentSection.values['Photo description ' + (i + 1)] || '')
+            const links = investmentSection.photos.map((_, i) => getInvestmentLink(i))
+            const linkTexts = investmentSection.photos.map((_, i) => getInvestmentLinkText(i))
             investmentSection.photos.push(id)
             descriptions.push(alt || '')
-            writeInvestmentDescriptions(descriptions)
+            links.push('')
+            linkTexts.push('')
+            writeInvestmentPhotoMeta(descriptions, links, linkTexts)
             const img = document.createElement('img')
             img.src = register(blob)
             img.alt = alt || ''
-            investmentTrack.append(img)
-            syncInvestmentTrack()
+            imgs.push(img)
+            syncInvestmentTrack(imgs)
             changed()
             select(img)
           } catch (error) { status.textContent = error.message }
@@ -311,14 +357,16 @@ export async function editor({ page, signal, render, targets, draft, register, o
             if (next < 0 || next >= investmentSection.photos.length) return
             resolveInvestmentPhotos()
             const descriptions = investmentSection.photos.map((_, i) => investmentSection.values['Photo description ' + (i + 1)] || '')
+            const links = investmentSection.photos.map((_, i) => getInvestmentLink(i))
+            const linkTexts = investmentSection.photos.map((_, i) => getInvestmentLinkText(i))
             investmentSection.photos.splice(next, 0, ...investmentSection.photos.splice(key, 1))
             descriptions.splice(next, 0, ...descriptions.splice(key, 1))
-            writeInvestmentDescriptions(descriptions)
+            links.splice(next, 0, ...links.splice(key, 1))
+            linkTexts.splice(next, 0, ...linkTexts.splice(key, 1))
+            writeInvestmentPhotoMeta(descriptions, links, linkTexts)
             const moved = imgs[key]
-            const sibling = imgs[next]
-            if (offset < 0) sibling.before(moved)
-            else sibling.after(moved)
-            syncInvestmentTrack()
+            imgs.splice(next, 0, ...imgs.splice(key, 1))
+            syncInvestmentTrack(imgs)
             changed()
             select(moved)
           }
@@ -328,15 +376,43 @@ export async function editor({ page, signal, render, targets, draft, register, o
             button(panel, 'Remove photo', () => {
               resolveInvestmentPhotos()
               const descriptions = investmentSection.photos.map((_, i) => investmentSection.values['Photo description ' + (i + 1)] || '')
+              const links = investmentSection.photos.map((_, i) => getInvestmentLink(i))
+              const linkTexts = investmentSection.photos.map((_, i) => getInvestmentLinkText(i))
               investmentSection.photos.splice(key, 1)
               descriptions.splice(key, 1)
-              writeInvestmentDescriptions(descriptions)
+              links.splice(key, 1)
+              linkTexts.splice(key, 1)
+              writeInvestmentPhotoMeta(descriptions, links, linkTexts)
               targets.delete(imageTarget)
-              imageTarget.remove()
-              syncInvestmentTrack()
+              imgs.splice(key, 1)
+              syncInvestmentTrack(imgs)
               changed()
               close()
             })
+          }
+          const linkWrap = element(panel, 'label', 'Link URL (optional)')
+          const linkInput = element(linkWrap, 'input')
+          linkInput.placeholder = '/portfolio/weddings/ or https://…'
+          linkInput.value = getInvestmentLink(key)
+          linkInput.oninput = () => {
+            const val = linkInput.value.trim()
+            if (val || key === 2) investmentSection.values['Photo link ' + (key + 1)] = val
+            else delete investmentSection.values['Photo link ' + (key + 1)]
+            if (key === 2) investmentSection.values['Destination 2'] = val
+            syncInvestmentSlotNode(imageTarget, key)
+            changed()
+          }
+          const labelWrap = element(panel, 'label', 'Link label (optional)')
+          const labelInput = element(labelWrap, 'input')
+          labelInput.placeholder = 'see the wedding album →'
+          labelInput.value = getInvestmentLinkText(key)
+          labelInput.oninput = () => {
+            const val = labelInput.value
+            if (val || key === 2) investmentSection.values['Photo link text ' + (key + 1)] = val
+            else delete investmentSection.values['Photo link text ' + (key + 1)]
+            if (key === 2) investmentSection.values['Link text 2'] = val
+            syncInvestmentSlotNode(imageTarget, key)
+            changed()
           }
         }
         continue
@@ -372,6 +448,16 @@ export async function editor({ page, signal, render, targets, draft, register, o
   if (form) for (const control of form.elements) if (control.tagName !== 'FIELDSET') control.disabled = true
   document.addEventListener('click', event => {
     if (bar.contains(event.target) || panel.contains(event.target)) return
+    const studyAnchor = investmentTrack && event.target.closest('.wedding-photo-track a')
+    if (studyAnchor) {
+      const studyImg = studyAnchor.querySelector('img[data-editable]')
+      if (studyImg && targets.has(studyImg)) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        select(studyImg)
+        return
+      }
+    }
     const target = event.target.closest('[data-editable]')
     if (target) {
       const image = target.matches('img') ? target : target.closest('a')?.querySelector('img[data-editable]')
