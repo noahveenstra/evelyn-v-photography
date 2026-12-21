@@ -190,10 +190,21 @@ export async function editor({ page, signal, render, targets, draft, register, o
     const fields = [...targets.get(target)]
     const link = target.closest('a,button')
     if (link && link !== target && targets.has(link)) fields.push(...targets.get(link))
+    // Selecting a linked image may resolve to its anchor in the hit area.
+    // Include nested image controls so link and photo stay independently editable.
+    if (target.matches('a')) {
+      for (const image of target.querySelectorAll('img')) {
+        for (const field of targets.get(image) || []) {
+          if (field.image && !fields.some(item => item.image && item.source === field.source && item.key === field.key)) {
+            fields.push({ ...field, target: image })
+          }
+        }
+      }
+    }
     for (const field of fields) {
       const { source, key, label, update, image } = field
       if (image) {
-        const trigger = button(panel, 'Replace photo', () => choose(target, field, fields, trigger))
+        const trigger = button(panel, 'Replace photo', () => choose(field.target || target, field, fields, trigger))
         continue
       }
       const wrapper = element(panel, 'label', label)
@@ -228,6 +239,17 @@ export async function editor({ page, signal, render, targets, draft, register, o
   document.addEventListener('click', event => {
     if (bar.contains(event.target) || panel.contains(event.target)) return
     const target = event.target.closest('[data-editable]')
+    if (target) {
+      const image = target.matches('img') ? target : target.closest('a')?.querySelector('img[data-editable]')
+      const box = image?.getBoundingClientRect()
+      if (box && event.clientX >= box.left && event.clientX <= box.right &&
+          event.clientY >= box.top && event.clientY <= box.bottom && targets.has(image)) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        select(image)
+        return
+      }
+    }
     if (target?.isContentEditable) {
       if (selected) close()
       target.focus({ preventScroll:true })
