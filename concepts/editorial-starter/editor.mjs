@@ -117,6 +117,110 @@ export async function editor({ page, signal, render, targets, draft, register, o
   const publish = button(bar, draft.id === 'site-shared' ? 'Publish site links' : 'Publish page', () => persist(true))
   save.disabled = true
   publish.disabled = !draft.dirty
+  const investmentSection = draft.id === 'site-investment'
+    ? draft.document.sections.find(s => s.id === 'investment')
+    : null
+  const investmentTrack = investmentSection ? document.querySelector('.wedding-photo-track') : null
+  const investmentDefaults = ['static:vows.jpg', 'static:wave.jpg', 'static:table.jpg']
+  const investmentMaxPhotos = 12
+  let addPhotoButton
+  const syncInvestmentTrack = () => {
+    if (!investmentSection || !investmentTrack) return
+    const albumLink = investmentTrack.querySelector('a')
+    if (!albumLink) return
+    const imgs = [...investmentTrack.querySelectorAll('img')]
+    const last = imgs[imgs.length - 1]
+    for (const img of imgs) {
+      if (img === last) {
+        if (img.parentNode !== albumLink) albumLink.prepend(img)
+      } else {
+        albumLink.before(img)
+      }
+    }
+    imgs.forEach((img, index) => {
+      const label = 'Photo description ' + (index + 1)
+      img.alt = investmentSection.values[label] || ''
+      img.dataset.editable = ''
+      if (img.tabIndex < 0) img.tabIndex = 0
+      targets.set(img, [
+        { source: investmentSection.values, key: label, label, update: value => { img.alt = value }, image: false },
+        { source: investmentSection.photos, key: index, label: 'Photograph', update: () => {}, image: 'layout' },
+      ])
+    })
+    if (addPhotoButton) addPhotoButton.disabled = investmentSection.photos.length >= investmentMaxPhotos
+  }
+  const resolveInvestmentPhotos = () => {
+    if (!investmentSection) return
+    investmentSection.photos = investmentSection.photos.map((id, index) => id || investmentDefaults[index])
+  }
+  const writeInvestmentDescriptions = descriptions => {
+    if (!investmentSection) return
+    for (let i = 1; i <= investmentMaxPhotos; i++) {
+      const key = 'Photo description ' + i
+      if (i > descriptions.length) {
+        if (i > investmentDefaults.length) delete investmentSection.values[key]
+        continue
+      }
+      investmentSection.values[key] = descriptions[i - 1] ?? ''
+    }
+  }
+  const openAddInvestmentPhoto = async () => {
+    if (!investmentSection || !investmentTrack || busy || investmentSection.photos.length >= investmentMaxPhotos) return
+    close()
+    panel.hidden = false
+    panel.classList.remove('left')
+    const heading = element(panel, 'p', 'Choose a photo to add to the right column')
+    heading.style.marginBottom = '.75rem'
+    const cancel = button(panel, 'Cancel', close)
+    try {
+      const photos = await adminRequest('photos', signal)
+      const load = (id, width) => /^static:[\w-]+\.(jpg|webp)$/.test(id)
+        ? original(id.slice(7)) : adminRequest('photos/' + id + '/' + width, signal)
+      if (!cancel.isConnected) return
+      const grid = element(panel, 'div')
+      grid.className = 'edit-photos'
+      if (!photos.length) element(grid, 'p', 'No approved photos yet. Approve one in the photo library first.')
+      const observer = new IntersectionObserver(entries => {
+        for (const { target: thumb, isIntersecting } of entries) if (isIntersecting) {
+          observer.unobserve(thumb)
+          load(thumb.dataset.photo, 320)
+            .then(blob => { if (thumb.isConnected) thumb.src = register(blob) })
+            .catch(() => { thumb.alt = 'Photo unavailable' })
+        }
+      })
+      signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+      for (const { id, alt } of photos) {
+        const pick = button(grid, '', async () => {
+          try {
+            const blob = await load(id, 1280)
+            if (!pick.isConnected || busy || investmentSection.photos.length >= investmentMaxPhotos) return
+            resolveInvestmentPhotos()
+            const descriptions = investmentSection.photos.map((_, i) => investmentSection.values['Photo description ' + (i + 1)] || '')
+            investmentSection.photos.push(id)
+            descriptions.push(alt || '')
+            writeInvestmentDescriptions(descriptions)
+            const img = document.createElement('img')
+            img.src = register(blob)
+            img.alt = alt || ''
+            investmentTrack.append(img)
+            syncInvestmentTrack()
+            changed()
+            select(img)
+          } catch (error) { status.textContent = error.message }
+        })
+        const thumb = element(pick, 'img')
+        thumb.dataset.photo = id
+        thumb.alt = alt || 'Choose this photograph'
+        observer.observe(thumb)
+      }
+      panel.scrollTop = 0
+      panel.querySelector('button')?.focus({ preventScroll: true })
+    } catch (error) { status.textContent = error.message }
+  }
+  if (investmentSection && investmentTrack) {
+    addPhotoButton = button(bar, 'Add photo', openAddInvestmentPhoto)
+    addPhotoButton.disabled = investmentSection.photos.length >= investmentMaxPhotos
+  }
   button(bar, 'Exit', () => {
     if (!dirty || confirm('Leave without saving your latest changes?')) render()
   })
@@ -198,7 +302,43 @@ export async function editor({ page, signal, render, targets, draft, register, o
     for (const field of fields) {
       const { source, key, label, update, image } = field
       if (image) {
-        const trigger = button(panel, 'Replace photo', () => choose(field.target || target, field, fields, trigger))
+        const imageTarget = field.target || target
+        const trigger = button(panel, 'Replace photo', () => choose(imageTarget, field, fields, trigger))
+        if (investmentSection && investmentTrack && source === investmentSection.photos && typeof key === 'number') {
+          const imgs = [...investmentTrack.querySelectorAll('img')]
+          const movePhoto = offset => {
+            const next = key + offset
+            if (next < 0 || next >= investmentSection.photos.length) return
+            resolveInvestmentPhotos()
+            const descriptions = investmentSection.photos.map((_, i) => investmentSection.values['Photo description ' + (i + 1)] || '')
+            investmentSection.photos.splice(next, 0, ...investmentSection.photos.splice(key, 1))
+            descriptions.splice(next, 0, ...descriptions.splice(key, 1))
+            writeInvestmentDescriptions(descriptions)
+            const moved = imgs[key]
+            const sibling = imgs[next]
+            if (offset < 0) sibling.before(moved)
+            else sibling.after(moved)
+            syncInvestmentTrack()
+            changed()
+            select(moved)
+          }
+          if (key > 0) button(panel, 'Move up', () => movePhoto(-1))
+          if (key < investmentSection.photos.length - 1) button(panel, 'Move down', () => movePhoto(1))
+          if (investmentSection.photos.length > 1) {
+            button(panel, 'Remove photo', () => {
+              resolveInvestmentPhotos()
+              const descriptions = investmentSection.photos.map((_, i) => investmentSection.values['Photo description ' + (i + 1)] || '')
+              investmentSection.photos.splice(key, 1)
+              descriptions.splice(key, 1)
+              writeInvestmentDescriptions(descriptions)
+              targets.delete(imageTarget)
+              imageTarget.remove()
+              syncInvestmentTrack()
+              changed()
+              close()
+            })
+          }
+        }
         continue
       }
       const wrapper = element(panel, 'label', label)

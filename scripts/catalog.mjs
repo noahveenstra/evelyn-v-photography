@@ -23,7 +23,7 @@ try {
         if (!/^[\w-]+\.(?:jpg|webp)$/.test(name)) throw Error('Unexpected photograph path')
         photographs['static:' + name] ||= alt
       }
-      if (id === 'album' || id === 'albums')
+      if (id === 'album' || id === 'albums' || id === 'investment')
         placements[owner] = photos.map(([name]) => 'static:' + name)
       const sections = catalog[owner] ??= {}
       if (sections[id] && JSON.stringify(sections[id]) !== JSON.stringify(values)) throw Error('Inconsistent ' + id)

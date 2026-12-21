@@ -49,6 +49,11 @@
       "static:photo-20.webp",
       "static:photo-05.webp",
       "static:photo-06.webp"
+    ],
+    "site-investment": [
+      "static:vows.jpg",
+      "static:wave.jpg",
+      "static:table.jpg"
     ]
   },
   "pages": {

@@ -24,22 +24,23 @@ export function original(page: string) {
 
 export function validLayout(section: Record<string, unknown>, template: Layout) {
   const { values, photos, hidden } = section
-  // Albums may shrink or grow. Keep the original slots for older snapshots
-  // and require explicit sources and descriptions for additional photographs.
-  const album = template.id === 'album'
+  // Albums and the Investment photo study may shrink or grow. Keep the original
+  // slots for older snapshots and require explicit sources and descriptions for
+  // additional photographs.
+  const maxPhotos = template.id === 'album' ? 7 : template.id === 'investment' ? 12 : 0
   const expected = { ...template.values }
   if (template.id === 'investment' && values && typeof values === 'object') {
     for (const key of ['hours', 'inclusions']) if (Object.hasOwn(values, key)) expected[key] = ''
   }
-  if (album && Array.isArray(photos)) {
-    if (!photos.length || photos.length > 7) return false
+  if (maxPhotos && Array.isArray(photos)) {
+    if (!photos.length || photos.length > maxPhotos) return false
     for (let i = template.photos.length; i < photos.length; i++) {
       if (!photos[i]) return false
       expected['Photo description ' + (i + 1)] = ''
     }
   }
   if (Object.keys(section).length !== 5 || typeof hidden !== 'boolean' || (hidden && fixed.includes(template.id)) ||
-      !Array.isArray(photos) || (!album && photos.length !== template.photos.length) ||
+      !Array.isArray(photos) || (!maxPhotos && photos.length !== template.photos.length) ||
       !photos.every(id => id === null || (typeof id === 'string' && (/^[a-zA-Z0-9_-]{1,64}$/.test(id) || Object.hasOwn(photographs, id)))) ||
       !values || typeof values !== 'object' || Array.isArray(values) ||
       Object.keys(values).length !== Object.keys(expected).length) return false

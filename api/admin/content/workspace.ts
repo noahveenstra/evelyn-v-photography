@@ -3,7 +3,7 @@ import { original, photographs } from './site.ts'
 import catalog from './site.json' with { type: 'json' }
 import { sectionFields } from './model.ts'
 
-const defaults = Object.fromEntries([...Object.keys(catalog.placements), 'site-investment'].map(id => [id, original(id)]))
+const defaults = Object.fromEntries(Object.keys(catalog.placements).map(id => [id, original(id)]))
 
 export function workspace(origin: string, packages: boolean) {
   const title = packages ? 'Packages' : 'Albums'
@@ -28,6 +28,8 @@ export function workspace(origin: string, packages: boolean) {
 #preview article p { margin-block:.6rem; color:inherit }
 #preview img { display:block; width:100%; height:auto }
 #preview a { display:block; margin-top:2rem }
+#preview .study-preview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid }
+#preview .study-preview img { aspect-ratio:4/5; object-fit:cover }
 .prints { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem 10%; align-items:center }
 .prints img:is(:nth-child(2),:nth-child(5)) { width:74%; justify-self:center }
 .prints img:nth-child(3) { width:76% }
@@ -93,7 +95,8 @@ const covers=album==='covers'
 const page=packages?'site-investment':covers?'site-portfolio':'site-portfolio-'+album
 const path='/pages/'+page
 const label=packages?'packages':covers?'covers':'album'
-const block=d=>d.sections.find(s=>s.id===(covers?'albums':'album'))
+const block=d=>d.sections.find(s=>s.id===(packages?'investment':covers?'albums':'album'))
+const maxPhotos=packages?12:7
 // The original wedding offer sits beside the photographs. Edit its existing
 // layout fields so the inline editor and Packages always read the same draft.
 const featured=d=>d.sections.find(s=>s.id==='investment')
@@ -202,7 +205,7 @@ function photoList(d){
 function replace(items){
   const s=block(doc)
   s.photos=items.map(item=>item.id)
-  for(let i=1;i<=7;i++){
+  for(let i=1;i<=maxPhotos;i++){
     const key='Photo description '+i
     if(i>items.length){
       if(i>placements[page].length)delete s.values[key]
@@ -210,7 +213,7 @@ function replace(items){
     }
     const alt=items[i-1].alt
     s.values[key]=alt
-    if(!covers&&i<=placements[page].length)s.values['Accessible name '+i]='Enlarge photograph: '+alt
+    if(!covers&&!packages&&i<=placements[page].length)s.values['Accessible name '+i]='Enlarge photograph: '+alt
   }
 }
 function preview(){
@@ -241,6 +244,11 @@ function preview(){
         const ul=add(row,'ul')
         for(const item of p.includes)if(item.trim())add(ul,'li',item)
       }
+    }
+    const study=photoList(d)
+    if(!hidden&&study.length){
+      const grid=add(box,'div',undefined,'study-preview')
+      for(const {id,alt} of study)image(grid,id,alt)
     }
     el('proof').scrollTop=oldScroll
     return
@@ -343,6 +351,25 @@ function render(){
       if(i)action(actions,'Move up',()=>edit(()=>move(items,i,-1)))
       action(actions,'Remove package',()=>edit(()=>items.splice(i,1)))
     })
+    const study=add(panel,'fieldset',undefined,'stack')
+    const studyPhotos=photoList(doc)
+    add(study,'legend','Right-side photos ('+studyPhotos.length+')')
+    studyPhotos.forEach(({id,alt},i)=>{
+      const row=add(study,'div',undefined,'shot')
+      image(row,id,alt)
+      const info=add(row,'div')
+      add(info,'h3','Photo '+(i+1))
+      add(info,'small',alt)
+      const buttons=add(info,'div',undefined,'actions')
+      action(buttons,'Replace',()=>choose(i))
+      for(const offset of [-1,1]){
+        const b=action(buttons,offset<0?'↑':'↓',()=>edit(()=>{move(studyPhotos,i,offset);replace(studyPhotos)}),!studyPhotos[i+offset])
+        b.setAttribute('aria-label','Move photo '+(i+1)+(offset<0?' earlier':' later'))
+      }
+      action(buttons,'Remove',()=>edit(()=>{studyPhotos.splice(i,1);replace(studyPhotos)}),studyPhotos.length<=1)
+    })
+    if(studyPhotos.length<maxPhotos)action(study,'Add photo',()=>choose(studyPhotos.length)).id='addInvestmentPhoto'
+    else add(study,'p','This page has all twelve right-side photos. Replace or remove one to change the selection.')
     const sessions=quote(doc)
     const row=add(panel,'fieldset',undefined,'stack')
     add(row,'legend','By request')
@@ -419,7 +446,8 @@ async function start(){
     if(!['investment','process-practical'].includes(s.id))return s
     const values={...s.values}
     for(const key of s.id==='investment'?['Heading 2','Heading 3','Text 1','hours','inclusions']:['Heading 3','Text 1'])delete values[key]
-    return {...s,values}
+    if(s.id==='investment')for(const key of Object.keys(values))if(key.startsWith('Photo description '))delete values[key]
+    return s.id==='investment'?{...s,photos:[],values}:{...s,values}
   }))
   let otherEdits=outside(doc)!==outside(published)
   if(otherEdits)status('Also contains other page edits')
