@@ -100,7 +100,12 @@ export function renderSite(root, route, snapshots, editing) {
         continue
       }
       if (section.type !== 'layout') {
-        addition(main, section, photo, bind)
+        // Keep Investment packages with the introduction, ahead of the
+        // photographic study, so visitors see the options without a long scroll.
+        const investment = section.type === 'packages' && id === 'site-investment'
+          ? groups.get('investment')?.element.querySelector('.investment-copy')
+          : null
+        addition(investment || main, section, photo, bind)
         continue
       }
       const group = groups.get(section.id)
